@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Foulpraisal | Create Organisation{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Create Organisation</h1>
+  <p class="muted">This creates your organisation and the first administrator account (Free plan by default).</p>
+
+  {% if form.errors %}
+    <p style="color:red;">Please correct the errors below.</p>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+
+    <div>
+      <label>Organisation name</label><br>
+      {{ form.organisation_name }}
+    </div>
+    <br>
+
+    <div>
+      <label>Admin username</label><br>
+      {{ form.username }}
+    </div>
+    <br>
+
+    <div>
+      <label>Admin email</label><br>
+      {{ form.email }}
+    </div>
+    <br>
+
+    <div>
+      <label>Password</label><br>
+      {{ form.password1 }}
+    </div>
+    <br>
+
+    <div>
+      <label>Confirm password</label><br>
+      {{ form.password2 }}
+    </div>
+    <br>
+
+    <button class="btn" type="submit">Create organisation</button>
+    <a class="btn" href="{% url 'login' %}">I already have an account</a>
+  </form>
+</div>
+{% endblock %}
