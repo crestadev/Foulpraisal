@@ -1,0 +1,49 @@
+{
+  "experiment_date": "2026-02-05",
+  "best_baseline": "gated_a50_m100_b180",
+  "best_postproc": "gated_a50_interp5",
+  "postproc_config": {
+    "max_interp_gap": 5,
+    "max_merge_gap": 0,
+    "min_merge_iou": 0.3
+  },
+  "results": {
+    "baseline": {
+      "name": "gated_a50_m100_b180",
+      "HOTA": 74.179,
+      "DetA": 84.576,
+      "AssA": 65.135,
+      "MOTA": 95.24,
+      "IDF1": 81.45,
+      "IDSW": 1923,
+      "IDs": 1359,
+      "GT_IDs": 1427,
+      "Frag": 4633,
+      "Dets": 732356
+    },
+    "postproc_interp5": {
+      "name": "gated_a50_interp5",
+      "HOTA": 74.069,
+      "DetA": 84.377,
+      "AssA": 65.095,
+      "MOTA": 95.037,
+      "IDF1": 81.368,
+      "IDSW": 1847,
+      "IDs": 1359,
+      "GT_IDs": 1427,
+      "Frag": 4623,
+      "Dets": 734195,
+      "postproc_time_seconds": 3.41
+    },
+    "delta": {
+      "HOTA": -0.11,
+      "IDF1": -0.08,
+      "MOTA": -0.20,
+      "IDSW": -76,
+      "IDSW_pct": -3.95,
+      "Frag": -10,
+      "Dets_added": 1839
+    }
+  },
+  "recommendation": "Use gated_a50_interp5 for production - slightly lower HOTA but 4% fewer ID switches and smoother tracks"
+}
