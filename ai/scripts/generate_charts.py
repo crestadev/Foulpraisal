@@ -1,234 +1,380 @@
-"""
-ByteTrack Results Visualization
-Generates comparison charts from experiment results.
-
-Run: python scripts/generate_charts.py
-Outputs: PNG charts in outputs/soccernet_results/
-"""
-
 import json
-import matplotlib.pyplot as plt
-import numpy as np
 from pathlib import Path
 
-# Setup
-SCRIPT_DIR = Path(__file__).parent
-RESULTS_DIR = SCRIPT_DIR.parent / "outputs" / "soccernet_results"
-plt.style.use('seaborn-v0_8-whitegrid')
-plt.rcParams['figure.figsize'] = (12, 6)
-plt.rcParams['font.size'] = 10
+import matplotlib.pyplot as plt
+import numpy as np
 
-def load_results():
-    """Load experiment results from JSON files."""
-    results = {}
-    
-    # Deep ReID results
-    deepreid_path = RESULTS_DIR / "deepreid_results.json"
-    if deepreid_path.exists():
-        with open(deepreid_path) as f:
-            results['deepreid'] = json.load(f)
-    
-    # Gating sweep results
-    gating_path = RESULTS_DIR / "gating_sweep_results.json"
-    if gating_path.exists():
-        with open(gating_path) as f:
-            results['gating'] = json.load(f)
-    
-    return results
 
-def create_deepreid_comparison(results):
-    """Create Deep ReID vs HSV baseline comparison chart."""
-    if 'deepreid' not in results:
-        return
-    
-    data = results['deepreid']
-    
-    # HSV Baseline (from FINAL_ANALYSIS.md)
-    baseline = {
-        'name': 'HSV Baseline',
-        'HOTA': 74.179, 'IDF1': 81.45, 'MOTA': 95.24, 'IDSW': 1923, 'IDs': 1359
-    }
-    
-    # Add baseline to comparison
-    configs = [baseline] + data
-    
-    fig, axes = plt.subplots(1, 3, figsize=(15, 5))
-    
-    # Chart 1: HOTA comparison
-    names = [c.get('name', c.get('tracker_name', 'Unknown')) for c in configs]
-    hota_vals = [c['HOTA'] for c in configs]
-    colors = ['#2ecc71' if n == 'HSV Baseline' else '#3498db' for n in names]
-    
-    axes[0].barh(names, hota_vals, color=colors)
-    axes[0].set_xlabel('HOTA Score')
-    axes[0].set_title('HOTA Comparison (Higher is Better)')
-    axes[0].set_xlim([72, 75])
-    for i, v in enumerate(hota_vals):
-        axes[0].text(v + 0.05, i, f'{v:.2f}', va='center', fontsize=9)
-    
-    # Chart 2: IDSW comparison (lower is better)
-    idsw_vals = [c['IDSW'] for c in configs]
-    colors = ['#2ecc71' if n == 'HSV Baseline' else '#e74c3c' if v < baseline['IDSW'] else '#3498db' for n, v in zip(names, idsw_vals)]
-    
-    axes[1].barh(names, idsw_vals, color=colors)
-    axes[1].set_xlabel('ID Switches')
-    axes[1].set_title('ID Switches Comparison (Lower is Better)')
-    for i, v in enumerate(idsw_vals):
-        axes[1].text(v + 10, i, f'{int(v)}', va='center', fontsize=9)
-    
-    # Chart 3: IDs vs Ground Truth
-    ids_vals = [c['IDs'] for c in configs]
-    gt_ids = 1427  # Ground truth
-    
-    axes[2].barh(names, ids_vals, color='#9b59b6', alpha=0.7)
-    axes[2].axvline(x=gt_ids, color='red', linestyle='--', label=f'Ground Truth ({gt_ids})')
-    axes[2].set_xlabel('Number of Track IDs')
-    axes[2].set_title('Track IDs vs Ground Truth')
-    axes[2].legend()
-    for i, v in enumerate(ids_vals):
-        axes[2].text(v + 10, i, f'{int(v)}', va='center', fontsize=9)
-    
-    plt.tight_layout()
-    plt.savefig(RESULTS_DIR / 'chart_deepreid_comparison.png', dpi=150, bbox_inches='tight')
-    plt.close()
-    print("Generated: chart_deepreid_comparison.png")
+SCRIPT_DIR = Path(__file__).resolve().parent
+AI_ROOT = SCRIPT_DIR.parent
+RESULTS_DIR = AI_ROOT / "outputs" / "soccernet_results"
+CHARTS_DIR = RESULTS_DIR / "charts"
+ARTIFACTS_DIR = RESULTS_DIR / "ARTIFACTS"
 
-def create_gating_comparison(results):
-    """Create appearance gating threshold comparison chart."""
-    if 'gating' not in results:
-        return
-    
-    data = results['gating']
-    
-    fig, axes = plt.subplots(2, 2, figsize=(14, 10))
-    
-    # Extract values
-    names = [c.get('name', c.get('tracker_name', '')) for c in data]
-    thresholds = [c.get('app_thresh', 0) for c in data]
-    hota = [c['HOTA'] for c in data]
-    idsw = [c['IDSW'] for c in data]
-    idf1 = [c['IDF1'] for c in data]
-    ids = [c['IDs'] for c in data]
-    
-    # Sort by threshold
-    sorted_idx = np.argsort(thresholds)
-    thresholds = [thresholds[i] for i in sorted_idx]
-    hota = [hota[i] for i in sorted_idx]
-    idsw = [idsw[i] for i in sorted_idx]
-    idf1 = [idf1[i] for i in sorted_idx]
-    ids = [ids[i] for i in sorted_idx]
-    
-    # Plot 1: HOTA vs Threshold
-    axes[0, 0].plot(thresholds, hota, 'bo-', linewidth=2, markersize=8)
-    axes[0, 0].set_xlabel('Appearance Gating Threshold')
-    axes[0, 0].set_ylabel('HOTA')
-    axes[0, 0].set_title('HOTA vs Appearance Threshold')
-    axes[0, 0].grid(True, alpha=0.3)
-    
-    # Plot 2: IDSW vs Threshold
-    axes[0, 1].plot(thresholds, idsw, 'ro-', linewidth=2, markersize=8)
-    axes[0, 1].set_xlabel('Appearance Gating Threshold')
-    axes[0, 1].set_ylabel('ID Switches')
-    axes[0, 1].set_title('ID Switches vs Appearance Threshold')
-    axes[0, 1].grid(True, alpha=0.3)
-    
-    # Plot 3: IDF1 vs Threshold
-    axes[1, 0].plot(thresholds, idf1, 'go-', linewidth=2, markersize=8)
-    axes[1, 0].set_xlabel('Appearance Gating Threshold')
-    axes[1, 0].set_ylabel('IDF1')
-    axes[1, 0].set_title('IDF1 vs Appearance Threshold')
-    axes[1, 0].grid(True, alpha=0.3)
-    
-    # Plot 4: Track IDs vs Threshold
-    axes[1, 1].plot(thresholds, ids, 'mo-', linewidth=2, markersize=8)
-    axes[1, 1].axhline(y=1427, color='red', linestyle='--', label='Ground Truth (1427)')
-    axes[1, 1].set_xlabel('Appearance Gating Threshold')
-    axes[1, 1].set_ylabel('Track IDs')
-    axes[1, 1].set_title('Track IDs vs Appearance Threshold')
-    axes[1, 1].legend()
-    axes[1, 1].grid(True, alpha=0.3)
-    
-    plt.tight_layout()
-    plt.savefig(RESULTS_DIR / 'chart_gating_sweep.png', dpi=150, bbox_inches='tight')
-    plt.close()
-    print("Generated: chart_gating_sweep.png")
+plt.style.use("seaborn-v0_8-whitegrid")
 
-def create_summary_chart(results):
-    """Create overall summary comparison chart."""
-    # Best configurations from each approach
-    best_configs = [
-        {'name': 'HSV Baseline\n(Production)', 'HOTA': 74.179, 'IDF1': 81.45, 'IDSW': 1923, 'IDs': 1359},
-    ]
-    
-    if 'deepreid' in results:
-        # Best DeepReID config (lowest IDSW)
-        best_dr = min(results['deepreid'], key=lambda x: x['IDSW'])
-        best_configs.append({
-            'name': f"Deep ReID\n({best_dr.get('name', 'best')})",
-            'HOTA': best_dr['HOTA'],
-            'IDF1': best_dr['IDF1'],
-            'IDSW': best_dr['IDSW'],
-            'IDs': best_dr['IDs']
-        })
-    
-    if 'gating' in results:
-        # Best gating config (highest HOTA)
-        best_gt = max(results['gating'], key=lambda x: x['HOTA'])
-        best_configs.append({
-            'name': f"Gating Sweep\n({best_gt.get('name', 'best')})",
-            'HOTA': best_gt['HOTA'],
-            'IDF1': best_gt['IDF1'],
-            'IDSW': best_gt['IDSW'],
-            'IDs': best_gt['IDs']
-        })
-    
-    fig, ax = plt.subplots(figsize=(12, 6))
-    
-    x = np.arange(len(best_configs))
+
+def load_json(path: Path):
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return None
+
+
+def as_float(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def clean_rows(rows, keys):
+    out = []
+    for r in rows or []:
+        parsed = {k: as_float(r.get(k)) for k in keys}
+        if all(parsed[k] is not None for k in keys):
+            merged = dict(r)
+            merged.update(parsed)
+            out.append(merged)
+    return out
+
+
+def chart_metrics_with_idsw(rows, title, out_name):
+    if not rows:
+        return None
+    names = [r.get("tracker_name", r.get("name", "unknown")) for r in rows]
+    x = np.arange(len(names))
+    width = 0.25
+
+    fig, ax1 = plt.subplots(figsize=(12, 6))
+    ax1.bar(x - width, [r["HOTA"] for r in rows], width, label="HOTA")
+    ax1.bar(x, [r["IDF1"] for r in rows], width, label="IDF1")
+    ax1.bar(x + width, [r["MOTA"] for r in rows], width, label="MOTA")
+    ax1.set_ylabel("Score")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(names, rotation=20, ha="right")
+    ax1.legend(loc="upper left")
+
+    ax2 = ax1.twinx()
+    ax2.plot(x, [r["IDSW"] for r in rows], "o-", color="crimson", label="IDSW")
+    ax2.set_ylabel("ID Switches")
+    ax2.legend(loc="upper right")
+    ax1.set_title(title)
+
+    fig.tight_layout()
+    out = CHARTS_DIR / out_name
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def chart_raw_post_sweep(raw_rows, post_rows, ft_rows=None, ft_post_rows=None):
+    raw = sorted(clean_rows(raw_rows, ["w_app", "HOTA", "IDF1", "MOTA", "IDSW"]), key=lambda r: r["w_app"])
+    post = sorted(clean_rows(post_rows, ["w_app", "HOTA", "IDF1", "MOTA", "IDSW"]), key=lambda r: r["w_app"])
+    ft = sorted(clean_rows(ft_rows or [], ["w_app", "HOTA", "IDF1", "MOTA", "IDSW"]), key=lambda r: r["w_app"])
+    ft_post = sorted(clean_rows(ft_post_rows or [], ["w_app", "HOTA", "IDF1", "MOTA", "IDSW"]), key=lambda r: r["w_app"])
+    if not raw:
+        return None
+
+    xr = [r["w_app"] for r in raw]
+    xp = [r["w_app"] for r in post] if post else []
+    xf = [r["w_app"] for r in ft] if ft else []
+    xfp = [r["w_app"] for r in ft_post] if ft_post else []
+
+    fig, axes = plt.subplots(2, 2, figsize=(13, 9))
+
+    for ax, metric, title in [
+        (axes[0, 0], "HOTA", "HOTA vs w_app"),
+        (axes[0, 1], "IDF1", "IDF1 vs w_app"),
+        (axes[1, 0], "MOTA", "MOTA vs w_app"),
+        (axes[1, 1], "IDSW", "IDSW vs w_app"),
+    ]:
+        ax.plot(xr, [r[metric] for r in raw], "o-", label="raw (pretrained)")
+        if post:
+            ax.plot(xp, [r[metric] for r in post], "s--", label="post (pretrained)")
+        if ft:
+            ax.plot(xf, [r[metric] for r in ft], "^-", label="fine-tuned", linewidth=2)
+        if ft_post:
+            ax.plot(xfp, [r[metric] for r in ft_post], "D--", label="FT + post")
+        ax.set_title(title)
+        ax.set_xlabel("w_app")
+        ax.legend(fontsize=8)
+
+    fig.tight_layout()
+    out = CHARTS_DIR / "deepreid_all_sweep.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def chart_deepreid_delta(delta_rows):
+    rows = clean_rows(delta_rows, ["dHOTA", "dIDF1", "dMOTA", "dIDSW"])
+    if not rows:
+        return None
+
+    names = [r.get("tracker", "unknown") for r in rows]
+    x = np.arange(len(names))
+    width = 0.25
+
+    fig, ax1 = plt.subplots(figsize=(12, 6))
+    ax1.bar(x - width, [r["dHOTA"] for r in rows], width, label="dHOTA")
+    ax1.bar(x, [r["dIDF1"] for r in rows], width, label="dIDF1")
+    ax1.bar(x + width, [r["dMOTA"] for r in rows], width, label="dMOTA")
+    ax1.axhline(0, color="black", linewidth=1)
+    ax1.set_ylabel("Score delta (post - raw)")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(names, rotation=20, ha="right")
+    ax1.legend(loc="upper left")
+
+    ax2 = ax1.twinx()
+    ax2.plot(x, [r["dIDSW"] for r in rows], "o-", color="crimson", label="dIDSW")
+    ax2.set_ylabel("IDSW delta (post - raw)")
+    ax2.legend(loc="upper right")
+    ax1.set_title("DeepReID Post - Raw Delta")
+
+    fig.tight_layout()
+    out = CHARTS_DIR / "deepreid_post_minus_raw_delta.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def chart_ft_vs_pretrained(ft_delta_rows):
+    """Show the fine-tuning uplift: FT minus pretrained raw for each weight config."""
+    rows = clean_rows(ft_delta_rows, ["dHOTA", "dIDF1", "dMOTA", "dIDSW"])
+    if not rows:
+        return None
+
+    names = [r.get("tracker", "unknown").replace("deepreid_", "").replace("_ft", "") for r in rows]
+    x = np.arange(len(names))
     width = 0.2
-    
-    names = [c['name'] for c in best_configs]
-    
-    # Normalize metrics for comparison
-    hota = [c['HOTA'] for c in best_configs]
-    idf1 = [c['IDF1'] for c in best_configs]
-    idsw_norm = [100 - (c['IDSW'] / 30) for c in best_configs]  # Invert and scale
-    ids_norm = [(1427 - abs(c['IDs'] - 1427)) / 1427 * 100 for c in best_configs]  # Closeness to GT
-    
-    bars1 = ax.bar(x - 1.5*width, hota, width, label='HOTA', color='#3498db')
-    bars2 = ax.bar(x - 0.5*width, idf1, width, label='IDF1', color='#2ecc71')
-    bars3 = ax.bar(x + 0.5*width, idsw_norm, width, label='IDSW Score\n(100 - IDSW/30)', color='#e74c3c')
-    bars4 = ax.bar(x + 1.5*width, ids_norm, width, label='IDs Accuracy', color='#9b59b6')
-    
-    ax.set_ylabel('Score')
-    ax.set_title('ByteTrack Configuration Comparison - Best from Each Approach')
-    ax.set_xticks(x)
-    ax.set_xticklabels(names)
-    ax.legend(loc='lower right')
-    ax.set_ylim([0, 100])
-    ax.grid(True, alpha=0.3, axis='y')
-    
-    plt.tight_layout()
-    plt.savefig(RESULTS_DIR / 'chart_summary_comparison.png', dpi=150, bbox_inches='tight')
-    plt.close()
-    print("Generated: chart_summary_comparison.png")
+
+    fig, ax1 = plt.subplots(figsize=(12, 6))
+    bars1 = ax1.bar(x - width, [r["dHOTA"] for r in rows], width, label="dHOTA", color="#2196F3")
+    bars2 = ax1.bar(x, [r["dIDF1"] for r in rows], width, label="dIDF1", color="#4CAF50")
+    bars3 = ax1.bar(x + width, [r["dMOTA"] for r in rows], width, label="dMOTA", color="#FF9800")
+    ax1.axhline(0, color="black", linewidth=1)
+    ax1.set_ylabel("Score improvement (FT - Pretrained)")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(names, rotation=20, ha="right")
+    ax1.legend(loc="upper left")
+
+    # Add value labels on HOTA bars
+    for bar in bars1:
+        h = bar.get_height()
+        ax1.annotate(f"+{h:.2f}", xy=(bar.get_x() + bar.get_width()/2, h),
+                     xytext=(0, 3), textcoords="offset points", ha="center", va="bottom", fontsize=8)
+
+    ax2 = ax1.twinx()
+    ax2.plot(x, [r["dIDSW"] for r in rows], "o-", color="crimson", linewidth=2, markersize=8, label="dIDSW")
+    ax2.set_ylabel("IDSW reduction (negative = better)")
+    ax2.legend(loc="upper right")
+    ax1.set_title("Fine-Tuning Improvement over Pretrained (per weight config)")
+
+    fig.tight_layout()
+    out = CHARTS_DIR / "ft_vs_pretrained_delta.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def chart_algo_comparison(prod):
+    candidates = [
+        ("HSV raw", prod.get("hsv_baseline_full")),
+        ("HSV post", prod.get("hsv_baseline_full_post")),
+        ("DeepReID raw (best)", prod.get("deepreid_raw_best_hota")),
+        ("DeepReID post (best)", prod.get("deepreid_post_best_hota")),
+        ("DeepReID FT (best)", prod.get("deepreid_ft_best_hota")),
+        ("DeepReID FT+post (best)", prod.get("deepreid_ft_post_best_hota")),
+    ]
+    rows = []
+    for name, rec in candidates:
+        if not rec:
+            continue
+        h = as_float(rec.get("HOTA"))
+        i = as_float(rec.get("IDF1"))
+        m = as_float(rec.get("MOTA"))
+        s = as_float(rec.get("IDSW"))
+        if None in (h, i, m, s):
+            continue
+        rows.append({"name": name, "HOTA": h, "IDF1": i, "MOTA": m, "IDSW": s})
+
+    if not rows:
+        return None
+
+    x = np.arange(len(rows))
+    width = 0.25
+    fig, ax1 = plt.subplots(figsize=(13, 6))
+    ax1.bar(x - width, [r["HOTA"] for r in rows], width, label="HOTA")
+    ax1.bar(x, [r["IDF1"] for r in rows], width, label="IDF1")
+    ax1.bar(x + width, [r["MOTA"] for r in rows], width, label="MOTA")
+    ax1.set_xticks(x)
+    ax1.set_xticklabels([r["name"] for r in rows], rotation=20, ha="right")
+    ax1.set_ylabel("Score")
+    ax1.legend(loc="upper left")
+
+    ax2 = ax1.twinx()
+    ax2.plot(x, [r["IDSW"] for r in rows], "o-", color="crimson", label="IDSW")
+    ax2.set_ylabel("ID Switches")
+    ax2.legend(loc="upper right")
+    ax1.set_title("Algorithm Comparison (Best Configs)")
+
+    fig.tight_layout()
+    out = CHARTS_DIR / "algo_comparison_best_configs.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def chart_idsw_hota_scatter(prod):
+    points = []
+    for r in prod.get("deepreid_raw", []):
+        h = as_float(r.get("HOTA"))
+        s = as_float(r.get("IDSW"))
+        if h is not None and s is not None:
+            points.append(("DeepReID raw", s, h))
+    for r in prod.get("deepreid_post", []):
+        h = as_float(r.get("HOTA"))
+        s = as_float(r.get("IDSW"))
+        if h is not None and s is not None:
+            points.append(("DeepReID post", s, h))
+    for r in prod.get("deepreid_ft", []):
+        h = as_float(r.get("HOTA"))
+        s = as_float(r.get("IDSW"))
+        if h is not None and s is not None:
+            points.append(("DeepReID FT", s, h))
+    for r in prod.get("deepreid_ft_post", []):
+        h = as_float(r.get("HOTA"))
+        s = as_float(r.get("IDSW"))
+        if h is not None and s is not None:
+            points.append(("DeepReID FT+post", s, h))
+
+    for name, key in [("HSV raw", "hsv_baseline_full"), ("HSV post", "hsv_baseline_full_post")]:
+        rec = prod.get(key) or {}
+        h = as_float(rec.get("HOTA"))
+        s = as_float(rec.get("IDSW"))
+        if h is not None and s is not None:
+            points.append((name, s, h))
+
+    if not points:
+        return None
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    groups = {}
+    for label, x, y in points:
+        groups.setdefault(label, {"x": [], "y": []})
+        groups[label]["x"].append(x)
+        groups[label]["y"].append(y)
+
+    colors = {
+        "DeepReID raw": "tab:blue",
+        "DeepReID post": "tab:green",
+        "DeepReID FT": "tab:purple",
+        "DeepReID FT+post": "tab:cyan",
+        "HSV raw": "tab:orange",
+        "HSV post": "tab:red",
+    }
+    for label, vals in groups.items():
+        ax.scatter(vals["x"], vals["y"], label=label, s=60, color=colors.get(label))
+
+    ax.set_xlabel("IDSW (lower is better)")
+    ax.set_ylabel("HOTA (higher is better)")
+    ax.set_title("IDSW vs HOTA Tradeoff")
+    ax.legend()
+    ax.grid(True, alpha=0.3)
+
+    fig.tight_layout()
+    out = CHARTS_DIR / "algo_idsw_vs_hota_scatter.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def chart_gating_if_available():
+    gating = load_json(RESULTS_DIR / "gating_sweep_results.json")
+    rows = clean_rows(gating if isinstance(gating, list) else [], ["app_thresh", "HOTA", "IDF1", "IDSW"])
+    if not rows:
+        return None
+    rows = sorted(rows, key=lambda r: r["app_thresh"])
+
+    x = [r["app_thresh"] for r in rows]
+    fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+    axes[0].plot(x, [r["HOTA"] for r in rows], "o-", label="HOTA")
+    axes[0].plot(x, [r["IDF1"] for r in rows], "s-", label="IDF1")
+    axes[0].set_xlabel("Appearance Threshold")
+    axes[0].set_ylabel("Score")
+    axes[0].set_title("Gating Threshold vs Score")
+    axes[0].legend()
+
+    axes[1].plot(x, [r["IDSW"] for r in rows], "o-", color="crimson")
+    axes[1].set_xlabel("Appearance Threshold")
+    axes[1].set_ylabel("ID Switches")
+    axes[1].set_title("Gating Threshold vs IDSW")
+
+    fig.tight_layout()
+    out = CHARTS_DIR / "gating_sweep.png"
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
 
 def main():
-    print("Loading experiment results...")
-    results = load_results()
-    
-    if not results:
-        print("No results found!")
-        return
-    
-    print(f"Found results: {list(results.keys())}")
-    
-    print("\nGenerating charts...")
-    create_deepreid_comparison(results)
-    create_gating_comparison(results)
-    create_summary_chart(results)
-    
-    print("\nDone! Charts saved in:", RESULTS_DIR)
+    CHARTS_DIR.mkdir(parents=True, exist_ok=True)
+    outputs = []
+
+    prod = load_json(ARTIFACTS_DIR / "PROD_METRICS.json")
+    if isinstance(prod, dict):
+        raw = clean_rows(prod.get("deepreid_raw", []), ["HOTA", "IDF1", "MOTA", "IDSW"])
+        post = clean_rows(prod.get("deepreid_post", []), ["HOTA", "IDF1", "MOTA", "IDSW"])
+        ft = clean_rows(prod.get("deepreid_ft", []), ["HOTA", "IDF1", "MOTA", "IDSW"])
+        ft_post = clean_rows(prod.get("deepreid_ft_post", []), ["HOTA", "IDF1", "MOTA", "IDSW"])
+
+        out = chart_metrics_with_idsw(raw, "DeepReID Raw Config Comparison (Pretrained)", "deepreid_comparison.png")
+        if out:
+            outputs.append(out)
+        out = chart_metrics_with_idsw(post, "DeepReID Postprocessed Config Comparison (Pretrained)", "deepreid_post_comparison.png")
+        if out:
+            outputs.append(out)
+        out = chart_metrics_with_idsw(ft, "DeepReID Fine-Tuned Config Comparison", "deepreid_ft_comparison.png")
+        if out:
+            outputs.append(out)
+        out = chart_metrics_with_idsw(ft_post, "DeepReID FT Postprocessed Config Comparison", "deepreid_ft_post_comparison.png")
+        if out:
+            outputs.append(out)
+        out = chart_raw_post_sweep(
+            prod.get("deepreid_raw", []),
+            prod.get("deepreid_post", []),
+            prod.get("deepreid_ft", []),
+            prod.get("deepreid_ft_post", []),
+        )
+        if out:
+            outputs.append(out)
+        out = chart_deepreid_delta(prod.get("deepreid_post_minus_raw", []))
+        if out:
+            outputs.append(out)
+        out = chart_ft_vs_pretrained(prod.get("deepreid_ft_minus_raw", []))
+        if out:
+            outputs.append(out)
+        out = chart_algo_comparison(prod)
+        if out:
+            outputs.append(out)
+        out = chart_idsw_hota_scatter(prod)
+        if out:
+            outputs.append(out)
+
+    out = chart_gating_if_available()
+    if out:
+        outputs.append(out)
+
+    if outputs:
+        print("Generated charts:")
+        for p in outputs:
+            print(f"  - {p}")
+    else:
+        print("No charts generated. Ensure ARTIFACTS/PROD_METRICS.json exists.")
+
 
 if __name__ == "__main__":
     main()

@@ -16,6 +16,7 @@ import cv2
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from pathlib import Path
 from typing import Optional, List, Tuple
 
 # Try to import torchreid, fallback to simple CNN if not available
@@ -39,13 +40,22 @@ class DeepReIDExtractor:
         model_name: OSNet variant ('osnet_x1_0', 'osnet_x0_75', 'osnet_x0_5', 'osnet_x0_25')
         device: 'cuda' or 'cpu' (auto-detected if None)
         input_size: (height, width) for input images
+        weights_path: path to fine-tuned .pth/.pth.tar checkpoint (optional).
+                      If None, auto-detects 'osnet_x0_25_soccernet.pth' in
+                      models/reid_finetuned/, then falls back to ImageNet pretrained.
     """
+    
+    # Default fine-tuned weights path (set once at class level)
+    _DEFAULT_FT_WEIGHTS = str(
+        Path(__file__).resolve().parent.parent / "models" / "reid_finetuned" / "osnet_x0_25_soccernet.pth"
+    )
     
     def __init__(
         self,
         model_name: str = 'osnet_x0_25',  # Lightest OSNet variant
         device: Optional[str] = None,
         input_size: Tuple[int, int] = (256, 128),  # Standard ReID input size (H, W)
+        weights_path: Optional[str] = None,         # Fine-tuned weights path
     ):
         # Device selection
         if device is None:
@@ -56,6 +66,14 @@ class DeepReIDExtractor:
         self.input_size = input_size  # (H, W)
         self.model_name = model_name
         
+        # Resolve weights: explicit → auto-detect → ImageNet pretrained
+        if weights_path is not None:
+            self.weights_path = weights_path
+        elif Path(self._DEFAULT_FT_WEIGHTS).is_file():
+            self.weights_path = self._DEFAULT_FT_WEIGHTS
+        else:
+            self.weights_path = None   # will use ImageNet pretrained
+        
         # Build model
         self.model = self._build_model()
         self.model.to(self.device)
@@ -65,24 +83,39 @@ class DeepReIDExtractor:
         self.mean = torch.tensor([0.485, 0.456, 0.406]).view(1, 3, 1, 1).to(self.device)
         self.std = torch.tensor([0.229, 0.224, 0.225]).view(1, 3, 1, 1).to(self.device)
         
-        print(f"DeepReIDExtractor initialized: model={model_name}, device={self.device}, input_size={input_size}")
+        wt_label = Path(self.weights_path).name if self.weights_path else "imagenet-pretrained"
+        print(f"DeepReIDExtractor initialized: model={model_name}, weights={wt_label}, device={self.device}, input_size={input_size}")
     
     def _build_model(self) -> nn.Module:
-        """Build the feature extraction model."""
+        """Build the feature extraction model, optionally loading fine-tuned weights."""
         if TORCHREID_AVAILABLE:
-            # Use pretrained OSNet from torchreid
-            model = reid_models.build_model(
-                name=self.model_name,
-                num_classes=1,  # Not used for feature extraction
-                pretrained=True,
-                use_gpu=self.device.type == 'cuda'
-            )
-            # Remove classifier head to get features
-            model.classifier = nn.Identity()
-            return model
-        else:
-            # Fallback: Simple CNN feature extractor
-            return self._build_fallback_cnn()
+            try:
+                # When loading fine-tuned weights we need the same num_classes
+                # that was used during training.  We'll strip the classifier anyway,
+                # so num_classes only matters for checkpoint compatibility.
+                model = reid_models.build_model(
+                    name=self.model_name,
+                    num_classes=1,
+                    pretrained=(self.weights_path is None),  # only ImageNet if no fine-tuned
+                    use_gpu=self.device.type == 'cuda'
+                )
+                
+                # Load fine-tuned checkpoint
+                if self.weights_path is not None:
+                    ckpt = torch.load(self.weights_path, map_location='cpu', weights_only=False)
+                    state = ckpt.get('state_dict', ckpt)  # torchreid saves under 'state_dict'
+                    # Strip classifier keys (we don't need classification head for feature extraction)
+                    state = {k: v for k, v in state.items()
+                             if not k.startswith('classifier')}
+                    model.load_state_dict(state, strict=False)
+                    print(f"Loaded fine-tuned weights from {self.weights_path}")
+                
+                if hasattr(model, "classifier"):
+                    model.classifier = nn.Identity()
+                return model
+            except Exception as exc:
+                print(f"WARNING: torchreid model build failed ({exc}), using fallback CNN")
+        return self._build_fallback_cnn()
     
     def _build_fallback_cnn(self) -> nn.Module:
         """Build a simple CNN for fallback."""
@@ -103,6 +136,20 @@ class DeepReIDExtractor:
             nn.Flatten(),
             nn.Linear(256, 512),
         )
+
+    def _forward_features(self, batch: torch.Tensor) -> torch.Tensor:
+        """Run model and normalize possible tuple/list outputs."""
+        out = self.model(batch)
+        if isinstance(out, (tuple, list)):
+            for item in out:
+                if torch.is_tensor(item) and item.dim() == 2:
+                    return item
+            out = out[0]
+        if not torch.is_tensor(out):
+            raise RuntimeError("Model output is not a tensor")
+        if out.dim() > 2:
+            out = out.view(out.size(0), -1)
+        return out
     
     def _preprocess_crops(self, crops: List[np.ndarray]) -> torch.Tensor:
         """
@@ -140,11 +187,14 @@ class DeepReIDExtractor:
             bboxes: Detection boxes in format (N, 4) as [x1, y1, x2, y2]
             
         Returns:
-            Features of shape (N, D) where D is embedding dimension (512 for OSNet)
-            Returns None for invalid/empty detections
+            Features of shape (N, D) where D is embedding dimension (512 for default setup)
         """
         if bboxes is None or len(bboxes) == 0:
             return np.zeros((0, 512), dtype=np.float32)
+        if image is None or image.ndim != 3 or image.shape[2] != 3:
+            return np.zeros((len(bboxes), 512), dtype=np.float32)
+
+        bboxes = np.asarray(bboxes)
         
         H, W = image.shape[:2]
         crops = []
@@ -173,7 +223,7 @@ class DeepReIDExtractor:
         
         # Batch process crops
         batch = self._preprocess_crops(crops)
-        features = self.model(batch)
+        features = self._forward_features(batch)
         
         # L2 normalize
         features = F.normalize(features, p=2, dim=1)
@@ -201,7 +251,7 @@ class DeepReIDExtractor:
         
         batch = self._preprocess_crops([crop])
         with torch.no_grad():
-            features = self.model(batch)
+            features = self._forward_features(batch)
             features = F.normalize(features, p=2, dim=1)
         return features[0].cpu().numpy()
 
@@ -262,4 +312,4 @@ if __name__ == "__main__":
     print(f"Output features: {features.shape}")
     print(f"Feature norms: {np.linalg.norm(features, axis=1)}")  # Should be ~1.0
     print(f"Device: {extractor.device}")
-    print("✓ DeepReIDExtractor test passed!")
+    print("DeepReIDExtractor test passed!")

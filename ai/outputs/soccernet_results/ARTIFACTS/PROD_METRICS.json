@@ -1,49 +1,470 @@
 {
-  "experiment_date": "2026-02-05",
-  "best_baseline": "gated_a50_m100_b180",
-  "best_postproc": "gated_a50_interp5",
-  "postproc_config": {
-    "max_interp_gap": 5,
-    "max_merge_gap": 0,
-    "min_merge_iou": 0.3
+  "generated_at": "2026-03-03T11:40:19",
+  "hsv_baseline_full": {
+    "tracker_name": "hsv_baseline_full",
+    "HOTA": 21.242,
+    "IDF1": 22.118,
+    "MOTA": 0.13356,
+    "IDSW": 52701.0
   },
-  "results": {
-    "baseline": {
-      "name": "gated_a50_m100_b180",
-      "HOTA": 74.179,
-      "DetA": 84.576,
-      "AssA": 65.135,
-      "MOTA": 95.24,
-      "IDF1": 81.45,
-      "IDSW": 1923,
-      "IDs": 1359,
-      "GT_IDs": 1427,
-      "Frag": 4633,
-      "Dets": 732356
+  "hsv_baseline_full_post": {
+    "tracker_name": "hsv_baseline_full_post",
+    "HOTA": 20.786,
+    "IDF1": 21.787,
+    "MOTA": -4.5615,
+    "IDSW": 50400.0
+  },
+  "deepreid_raw": [
+    {
+      "tracker_name": "deepreid_w80_20",
+      "name": "deepreid_w80_20",
+      "w_iou": 0.8,
+      "w_app": 0.2,
+      "HOTA": 73.703,
+      "IDF1": 80.852,
+      "MOTA": 95.375,
+      "IDSW": 1894.0
     },
-    "postproc_interp5": {
-      "name": "gated_a50_interp5",
-      "HOTA": 74.069,
-      "DetA": 84.377,
-      "AssA": 65.095,
-      "MOTA": 95.037,
-      "IDF1": 81.368,
-      "IDSW": 1847,
-      "IDs": 1359,
-      "GT_IDs": 1427,
-      "Frag": 4623,
-      "Dets": 734195,
-      "postproc_time_seconds": 3.41
+    {
+      "tracker_name": "deepreid_w75_25",
+      "name": "deepreid_w75_25",
+      "w_iou": 0.75,
+      "w_app": 0.25,
+      "HOTA": 73.671,
+      "IDF1": 80.769,
+      "MOTA": 95.385,
+      "IDSW": 1897.0
     },
-    "delta": {
-      "HOTA": -0.11,
-      "IDF1": -0.08,
-      "MOTA": -0.20,
-      "IDSW": -76,
-      "IDSW_pct": -3.95,
-      "Frag": -10,
-      "Dets_added": 1839
+    {
+      "tracker_name": "deepreid_w70_30",
+      "name": "deepreid_w70_30",
+      "w_iou": 0.7,
+      "w_app": 0.3,
+      "HOTA": 73.793,
+      "IDF1": 80.94,
+      "MOTA": 95.402,
+      "IDSW": 1861.0
+    },
+    {
+      "tracker_name": "deepreid_w65_35",
+      "name": "deepreid_w65_35",
+      "w_iou": 0.65,
+      "w_app": 0.35,
+      "HOTA": 73.877,
+      "IDF1": 81.013,
+      "MOTA": 95.426,
+      "IDSW": 1821.0
+    },
+    {
+      "tracker_name": "deepreid_w60_40",
+      "name": "deepreid_w60_40",
+      "w_iou": 0.6,
+      "w_app": 0.4,
+      "HOTA": 73.99,
+      "IDF1": 81.132,
+      "MOTA": 95.408,
+      "IDSW": 1840.0
     }
+  ],
+  "deepreid_post": [
+    {
+      "tracker_name": "deepreid_w80_20_post",
+      "name": "deepreid_w80_20",
+      "w_iou": 0.8,
+      "w_app": 0.2,
+      "HOTA": 73.666,
+      "IDF1": 80.826,
+      "MOTA": 95.29,
+      "IDSW": 1866.0
+    },
+    {
+      "tracker_name": "deepreid_w75_25_post",
+      "name": "deepreid_w75_25",
+      "w_iou": 0.75,
+      "w_app": 0.25,
+      "HOTA": 73.633,
+      "IDF1": 80.742,
+      "MOTA": 95.3,
+      "IDSW": 1871.0
+    },
+    {
+      "tracker_name": "deepreid_w70_30_post",
+      "name": "deepreid_w70_30",
+      "w_iou": 0.7,
+      "w_app": 0.3,
+      "HOTA": 73.756,
+      "IDF1": 80.913,
+      "MOTA": 95.318,
+      "IDSW": 1835.0
+    },
+    {
+      "tracker_name": "deepreid_w65_35_post",
+      "name": "deepreid_w65_35",
+      "w_iou": 0.65,
+      "w_app": 0.35,
+      "HOTA": 73.841,
+      "IDF1": 80.987,
+      "MOTA": 95.344,
+      "IDSW": 1796.0
+    },
+    {
+      "tracker_name": "deepreid_w60_40_post",
+      "name": "deepreid_w60_40",
+      "w_iou": 0.6,
+      "w_app": 0.4,
+      "HOTA": 73.953,
+      "IDF1": 81.106,
+      "MOTA": 95.325,
+      "IDSW": 1815.0
+    }
+  ],
+  "deepreid_ft": [
+    {
+      "tracker_name": "deepreid_w80_20_ft",
+      "name": "deepreid_w80_20_ft",
+      "w_iou": 0.8,
+      "w_app": 0.2,
+      "HOTA": 75.815,
+      "IDF1": 83.407,
+      "MOTA": 95.506,
+      "IDSW": 1652.0
+    },
+    {
+      "tracker_name": "deepreid_w75_25_ft",
+      "name": "deepreid_w75_25_ft",
+      "w_iou": 0.75,
+      "w_app": 0.25,
+      "HOTA": 75.893,
+      "IDF1": 83.48,
+      "MOTA": 95.505,
+      "IDSW": 1628.0
+    },
+    {
+      "tracker_name": "deepreid_w70_30_ft",
+      "name": "deepreid_w70_30_ft",
+      "w_iou": 0.7,
+      "w_app": 0.3,
+      "HOTA": 75.972,
+      "IDF1": 83.627,
+      "MOTA": 95.505,
+      "IDSW": 1608.0
+    },
+    {
+      "tracker_name": "deepreid_w65_35_ft",
+      "name": "deepreid_w65_35_ft",
+      "w_iou": 0.65,
+      "w_app": 0.35,
+      "HOTA": 75.884,
+      "IDF1": 83.446,
+      "MOTA": 95.506,
+      "IDSW": 1662.0
+    },
+    {
+      "tracker_name": "deepreid_w60_40_ft",
+      "name": "deepreid_w60_40_ft",
+      "w_iou": 0.6,
+      "w_app": 0.4,
+      "HOTA": 75.989,
+      "IDF1": 83.649,
+      "MOTA": 95.492,
+      "IDSW": 1627.0
+    },
+    {
+      "tracker_name": "deepreid_w55_45_ft",
+      "name": "deepreid_w55_45_ft",
+      "w_iou": 0.55,
+      "w_app": 0.45,
+      "HOTA": 76.147,
+      "IDF1": 83.846,
+      "MOTA": 95.483,
+      "IDSW": 1593.0
+    },
+    {
+      "tracker_name": "deepreid_w50_50_ft",
+      "name": "deepreid_w50_50_ft",
+      "w_iou": 0.5,
+      "w_app": 0.5,
+      "HOTA": 76.382,
+      "IDF1": 84.133,
+      "MOTA": 95.498,
+      "IDSW": 1555.0
+    }
+  ],
+  "deepreid_ft_post": [
+    {
+      "tracker_name": "deepreid_w80_20_ft_post",
+      "name": "deepreid_w80_20_ft",
+      "w_iou": 0.8,
+      "w_app": 0.2,
+      "HOTA": 75.789,
+      "IDF1": 83.389,
+      "MOTA": 95.443,
+      "IDSW": 1617.0
+    },
+    {
+      "tracker_name": "deepreid_w75_25_ft_post",
+      "name": "deepreid_w75_25_ft",
+      "w_iou": 0.75,
+      "w_app": 0.25,
+      "HOTA": 75.865,
+      "IDF1": 83.46,
+      "MOTA": 95.439,
+      "IDSW": 1598.0
+    },
+    {
+      "tracker_name": "deepreid_w70_30_ft_post",
+      "name": "deepreid_w70_30_ft",
+      "w_iou": 0.7,
+      "w_app": 0.3,
+      "HOTA": 75.945,
+      "IDF1": 83.609,
+      "MOTA": 95.441,
+      "IDSW": 1578.0
+    },
+    {
+      "tracker_name": "deepreid_w65_35_ft_post",
+      "name": "deepreid_w65_35_ft",
+      "w_iou": 0.65,
+      "w_app": 0.35,
+      "HOTA": 75.858,
+      "IDF1": 83.428,
+      "MOTA": 95.444,
+      "IDSW": 1634.0
+    },
+    {
+      "tracker_name": "deepreid_w60_40_ft_post",
+      "name": "deepreid_w60_40_ft",
+      "w_iou": 0.6,
+      "w_app": 0.4,
+      "HOTA": 75.964,
+      "IDF1": 83.631,
+      "MOTA": 95.432,
+      "IDSW": 1597.0
+    },
+    {
+      "tracker_name": "deepreid_w55_45_ft_post",
+      "name": "deepreid_w55_45_ft",
+      "w_iou": 0.55,
+      "w_app": 0.45,
+      "HOTA": 76.117,
+      "IDF1": 83.824,
+      "MOTA": 95.415,
+      "IDSW": 1564.0
+    },
+    {
+      "tracker_name": "deepreid_w50_50_ft_post",
+      "name": "deepreid_w50_50_ft",
+      "w_iou": 0.5,
+      "w_app": 0.5,
+      "HOTA": 76.352,
+      "IDF1": 84.112,
+      "MOTA": 95.43,
+      "IDSW": 1526.0
+    }
+  ],
+  "deepreid_raw_best_hota": {
+    "tracker_name": "deepreid_w60_40",
+    "name": "deepreid_w60_40",
+    "w_iou": 0.6,
+    "w_app": 0.4,
+    "HOTA": 73.99,
+    "IDF1": 81.132,
+    "MOTA": 95.408,
+    "IDSW": 1840.0
   },
-  "recommendation": "Use gated_a50_interp5 for production - slightly lower HOTA but 4% fewer ID switches and smoother tracks"
+  "deepreid_raw_best_idsw": {
+    "tracker_name": "deepreid_w65_35",
+    "name": "deepreid_w65_35",
+    "w_iou": 0.65,
+    "w_app": 0.35,
+    "HOTA": 73.877,
+    "IDF1": 81.013,
+    "MOTA": 95.426,
+    "IDSW": 1821.0
+  },
+  "deepreid_post_best_hota": {
+    "tracker_name": "deepreid_w60_40_post",
+    "name": "deepreid_w60_40",
+    "w_iou": 0.6,
+    "w_app": 0.4,
+    "HOTA": 73.953,
+    "IDF1": 81.106,
+    "MOTA": 95.325,
+    "IDSW": 1815.0
+  },
+  "deepreid_post_best_idsw": {
+    "tracker_name": "deepreid_w65_35_post",
+    "name": "deepreid_w65_35",
+    "w_iou": 0.65,
+    "w_app": 0.35,
+    "HOTA": 73.841,
+    "IDF1": 80.987,
+    "MOTA": 95.344,
+    "IDSW": 1796.0
+  },
+  "deepreid_ft_best_hota": {
+    "tracker_name": "deepreid_w50_50_ft",
+    "name": "deepreid_w50_50_ft",
+    "w_iou": 0.5,
+    "w_app": 0.5,
+    "HOTA": 76.382,
+    "IDF1": 84.133,
+    "MOTA": 95.498,
+    "IDSW": 1555.0
+  },
+  "deepreid_ft_best_idsw": {
+    "tracker_name": "deepreid_w50_50_ft",
+    "name": "deepreid_w50_50_ft",
+    "w_iou": 0.5,
+    "w_app": 0.5,
+    "HOTA": 76.382,
+    "IDF1": 84.133,
+    "MOTA": 95.498,
+    "IDSW": 1555.0
+  },
+  "deepreid_ft_post_best_hota": {
+    "tracker_name": "deepreid_w50_50_ft_post",
+    "name": "deepreid_w50_50_ft",
+    "w_iou": 0.5,
+    "w_app": 0.5,
+    "HOTA": 76.352,
+    "IDF1": 84.112,
+    "MOTA": 95.43,
+    "IDSW": 1526.0
+  },
+  "deepreid_ft_post_best_idsw": {
+    "tracker_name": "deepreid_w50_50_ft_post",
+    "name": "deepreid_w50_50_ft",
+    "w_iou": 0.5,
+    "w_app": 0.5,
+    "HOTA": 76.352,
+    "IDF1": 84.112,
+    "MOTA": 95.43,
+    "IDSW": 1526.0
+  },
+  "deepreid_ft_minus_raw": [
+    {
+      "tracker": "deepreid_w80_20_ft",
+      "dHOTA": 2.112,
+      "dIDF1": 2.555,
+      "dMOTA": 0.131,
+      "dIDSW": -242.0
+    },
+    {
+      "tracker": "deepreid_w75_25_ft",
+      "dHOTA": 2.222,
+      "dIDF1": 2.711,
+      "dMOTA": 0.12,
+      "dIDSW": -269.0
+    },
+    {
+      "tracker": "deepreid_w70_30_ft",
+      "dHOTA": 2.179,
+      "dIDF1": 2.687,
+      "dMOTA": 0.103,
+      "dIDSW": -253.0
+    },
+    {
+      "tracker": "deepreid_w65_35_ft",
+      "dHOTA": 2.007,
+      "dIDF1": 2.433,
+      "dMOTA": 0.08,
+      "dIDSW": -159.0
+    },
+    {
+      "tracker": "deepreid_w60_40_ft",
+      "dHOTA": 1.999,
+      "dIDF1": 2.517,
+      "dMOTA": 0.084,
+      "dIDSW": -213.0
+    }
+  ],
+  "deepreid_ft_post_minus_ft": [
+    {
+      "tracker": "deepreid_w80_20_ft",
+      "dHOTA": -0.026,
+      "dIDF1": -0.018,
+      "dMOTA": -0.063,
+      "dIDSW": -35.0
+    },
+    {
+      "tracker": "deepreid_w75_25_ft",
+      "dHOTA": -0.028,
+      "dIDF1": -0.02,
+      "dMOTA": -0.066,
+      "dIDSW": -30.0
+    },
+    {
+      "tracker": "deepreid_w70_30_ft",
+      "dHOTA": -0.027,
+      "dIDF1": -0.018,
+      "dMOTA": -0.064,
+      "dIDSW": -30.0
+    },
+    {
+      "tracker": "deepreid_w65_35_ft",
+      "dHOTA": -0.026,
+      "dIDF1": -0.018,
+      "dMOTA": -0.062,
+      "dIDSW": -28.0
+    },
+    {
+      "tracker": "deepreid_w60_40_ft",
+      "dHOTA": -0.025,
+      "dIDF1": -0.018,
+      "dMOTA": -0.06,
+      "dIDSW": -30.0
+    },
+    {
+      "tracker": "deepreid_w55_45_ft",
+      "dHOTA": -0.03,
+      "dIDF1": -0.022,
+      "dMOTA": -0.068,
+      "dIDSW": -29.0
+    },
+    {
+      "tracker": "deepreid_w50_50_ft",
+      "dHOTA": -0.03,
+      "dIDF1": -0.021,
+      "dMOTA": -0.068,
+      "dIDSW": -29.0
+    }
+  ],
+  "deepreid_post_minus_raw": [
+    {
+      "tracker": "deepreid_w80_20",
+      "dHOTA": -0.037,
+      "dIDF1": -0.026,
+      "dMOTA": -0.085,
+      "dIDSW": -28.0
+    },
+    {
+      "tracker": "deepreid_w75_25",
+      "dHOTA": -0.038,
+      "dIDF1": -0.027,
+      "dMOTA": -0.085,
+      "dIDSW": -26.0
+    },
+    {
+      "tracker": "deepreid_w70_30",
+      "dHOTA": -0.037,
+      "dIDF1": -0.027,
+      "dMOTA": -0.084,
+      "dIDSW": -26.0
+    },
+    {
+      "tracker": "deepreid_w65_35",
+      "dHOTA": -0.036,
+      "dIDF1": -0.026,
+      "dMOTA": -0.082,
+      "dIDSW": -25.0
+    },
+    {
+      "tracker": "deepreid_w60_40",
+      "dHOTA": -0.037,
+      "dIDF1": -0.026,
+      "dMOTA": -0.083,
+      "dIDSW": -25.0
+    }
+  ]
 }

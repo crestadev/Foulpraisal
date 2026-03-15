@@ -1,16 +1,8 @@
 import http from "./http";
 
-export async function registerOrganisation(payload) {
-  const res = await http.post("/api/auth/register/", payload);
-  return res.data;
-}
+export const login = (username, password) =>
+  http.post("/auth/login/", { username, password });
 
-export async function login(payload) {
-  const res = await http.post("/api/auth/login/", payload);
-  return res.data;
-}
+export const register = (data) => http.post("/auth/register/", data);
 
-export async function me() {
-  const res = await http.get("/api/auth/me/");
-  return res.data;
-}
+export const getMe = () => http.get("/auth/me/");

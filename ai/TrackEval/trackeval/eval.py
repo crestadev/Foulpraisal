@@ -6,7 +6,6 @@ import os
 from . import utils
 from .utils import TrackEvalException
 from . import _timing
-from .metrics import Count
 
 try:
     import tqdm
@@ -55,7 +54,7 @@ class Evaluator:
     def evaluate(self, dataset_list, metrics_list, show_progressbar=False):
         """Evaluate a set of metrics on a set of datasets"""
         config = self.config
-        metrics_list = metrics_list + [Count()]  # Count metrics are always run
+        # metrics_list = metrics_list + [Count()]  # Count metrics are always run
         metric_names = utils.validate_metrics_list(metrics_list)
         dataset_names = [dataset.get_name() for dataset in dataset_list]
         output_res = {}
@@ -155,8 +154,8 @@ class Evaluator:
                     for c_cls in res['COMBINED_SEQ'].keys():  # class_list + combined classes if calculated
                         summaries = []
                         details = []
-                        num_dets = res['COMBINED_SEQ'][c_cls]['Count']['Dets']
-                        if config['OUTPUT_EMPTY_CLASSES'] or num_dets > 0:
+                        # Removed Count metric reference
+                        if config['OUTPUT_EMPTY_CLASSES']:
                             for metric, metric_name in zip(metrics_list, metric_names):
                                 # for combined classes there is no per sequence evaluation
                                 if c_cls in combined_cls_keys:

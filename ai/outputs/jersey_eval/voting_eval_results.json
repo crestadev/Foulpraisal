@@ -1,0 +1,138 @@
+{
+  "model": "EfficientNet-B0",
+  "checkpoint_epoch": 15,
+  "per_image_val_acc": 84.66,
+  "per_frame_acc": 84.64,
+  "total_val_players": 153,
+  "total_val_frames": 83235,
+  "voting_results": [
+    {
+      "threshold": 0.0,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 544.0
+    },
+    {
+      "threshold": 0.2,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 541.5
+    },
+    {
+      "threshold": 0.3,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 533.3
+    },
+    {
+      "threshold": 0.4,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 521.1
+    },
+    {
+      "threshold": 0.5,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 503.7
+    },
+    {
+      "threshold": 0.6,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 484.7
+    },
+    {
+      "threshold": 0.7,
+      "accuracy": 92.81,
+      "correct": 142,
+      "total": 153,
+      "avg_votes_per_player": 463.7
+    }
+  ],
+  "misclassified": [
+    {
+      "player": "1321",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 97.2,
+      "frames": 460
+    },
+    {
+      "player": "621",
+      "gt": 36,
+      "pred": 27,
+      "vote_pct": 68.3,
+      "frames": 537
+    },
+    {
+      "player": "1123",
+      "gt": 25,
+      "pred": 30,
+      "vote_pct": 32.7,
+      "frames": 303
+    },
+    {
+      "player": "1250",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 97.9,
+      "frames": 94
+    },
+    {
+      "player": "915",
+      "gt": 8,
+      "pred": 6,
+      "vote_pct": 49.3,
+      "frames": 750
+    },
+    {
+      "player": "1267",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 94.0,
+      "frames": 744
+    },
+    {
+      "player": "250",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 90.5,
+      "frames": 158
+    },
+    {
+      "player": "52",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 98.9,
+      "frames": 175
+    },
+    {
+      "player": "405",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 97.5,
+      "frames": 433
+    },
+    {
+      "player": "4",
+      "gt": 75,
+      "pred": 15,
+      "vote_pct": 99.6,
+      "frames": 482
+    },
+    {
+      "player": "1352",
+      "gt": 2,
+      "pred": 1,
+      "vote_pct": 53.4,
+      "frames": 73
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+from django.urls import path
+from . import views
+
+app_name = "matches"
+
+urlpatterns = [
+    # ── Matches ──────────────────────────────────────────────────
+    path("", views.MatchListView.as_view(), name="list"),
+    path("create/", views.MatchCreateView.as_view(), name="create"),
+    path("<int:pk>/", views.MatchDetailView.as_view(), name="detail"),
+    path("<int:pk>/update/", views.MatchUpdateView.as_view(), name="update"),
+    path("<int:pk>/delete/", views.MatchDeleteView.as_view(), name="delete"),
+    path("<int:pk>/labels/", views.PlayerLabelListCreateView.as_view(), name="labels"),
+    path("<int:pk>/assignments/", views.MatchAssignmentView.as_view(), name="assignments"),
+
+    # ── Global Teams ─────────────────────────────────────────────
+    path("teams/", views.TeamListCreateView.as_view(), name="team-list"),
+    path("teams/<int:pk>/", views.TeamDetailView.as_view(), name="team-detail"),
+    path("teams/<int:team_pk>/players/", views.RosterPlayerListCreateView.as_view(), name="roster-list"),
+    path("teams/<int:team_pk>/players/<int:pk>/", views.RosterPlayerDetailView.as_view(), name="roster-detail"),
+]

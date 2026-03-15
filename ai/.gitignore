@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Large binary outputs (keep in local, not in git)
+*.avi
+*.mp4
+*.pkl
+*.onnx
+
+# Model weights (tracked separately or via Git LFS)
+*.pt
+*.pth
+*.pth.tar
+
+# TensorBoard logs
+events.out.tfevents.*
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+Thumbs.db
+.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Outputs (results are collected in ARTIFACTS/)
+outputs/soccernet_results/deepreid_w*/
+outputs/soccernet_results/hsv_*/
+outputs/soccernet_results/smoke_*/
+outputs/soccernet_results/gating_sweep/
+YOLO26/output_videos/
+YOLO26/stubs/
+
+# Archive
+_archive/

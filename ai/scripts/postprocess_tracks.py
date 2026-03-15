@@ -1,52 +1,31 @@
-"""
-Post-Processing Module for ByteTrack Outputs.
+"""Post-process MOT tracking outputs with merge + interpolation."""
 
-Production-grade track post-processing:
-1. Short-gap interpolation (fill gaps < N frames)
-2. Tracklet merging (merge fragments of same identity)
-3. Smoothing (optional Kalman-like smoothing)
-
-All operations are deterministic and fast (no deep models).
-Output: Standard MOT format (frame,id,x,y,w,h,conf,-1,-1,-1)
-
-Author: Production Pipeline
-Date: February 2026
-"""
-
-import os
-import sys
 import numpy as np
 from collections import defaultdict
-from typing import Dict, List, Tuple, Optional
+from pathlib import Path
+from typing import Dict, Optional
 
-# Print python executable for verification
-print(f"[postprocess_tracks] Python: {sys.executable}", file=sys.stderr)
+from mot_io import load_mot_detections
 
 
-def load_mot_file(path: str) -> np.ndarray:
-    """Load MOT format file into numpy array."""
-    rows = []
-    with open(path, 'r') as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            parts = line.split(',')
-            # frame, id, x, y, w, h, conf, -1, -1, -1
-            vals = [float(p) for p in parts[:10]]
-            rows.append(vals)
-    if not rows:
-        return np.zeros((0, 10), dtype=np.float32)
-    return np.array(rows, dtype=np.float32)
+# Alias: postprocess uses the same loader as the tracking scripts.
+# save_mot_file is kept here because it uses row-by-row int-formatting
+# (frame & ID as ints) which differs from mot_io.save_mot_rows.
+load_mot_file = load_mot_detections
 
 
 def save_mot_file(path: str, data: np.ndarray):
     """Save numpy array to MOT format file."""
-    with open(path, 'w') as f:
+    path_obj = Path(path)
+    path_obj.parent.mkdir(parents=True, exist_ok=True)
+    with open(path_obj, "w", encoding="utf-8") as f:
         for row in data:
-            # frame, id, x, y, w, h, conf, -1, -1, -1
-            line = f"{int(row[0])},{int(row[1])},{row[2]:.6f},{row[3]:.6f},{row[4]:.6f},{row[5]:.6f},{row[6]:.6f},{int(row[7])},{int(row[8])},{int(row[9])}"
-            f.write(line + '\n')
+            line = (
+                f"{int(row[0])},{int(row[1])},{row[2]:.6f},{row[3]:.6f},"
+                f"{row[4]:.6f},{row[5]:.6f},{row[6]:.6f},{int(row[7])},"
+                f"{int(row[8])},{int(row[9])}"
+            )
+            f.write(line + "\n")
 
 
 def group_by_track(data: np.ndarray) -> Dict[int, np.ndarray]:
@@ -171,9 +150,9 @@ def predict_position(track_data: np.ndarray, target_frame: int) -> Optional[np.n
 
 
 def merge_tracklets(data: np.ndarray, 
-                    max_time_gap: int = 30,
-                    min_iou: float = 0.3,
-                    max_velocity_diff: float = 50.0) -> np.ndarray:
+                    max_time_gap: int = 20,
+                    min_iou: float = 0.45,
+                    max_velocity_diff: float = 30.0) -> np.ndarray:
     """
     Merge tracklet fragments that likely belong to the same identity.
     
@@ -181,12 +160,13 @@ def merge_tracklets(data: np.ndarray,
     1. Time gap between end of track A and start of track B < max_time_gap
     2. Predicted position of A at B's start has IoU > min_iou with B's first box
     3. Velocity patterns are similar
+    4. Both tracklets must be at least min_length frames (avoids merging noise)
     
     Args:
         data: MOT format array
-        max_time_gap: Max frames between tracklets to consider merging
-        min_iou: Minimum IoU for predicted position match
-        max_velocity_diff: Maximum velocity difference (pixels/frame)
+        max_time_gap: Max frames between tracklets to consider merging (default 20 ≈ 0.8s)
+        min_iou: Minimum IoU for predicted position match (default 0.45 — tighter than before)
+        max_velocity_diff: Maximum velocity difference in pixels/frame (default 30)
     
     Returns:
         MOT array with merged track IDs
@@ -235,6 +215,10 @@ def merge_tracklets(data: np.ndarray,
         
         stats_a = track_stats[tid_a]
         end_a = stats_a['end_frame']
+
+        # Skip very short tracklets as merge source (likely noise)
+        if stats_a['length'] < 5:
+            continue
         
         best_match = None
         best_score = 0
@@ -245,6 +229,10 @@ def merge_tracklets(data: np.ndarray,
             
             stats_b = track_stats[tid_b]
             start_b = stats_b['start_frame']
+
+            # Skip very short tracklets as merge target too
+            if stats_b['length'] < 5:
+                continue
             
             # Check time gap
             time_gap = start_b - end_a
@@ -265,6 +253,15 @@ def merge_tracklets(data: np.ndarray,
             vel_diff = np.linalg.norm(stats_a['velocity'] - stats_b['velocity'])
             if vel_diff > max_velocity_diff:
                 continue
+
+            # Check size consistency: bbox dimensions shouldn't differ wildly
+            last_wh = stats_a['last_box'][2:4]   # w, h of track A's last box
+            first_wh = stats_b['first_box'][2:4]  # w, h of track B's first box
+            if last_wh[0] > 0 and last_wh[1] > 0:
+                w_ratio = max(first_wh[0], last_wh[0]) / (min(first_wh[0], last_wh[0]) + 1e-6)
+                h_ratio = max(first_wh[1], last_wh[1]) / (min(first_wh[1], last_wh[1]) + 1e-6)
+                if w_ratio > 1.8 or h_ratio > 1.8:
+                    continue  # size changed too much — probably different person
             
             # Score: prefer closer time gaps and higher IoU
             score = iou * (1.0 / (time_gap + 1))
@@ -300,7 +297,7 @@ def merge_tracklets(data: np.ndarray,
     
     merged_count = len(final_merge)
     if merged_count > 0:
-        print(f"  [merge] Merged {merged_count} tracklet pairs", file=sys.stderr)
+        print(f"  [merge] merged {merged_count} tracklet pairs")
     
     return result
 
@@ -308,9 +305,9 @@ def merge_tracklets(data: np.ndarray,
 def postprocess_tracks(data: np.ndarray,
                        interpolate: bool = True,
                        merge: bool = True,
-                       max_interp_gap: int = 15,
-                       max_merge_gap: int = 30,
-                       min_merge_iou: float = 0.3) -> np.ndarray:
+                       max_interp_gap: int = 10,
+                       max_merge_gap: int = 20,
+                       min_merge_iou: float = 0.45) -> np.ndarray:
     """
     Full post-processing pipeline.
     
@@ -347,7 +344,7 @@ def postprocess_tracks(data: np.ndarray,
     final_ids = len(np.unique(result[:, 1]))
     
     print(f"  [postprocess] {original_count} -> {final_count} detections, "
-          f"{original_ids} -> {final_ids} IDs", file=sys.stderr)
+          f"{original_ids} -> {final_ids} IDs")
     
     return result
 
@@ -381,9 +378,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Post-process MOT tracking output")
     parser.add_argument("input", help="Input MOT file")
     parser.add_argument("output", help="Output MOT file")
-    parser.add_argument("--max-interp-gap", type=int, default=15)
-    parser.add_argument("--max-merge-gap", type=int, default=30)
-    parser.add_argument("--min-merge-iou", type=float, default=0.3)
+    parser.add_argument("--max-interp-gap", type=int, default=10)
+    parser.add_argument("--max-merge-gap", type=int, default=20)
+    parser.add_argument("--min-merge-iou", type=float, default=0.45)
     parser.add_argument("--no-interpolate", action="store_true")
     parser.add_argument("--no-merge", action="store_true")
     

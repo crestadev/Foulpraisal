@@ -1,0 +1,6 @@
+path: C:/Users/ultra 9/Desktop/FYP/ai/YOLO26/training/football-players-detection-1/football-players-detection-1
+train: train/images
+val: valid/images
+test: test/images
+nc: 4
+names: ['ball', 'goalkeeper', 'player', 'referee']
