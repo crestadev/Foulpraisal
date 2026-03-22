@@ -1,0 +1,248 @@
+"""
+Payment views — Khalti initiate and verify endpoints.
+"""
+import uuid
+import logging
+from datetime import timedelta
+
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.roles_permissions.decorators import permission_required
+from apps.owner_portal.models import AuditLog
+from .models import Plan, OrganizationSubscription, PaymentRecord, SubscriptionHistory
+from .serializers import OrganizationSubscriptionSerializer, PaymentRecordSerializer
+from .services.khalti_service import initiate_payment, lookup_payment
+
+logger = logging.getLogger(__name__)
+
+PREMIUM_DURATION_DAYS = 365
+
+
+class InitiatePaymentView(APIView):
+    """POST /api/subscriptions/pay/initiate/ — start Khalti checkout for Premium upgrade."""
+
+    @permission_required("subscription.manage")
+    def post(self, request):
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+
+        premium_plan = Plan.objects.filter(name="premium", is_active=True).first()
+        if not premium_plan:
+            return Response({"detail": "Premium plan not available."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Amount in paisa (NPR price * 100)
+        amount_paisa = int(premium_plan.price * 100)
+        if amount_paisa <= 0:
+            return Response({"detail": "Premium plan has no valid price."}, status=status.HTTP_400_BAD_REQUEST)
+
+        purchase_order_id = f"FP-{org.pk}-{uuid.uuid4().hex[:8]}"
+        purchase_order_name = f"{org.name} — Premium Yearly Subscription"
+
+        customer_info = {
+            "name": request.user.get_full_name() or request.user.username,
+            "email": request.user.email,
+            "phone": getattr(request.user, "phone", "") or "",
+        }
+
+        result = initiate_payment(
+            amount_paisa=amount_paisa,
+            purchase_order_id=purchase_order_id,
+            purchase_order_name=purchase_order_name,
+            customer_info=customer_info,
+        )
+
+        if not result["success"]:
+            return Response(
+                {"detail": result.get("error", "Payment initiation failed.")},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        # Persist pending payment record
+        payment = PaymentRecord.objects.create(
+            organization=org,
+            gateway="khalti",
+            purchase_order_id=purchase_order_id,
+            purchase_order_name=purchase_order_name,
+            pidx=result["pidx"],
+            amount=amount_paisa,
+            status=PaymentRecord.Status.INITIATED,
+            raw_initiate_response=result["raw_response"],
+            created_by=request.user,
+        )
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action=f"Payment initiated for '{org.name}' — Premium upgrade (pidx: {result['pidx']})",
+            target_type="payment",
+            target_id=payment.pk,
+        )
+
+        return Response({
+            "payment_url": result["payment_url"],
+            "pidx": result["pidx"],
+            "purchase_order_id": purchase_order_id,
+        })
+
+
+class VerifyPaymentView(APIView):
+    """POST /api/subscriptions/pay/verify/ — verify Khalti payment and activate Premium."""
+
+    @permission_required("subscription.manage")
+    def post(self, request):
+        pidx = request.data.get("pidx", "").strip()
+        if not pidx:
+            return Response({"detail": "pidx is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            payment = PaymentRecord.objects.get(pidx=pidx, organization=org)
+        except PaymentRecord.DoesNotExist:
+            return Response({"detail": "Payment record not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Fast-path: already fully processed — no DB lock needed
+        if payment.status == PaymentRecord.Status.COMPLETED and payment.applied_to_subscription:
+            sub = OrganizationSubscription.objects.filter(organization=org).first()
+            return Response({
+                "payment_status": "Completed",
+                "subscription": OrganizationSubscriptionSerializer(sub).data if sub else None,
+                "message": "Payment already verified and subscription activated.",
+            })
+
+        # Call Khalti lookup (outside the DB transaction to avoid holding locks during HTTP call)
+        result = lookup_payment(pidx)
+        if not result["success"]:
+            return Response(
+                {"detail": result.get("error", "Payment lookup failed.")},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        khalti_status = result["status"]
+
+        # ── Atomic block: lock the payment row, update status, and activate subscription ──
+        with transaction.atomic():
+            # Re-fetch with row-level lock to prevent concurrent processing
+            payment = PaymentRecord.objects.select_for_update().get(pk=payment.pk)
+
+            # Double-check: another request may have completed while we were calling Khalti
+            if payment.applied_to_subscription:
+                sub = OrganizationSubscription.objects.filter(organization=org).first()
+                return Response({
+                    "payment_status": "Completed",
+                    "subscription": OrganizationSubscriptionSerializer(sub).data if sub else None,
+                    "message": "Payment already verified and subscription activated.",
+                })
+
+            payment.transaction_id = result.get("transaction_id", "")
+            payment.raw_lookup_response = result["raw_response"]
+
+            # Map Khalti status to our PaymentRecord status
+            status_map = {
+                "Completed": PaymentRecord.Status.COMPLETED,
+                "Pending": PaymentRecord.Status.PENDING,
+                "Initiated": PaymentRecord.Status.INITIATED,
+                "Refunded": PaymentRecord.Status.REFUNDED,
+                "Expired": PaymentRecord.Status.EXPIRED,
+                "User canceled": PaymentRecord.Status.CANCELED,
+            }
+            payment.status = status_map.get(khalti_status, PaymentRecord.Status.FAILED)
+            payment.save()
+
+            # Only activate on Completed
+            if khalti_status != "Completed":
+                AuditLog.objects.create(
+                    actor=request.user,
+                    action=f"Payment verification for '{org.name}': status={khalti_status} (pidx: {pidx})",
+                    target_type="payment",
+                    target_id=payment.pk,
+                )
+                return Response({
+                    "payment_status": khalti_status,
+                    "subscription": None,
+                    "message": f"Payment {khalti_status.lower()}. Subscription not activated.",
+                })
+
+            # ── Activate Premium ──
+            premium_plan = Plan.objects.filter(name="premium", is_active=True).first()
+            if not premium_plan:
+                return Response({"detail": "Premium plan unavailable."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+            now = timezone.now()
+            sub, created = OrganizationSubscription.objects.get_or_create(
+                organization=org,
+                defaults={"plan": premium_plan, "status": OrganizationSubscription.Status.ACTIVE},
+            )
+
+            old_plan_name = sub.plan.display_name if not created else "None"
+
+            # Extension rule:
+            # If current premium still active and not expired → extend from current expires_at
+            # Otherwise → start from now
+            if (
+                not created
+                and sub.plan.name == "premium"
+                and sub.status == OrganizationSubscription.Status.ACTIVE
+                and sub.expires_at
+                and sub.expires_at > now
+            ):
+                sub.expires_at = sub.expires_at + timedelta(days=PREMIUM_DURATION_DAYS)
+            else:
+                sub.expires_at = now + timedelta(days=PREMIUM_DURATION_DAYS)
+
+            sub.plan = premium_plan
+            sub.status = OrganizationSubscription.Status.ACTIVE
+            sub.save()
+
+            # Mark payment as applied — prevents double-processing on retries
+            payment.subscription = sub
+            payment.applied_to_subscription = True
+            payment.save(update_fields=["subscription", "applied_to_subscription", "updated_at"])
+
+        # ── Audit logging (outside atomic block) ──
+        SubscriptionHistory.objects.create(
+            organization=org,
+            plan=premium_plan,
+            action="payment_activated",
+            changed_by=request.user,
+            notes=f"Premium activated via Khalti payment (pidx: {pidx}). "
+                  f"Expires: {sub.expires_at.strftime('%Y-%m-%d')}",
+        )
+
+        AuditLog.objects.create(
+            actor=request.user,
+            action=(
+                f"Subscription activated for '{org.name}': "
+                f"{old_plan_name} → Premium (expires {sub.expires_at.strftime('%Y-%m-%d')}). "
+                f"Payment pidx: {pidx}, txn: {payment.transaction_id}"
+            ),
+            target_type="subscription",
+            target_id=sub.pk,
+        )
+
+        logger.info("Premium activated for org=%s pidx=%s expires=%s", org.name, pidx, sub.expires_at)
+
+        return Response({
+            "payment_status": "Completed",
+            "subscription": OrganizationSubscriptionSerializer(sub).data,
+            "message": "Payment verified. Premium subscription activated!",
+        })
+
+
+class PaymentHistoryView(APIView):
+    """GET /api/subscriptions/pay/history/ — payment records for the current org."""
+
+    @permission_required("subscription.view")
+    def get(self, request):
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+        payments = PaymentRecord.objects.filter(organization=org).order_by('-created_at')
+        from apps.owner_portal.pagination import paginate_queryset
+        return paginate_queryset(request, payments, lambda qs: PaymentRecordSerializer(qs, many=True).data)
