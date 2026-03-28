@@ -1,0 +1,76 @@
+[
+  {
+    "incident_id": "incident_mv_01",
+    "clip_paths": [
+      "demo_clips\\incident_mv_01\\clip_0.mp4",
+      "demo_clips\\incident_mv_01\\clip_1.mp4"
+    ],
+    "label": "foul",
+    "prob_foul": 0.997794,
+    "prob_no_foul": 0.002206,
+    "logit": 6.114531,
+    "num_views_used": 2,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.885
+  },
+  {
+    "incident_id": "single_view_02",
+    "clip_paths": [
+      "demo_clips\\single_view_02.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.379364,
+    "prob_no_foul": 0.620636,
+    "logit": -0.492247,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.526
+  },
+  {
+    "incident_id": "incident_mv_02",
+    "clip_paths": [
+      "demo_clips\\incident_mv_02\\clip_0.mp4",
+      "demo_clips\\incident_mv_02\\clip_1.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.167283,
+    "prob_no_foul": 0.832717,
+    "logit": -1.605004,
+    "num_views_used": 2,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.808
+  },
+  {
+    "incident_id": "single_view_01",
+    "clip_paths": [
+      "demo_clips\\single_view_01.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.026294,
+    "prob_no_foul": 0.973706,
+    "logit": -3.611763,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.937
+  }
+]

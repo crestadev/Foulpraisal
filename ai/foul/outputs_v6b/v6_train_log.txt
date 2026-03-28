@@ -1,0 +1,21 @@
+[11:37:29 __main__ INFO] Building video datasets...
+[11:37:29 src.dataset INFO] Loaded blacklist: 23 bad clips
+[11:37:29 src.dataset INFO] MVFoulDataset split=train  samples=2915  num_views=2  clip_len=16
+[11:37:29 src.dataset INFO] MVFoulDataset split=valid  samples=411  num_views=2  clip_len=16
+[11:37:29 __main__ INFO] Train: 2915 actions   Val: 411 actions
+[11:37:29 __main__ INFO] Train labels: foul=2591  no_foul=324 (88.9% foul)
+[11:37:29 __main__ INFO] Val labels: foul=377  no_foul=34 (91.7% foul)
+[11:37:29 timm.models._builder INFO] Loading pretrained weights from Hugging Face hub (timm/mvitv2_tiny.fb_in1k)
+[11:37:30 httpx INFO] HTTP Request: HEAD https://huggingface.co/timm/mvitv2_tiny.fb_in1k/resolve/main/model.safetensors "HTTP/1.1 302 Found"
+[11:37:30 timm.models._hub INFO] [timm/mvitv2_tiny.fb_in1k] Safe alternative available for 'pytorch_model.bin' (as 'model.safetensors'). Loading weights using safetensors.
+[11:37:31 __main__ INFO] Model: foul_mvit_frozen  total=37,646,113  trainable=14,241,793  frozen=23,404,320
+[11:37:31 __main__ INFO] Loss: Focal  alpha=0.25  gamma=2.0  label_smoothing=0.05
+[11:37:31 __main__ INFO] Param group 'head': 14241793 params  lr=0.000200
+[11:37:31 __main__ INFO] AMP: True  grad_accum: 2  effective_batch: 8
+[11:37:31 __main__ INFO] Trivial baselines — always-foul: bal_acc=0.500 | always-no-foul: bal_acc=0.500
+[11:37:31 __main__ INFO] Previous best: frozen CLIP val_bal=0.601, ROC-AUC=0.604
+[12:22:26 __main__ INFO] Epoch 1/40  lr_bb=0.000067 lr_hd=0.000067  train_loss=0.0970  train_bal=0.518  val_loss=0.0924  val_bal=0.500  val_f1=0.000  val_auc=0.512  val_prauc=0.926  [TP=0 TN=33 FP=0 FN=375]  [2695s]
+[12:22:26 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5000)
+[13:08:17 __main__ INFO] Epoch 2/40  lr_bb=0.000133 lr_hd=0.000133  train_loss=0.0819  train_bal=0.526  val_loss=0.0873  val_bal=0.528  val_f1=0.106  val_auc=0.598  val_prauc=0.949  [TP=21 TN=33 FP=0 FN=354]  [2750s]
+[13:08:17 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5280)
+[14:00:47 __main__ INFO] Epoch 3/40  lr_bb=0.000200 lr_hd=0.000200  train_loss=0.0757  train_bal=0.570  val_loss=0.1037  val_bal=0.492  val_f1=0.400  val_auc=0.572  val_prauc=0.939  [TP=96 TN=24 FP=9 FN=279]  [3150s]

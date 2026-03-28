@@ -1,0 +1,5 @@
+incident_id,clip_paths,label,prob_foul,prob_no_foul,logit,num_views_used,status,error,threshold,model,config,checkpoint,inference_time_s
+incident_mv_01,demo_clips\incident_mv_01\clip_0.mp4|demo_clips\incident_mv_01\clip_1.mp4,foul,0.997794,0.002206,6.114531,2,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.885
+single_view_02,demo_clips\single_view_02.mp4,no_foul,0.379364,0.620636,-0.492247,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.526
+incident_mv_02,demo_clips\incident_mv_02\clip_0.mp4|demo_clips\incident_mv_02\clip_1.mp4,no_foul,0.167283,0.832717,-1.605004,2,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.808
+single_view_01,demo_clips\single_view_01.mp4,no_foul,0.026294,0.973706,-3.611763,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.937

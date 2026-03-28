@@ -21,8 +21,8 @@ export default function TeamComparison({ teamComparison, hasMovementData, teamNa
     : BASE_METRICS;
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm">
-      <h3 className="mb-4 flex items-center gap-2 font-semibold text-gray-700">
+    <div className="rounded-xl bg-white dark:bg-slate-800 p-5 shadow-sm">
+      <h3 className="mb-4 flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
         <GitCompareArrows size={18} />
         Team Comparison
       </h3>
@@ -41,11 +41,11 @@ export default function TeamComparison({ teamComparison, hasMovementData, teamNa
 
           return (
             <div key={key}>
-              <div className="mb-1 flex items-center justify-between text-xs text-gray-500">
+              <div className="mb-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                 <span className="font-medium text-blue-600">
                   {formatVal(v1, decimals)}{unit && ` ${unit}`}
                 </span>
-                <span className="text-gray-700">{label}</span>
+                <span className="text-slate-700 dark:text-slate-200">{label}</span>
                 <span className="font-medium text-red-600">
                   {formatVal(v2, decimals)}{unit && ` ${unit}`}
                 </span>

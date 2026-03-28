@@ -1,0 +1,64 @@
+{
+  "dataset_root": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets",
+  "splits": {
+    "train": {
+      "good_clips": 6602,
+      "bad_clips": 19,
+      "action_stats": {
+        "total": 2916,
+        "with_clips": 2916,
+        "no_clips": 0
+      },
+      "view_distribution": {
+        "1": 15,
+        "2": 2229,
+        "3": 559,
+        "4": 113
+      },
+      "label_counts": {
+        "foul": 2591,
+        "no_foul": 324,
+        "invalid": 1
+      }
+    },
+    "valid": {
+      "good_clips": 970,
+      "bad_clips": 0,
+      "action_stats": {
+        "total": 411,
+        "with_clips": 411,
+        "no_clips": 0
+      },
+      "view_distribution": {
+        "2": 292,
+        "3": 90,
+        "4": 29
+      },
+      "label_counts": {
+        "foul": 377,
+        "no_foul": 34,
+        "invalid": 0
+      }
+    },
+    "test": {
+      "good_clips": 702,
+      "bad_clips": 4,
+      "action_stats": {
+        "total": 301,
+        "with_clips": 301,
+        "no_clips": 0
+      },
+      "view_distribution": {
+        "1": 4,
+        "2": 208,
+        "3": 74,
+        "4": 15
+      },
+      "label_counts": {
+        "foul": 279,
+        "no_foul": 22,
+        "invalid": 0
+      }
+    }
+  }
+}

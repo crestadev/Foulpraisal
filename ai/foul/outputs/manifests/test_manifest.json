@@ -1,0 +1,6325 @@
+{
+  "split": "test",
+  "total_good_clips": 702,
+  "total_bad_clips": 4,
+  "clips": [
+    {
+      "split": "test",
+      "action_id": "0",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_0\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "0",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_0\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "1",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_1\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "1",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_1\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "2",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_2\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "2",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_2\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "2",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_2\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "2",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_2\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "3",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_3\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "3",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_3\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "4",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_4\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "4",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_4\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "5",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_5\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "5",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_5\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "6",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_6\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "6",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_6\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "6",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_6\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Main camera left",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "6",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_6\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "7",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_7\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "7",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_7\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "8",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_8\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "8",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_8\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "9",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_9\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "9",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_9\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "10",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_10\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "10",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_10\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "11",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_11\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "11",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_11\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "12",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_12\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "12",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_12\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "13",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_13\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "13",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_13\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "13",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_13\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Main camera right",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "14",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_14\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "14",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_14\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "14",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_14\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "15",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_15\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "15",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_15\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "16",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_16\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "16",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_16\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "17",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_17\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "17",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_17\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "17",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_17\\clip_2.mp4",
+      "frames": 300,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "18",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_18\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "18",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_18\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "19",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_19\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "19",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_19\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "20",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_20\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "20",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_20\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "21",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_21\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "21",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_21\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "21",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_21\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "21",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_21\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "22",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_22\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "22",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_22\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Spider camera",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "22",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_22\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "23",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_23\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "23",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_23\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "23",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_23\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "24",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_24\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "24",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_24\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "25",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_25\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "25",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_25\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "25",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_25\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "26",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_26\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "26",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_26\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "27",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_27\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "27",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_27\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "27",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_27\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "28",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_28\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "28",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_28\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "29",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_29\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "29",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_29\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "30",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_30\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "30",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_30\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "31",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_31\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "31",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_31\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "31",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_31\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "32",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_32\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "32",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_32\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "33",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_33\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "33",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_33\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "34",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_34\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "34",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_34\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "34",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_34\\clip_2.mp4",
+      "frames": 225,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "35",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_35\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "35",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_35\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "35",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_35\\clip_2.mp4",
+      "frames": 226,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "36",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_36\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "36",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_36\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "37",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_37\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "37",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_37\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "38",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_38\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "38",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_38\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "39",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_39\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "39",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_39\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "40",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_40\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "40",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_40\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "41",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_41\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "41",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_41\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "42",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_42\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "42",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_42\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Main behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "43",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_43\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "43",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_43\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "44",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_44\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "44",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_44\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "44",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_44\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "45",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_45\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "45",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_45\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "46",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_46\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "46",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_46\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "46",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_46\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "46",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_46\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "47",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_47\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "47",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_47\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up side staff",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "48",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_48\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "48",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_48\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "49",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_49\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "49",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_49\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "49",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_49\\clip_2.mp4",
+      "frames": 425,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "50",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_50\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "50",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_50\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "50",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_50\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "51",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_51\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "51",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_51\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "52",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_52\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "52",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_52\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "52",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_52\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "53",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_53\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "53",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_53\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Main behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "53",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_53\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "54",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_54\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "54",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_54\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "55",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_55\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "55",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_55\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "55",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_55\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "56",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_56\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "56",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_56\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "57",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_57\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "57",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_57\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "58",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_58\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "58",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_58\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "59",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_59\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "59",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_59\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "60",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_60\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "60",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_60\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "61",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_61\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "61",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_61\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "61",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_61\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "62",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_62\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "62",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_62\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "62",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_62\\clip_2.mp4",
+      "frames": 276,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "63",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_63\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "63",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_63\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "64",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_64\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "64",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_64\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "64",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_64\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "65",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_65\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "65",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_65\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "65",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_65\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "66",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_66\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "66",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_66\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "66",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_66\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "67",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_67\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "67",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_67\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "68",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_68\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "68",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_68\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "69",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_69\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "69",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_69\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "70",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_70\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "70",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_70\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "70",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_70\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "71",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_71\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "71",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_71\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "72",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_72\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "72",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_72\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "73",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_73\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "73",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_73\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "73",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_73\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "74",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_74\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "74",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_74\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "75",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_75\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "75",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_75\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "76",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_76\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "76",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_76\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "77",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_77\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "77",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_77\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "78",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_78\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "78",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_78\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Main camera right",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "78",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_78\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "78",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_78\\clip_3.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "79",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_79\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "79",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_79\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "79",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_79\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "80",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_80\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "80",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_80\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "81",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_81\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "81",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_81\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "81",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_81\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "82",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_82\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "82",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_82\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "83",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_83\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "83",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_83\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "84",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_84\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "84",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_84\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "85",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_85\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "85",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_85\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "86",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_86\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "87",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_87\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "87",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_87\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "87",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_87\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "88",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_88\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "88",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_88\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "89",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_89\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "89",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_89\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "90",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_90\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "90",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_90\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "90",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_90\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "91",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_91\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "91",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_91\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "92",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_92\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "92",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_92\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "93",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_93\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "93",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_93\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "94",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_94\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "94",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_94\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "95",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_95\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "95",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_95\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "96",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_96\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "97",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_97\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "97",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_97\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "97",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_97\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "97",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_97\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "98",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_98\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "98",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_98\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "98",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_98\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "99",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_99\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "99",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_99\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "99",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_99\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "100",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_100\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "100",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_100\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "101",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_101\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "101",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_101\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "102",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_102\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "102",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_102\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "102",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_102\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "103",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_103\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "103",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_103\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "104",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_104\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "104",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_104\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "105",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_105\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "105",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_105\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "106",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_106\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "106",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_106\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "106",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_106\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "106",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_106\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "107",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_107\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "107",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_107\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "107",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_107\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "108",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_108\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "108",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_108\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "108",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_108\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "109",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_109\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "109",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_109\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "109",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_109\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "110",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_110\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "110",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_110\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "110",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_110\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "110",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_110\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "111",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_111\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "111",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_111\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "112",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_112\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "112",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_112\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "113",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_113\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "113",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_113\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "114",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_114\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "114",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_114\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "115",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_115\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "115",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_115\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "115",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_115\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "115",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_115\\clip_3.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "116",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_116\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "116",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_116\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "116",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_116\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "117",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_117\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "117",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_117\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "118",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_118\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "118",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_118\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "118",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_118\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "118",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_118\\clip_3.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "119",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_119\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "119",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_119\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "120",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_120\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "120",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_120\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "120",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_120\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "121",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_121\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "121",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_121\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "121",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_121\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "122",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_122\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "122",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_122\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "123",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_123\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "123",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_123\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "124",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_124\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "124",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_124\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "124",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_124\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "125",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_125\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "125",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_125\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "126",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_126\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "126",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_126\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "127",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_127\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "127",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_127\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "128",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_128\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "128",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_128\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "129",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_129\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "129",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_129\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "130",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_130\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "130",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_130\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "131",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_131\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "131",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_131\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "132",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_132\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "132",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_132\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "133",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_133\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "133",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_133\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "134",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_134\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "134",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_134\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "135",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_135\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "135",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_135\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "135",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_135\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "136",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_136\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "136",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_136\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "137",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_137\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "137",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_137\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "138",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_138\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "139",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_139\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "139",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_139\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "140",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_140\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "140",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_140\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "141",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_141\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "141",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_141\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "142",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_142\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "142",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_142\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "143",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_143\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "143",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_143\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "144",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_144\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "144",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_144\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "144",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_144\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "145",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_145\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "145",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_145\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "146",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_146\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "146",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_146\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "147",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_147\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "147",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_147\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "148",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_148\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "148",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_148\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "149",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_149\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "149",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_149\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "150",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_150\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "150",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_150\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Main camera left",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "150",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_150\\clip_2.mp4",
+      "frames": 226,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "151",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_151\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "151",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_151\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "152",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_152\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "152",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_152\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "153",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_153\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "153",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_153\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Main behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "154",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_154\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "154",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_154\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "154",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_154\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "155",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_155\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "155",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_155\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "156",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_156\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "156",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_156\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "156",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_156\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "157",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_157\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "157",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_157\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "158",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_158\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "158",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_158\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "158",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_158\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "159",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_159\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "159",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_159\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "159",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_159\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "160",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_160\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "160",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_160\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "161",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_161\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "161",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_161\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "162",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_162\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "162",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_162\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "163",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_163\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "163",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_163\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "164",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_164\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "164",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_164\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "165",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_165\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "165",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_165\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "165",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_165\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "166",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_166\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "166",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_166\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "166",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_166\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "167",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_167\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "167",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_167\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "168",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_168\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "168",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_168\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "169",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_169\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "169",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_169\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "170",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_170\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "170",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_170\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "170",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_170\\clip_2.mp4",
+      "frames": 301,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "171",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_171\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "171",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_171\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "171",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_171\\clip_2.mp4",
+      "frames": 300,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "172",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_172\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "172",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_172\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "173",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_173\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "173",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_173\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "174",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_174\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "174",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_174\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "174",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_174\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "175",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_175\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "175",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_175\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "176",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_176\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "176",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_176\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "177",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_177\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "177",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_177\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "177",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_177\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "178",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_178\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "178",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_178\\clip_1.mp4",
+      "frames": 114,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "179",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_179\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "179",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_179\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "180",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_180\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "180",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_180\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "181",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_181\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "181",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_181\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "182",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_182\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "182",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_182\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "183",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_183\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "183",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_183\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "183",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_183\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "184",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_184\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "184",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_184\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "185",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_185\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "185",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_185\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "186",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_186\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "186",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_186\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "187",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_187\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "187",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_187\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "188",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_188\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "188",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_188\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "188",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_188\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "188",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_188\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "189",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_189\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "189",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_189\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "190",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_190\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "190",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_190\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "191",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_191\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "191",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_191\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "191",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_191\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "192",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_192\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "192",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_192\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "193",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_193\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "193",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_193\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "193",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_193\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "194",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_194\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "194",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_194\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "195",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_195\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "195",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_195\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "195",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_195\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "196",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_196\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "196",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_196\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "197",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_197\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "197",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_197\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "198",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_198\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "198",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_198\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "198",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_198\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "199",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_199\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "199",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_199\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "199",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_199\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "200",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_200\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "200",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_200\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "201",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_201\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "201",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_201\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "202",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_202\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "202",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_202\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "202",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_202\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "203",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_203\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "203",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_203\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "204",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_204\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "204",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_204\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "205",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_205\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "205",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_205\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "206",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_206\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "206",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_206\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "206",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_206\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "207",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_207\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "207",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_207\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "208",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_208\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "208",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_208\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "208",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_208\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "209",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_209\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "209",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_209\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "210",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_210\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "210",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_210\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "210",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_210\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "211",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_211\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "211",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_211\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "212",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_212\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "212",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_212\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "212",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_212\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "213",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_213\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "213",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_213\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "214",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_214\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "214",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_214\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "214",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_214\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "215",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_215\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "215",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_215\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Main camera right",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "215",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_215\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "216",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_216\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "216",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_216\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "217",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_217\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "217",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_217\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "218",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_218\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "218",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_218\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "219",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_219\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "219",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_219\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "220",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_220\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "220",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_220\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "221",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_221\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "221",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_221\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "222",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_222\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "222",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_222\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "223",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_223\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "223",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_223\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "223",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_223\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "223",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_223\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "224",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_224\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "224",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_224\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "224",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_224\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "225",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_225\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "225",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_225\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "226",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_226\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "226",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_226\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "227",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_227\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "227",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_227\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "227",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_227\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Main camera right",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "227",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_227\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "228",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_228\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "228",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_228\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "228",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_228\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "229",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_229\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "229",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_229\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "230",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_230\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "230",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_230\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "230",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_230\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "231",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_231\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "231",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_231\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "232",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_232\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "232",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_232\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "233",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_233\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "233",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_233\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Inside the goal",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "234",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_234\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "234",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_234\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "235",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_235\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "235",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_235\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "236",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_236\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "237",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_237\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "237",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_237\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "238",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_238\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "238",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_238\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "239",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_239\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "239",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_239\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "239",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_239\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "240",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_240\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "240",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_240\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "241",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_241\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "241",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_241\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "242",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_242\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "242",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_242\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "243",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_243\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "243",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_243\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "243",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_243\\clip_2.mp4",
+      "frames": 125,
+      "camera_type": "Main behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "243",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_243\\clip_3.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "244",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_244\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "244",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_244\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "245",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_245\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "245",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_245\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "246",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_246\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "246",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_246\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "247",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_247\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "247",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_247\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "248",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_248\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "248",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_248\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "249",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_249\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "249",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_249\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "249",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_249\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "250",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_250\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "250",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_250\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "251",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_251\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "251",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_251\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "251",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_251\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "251",
+      "clip": "clip_3",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_251\\clip_3.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "252",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_252\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "252",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_252\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "253",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_253\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "253",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_253\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "254",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_254\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "254",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_254\\clip_1.mp4",
+      "frames": 127,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "255",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_255\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "255",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_255\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "256",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_256\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "256",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_256\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "257",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_257\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "257",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_257\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "258",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_258\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "258",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_258\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "259",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_259\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "259",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_259\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up behind the goal",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "260",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_260\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "260",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_260\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "261",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_261\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "261",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_261\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "262",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_262\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "262",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_262\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "263",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_263\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "263",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_263\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Main behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "264",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_264\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "264",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_264\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "265",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_265\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "265",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_265\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "266",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_266\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "266",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_266\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Main behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "266",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_266\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "267",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_267\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "267",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_267\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "268",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_268\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "268",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_268\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "269",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_269\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "269",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_269\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "270",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_270\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "270",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_270\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "271",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_271\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "271",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_271\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "272",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_272\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "272",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_272\\clip_1.mp4",
+      "frames": 127,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "273",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_273\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "273",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_273\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "274",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_274\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "274",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_274\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "275",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_275\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "275",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_275\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "276",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_276\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "276",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_276\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "277",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_277\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "277",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_277\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "278",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_278\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "278",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_278\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "278",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_278\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "279",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_279\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "279",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_279\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "280",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_280\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "280",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_280\\clip_1.mp4",
+      "frames": 127,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "281",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_281\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "281",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_281\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "282",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_282\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "282",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_282\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "283",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_283\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "283",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_283\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "284",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_284\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "284",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_284\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "285",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_285\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "285",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_285\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "286",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_286\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "286",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_286\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "287",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_287\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "287",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_287\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "287",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_287\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "288",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_288\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "288",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_288\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "289",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_289\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "289",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_289\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "290",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_290\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "290",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_290\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "291",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_291\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "291",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_291\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "291",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_291\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "292",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_292\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "292",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_292\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "292",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_292\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "293",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_293\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "293",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_293\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up behind the goal",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "294",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_294\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "294",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_294\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "294",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_294\\clip_2.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "295",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_295\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "295",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_295\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "296",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_296\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "296",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_296\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "297",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_297\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "297",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_297\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "298",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_298\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "298",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_298\\clip_1.mp4",
+      "frames": 125,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "299",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_299\\clip_0.mp4",
+      "frames": 125,
+      "camera_type": "Main camera center",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "299",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_299\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 0
+    },
+    {
+      "split": "test",
+      "action_id": "300",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_300\\clip_0.mp4",
+      "frames": 126,
+      "camera_type": "Main camera center",
+      "label": 1
+    },
+    {
+      "split": "test",
+      "action_id": "300",
+      "clip": "clip_1",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_300\\clip_1.mp4",
+      "frames": 126,
+      "camera_type": "Close-up player or field referee",
+      "label": 1
+    }
+  ]
+}

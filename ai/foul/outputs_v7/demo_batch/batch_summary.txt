@@ -1,0 +1,13 @@
+Foul Batch Scoring — Ranked Results
+=======================================================
+
+Total incidents: 4
+Scored:          4
+Failed:          0
+
+Rank  Incident                       Label      P(foul)    Views  Status
+---------------------------------------------------------------------------
+1     incident_mv_01                 foul       0.9978     2      ok
+2     single_view_02                 no_foul    0.3794     1      ok
+3     incident_mv_02                 no_foul    0.1673     2      ok
+4     single_view_01                 no_foul    0.0263     1      ok

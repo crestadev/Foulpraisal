@@ -1,0 +1,51 @@
+[21:53:00 __main__ INFO] Building feature datasets...
+[21:53:00 src.feature_dataset INFO] Loaded blacklist: 23 bad clips
+[21:53:01 src.feature_dataset INFO] FeatureFoulDataset split=train  samples=2915  num_views=4  feat_dim=768
+[21:53:01 src.feature_dataset INFO] FeatureFoulDataset split=valid  samples=411  num_views=4  feat_dim=768
+[21:53:01 __main__ INFO] Train: 2915 actions   Val: 411 actions
+[21:53:01 __main__ INFO] Train labels: foul=2591  no_foul=324 (88.9% foul)
+[21:53:01 __main__ INFO] Val labels: foul=377  no_foul=34 (91.7% foul)
+[21:53:01 __main__ INFO] Model: foul_clip_temporal  total=1,798,145  trainable=1,798,145  frozen=0
+[21:53:01 __main__ INFO] Loss: Focal  alpha=0.25  gamma=2.0  label_smoothing=0.10
+[21:53:01 __main__ INFO] Trivial baselines — always-foul: bal_acc=0.5000, F1=0.9569 | always-no-foul: bal_acc=0.5000, F1=0.0000
+[21:53:01 __main__ INFO] Previous best baseline: bal_acc=0.601, ROC-AUC=0.583
+[21:53:08 __main__ INFO] Epoch 1/60  lr=0.000020  train_loss=0.0979  train_bal=0.496  val_loss=0.1157  val_bal=0.500  val_f1=0.000  val_auc=0.558  val_prauc=0.925  [TP=0 TN=34 FP=0 FN=377]  [7.5s]
+[21:53:08 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5000)
+[21:53:15 __main__ INFO] Epoch 2/60  lr=0.000040  train_loss=0.0863  train_bal=0.517  val_loss=0.0828  val_bal=0.503  val_f1=0.011  val_auc=0.591  val_prauc=0.936  [TP=2 TN=34 FP=0 FN=375]  [6.4s]
+[21:53:15 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5027)
+[21:53:22 __main__ INFO] Epoch 3/60  lr=0.000060  train_loss=0.0816  train_bal=0.516  val_loss=0.0852  val_bal=0.500  val_f1=0.000  val_auc=0.600  val_prauc=0.946  [TP=0 TN=34 FP=0 FN=377]  [6.8s]
+[21:53:29 __main__ INFO] Epoch 4/60  lr=0.000080  train_loss=0.0761  train_bal=0.542  val_loss=0.1051  val_bal=0.500  val_f1=0.000  val_auc=0.604  val_prauc=0.944  [TP=0 TN=34 FP=0 FN=377]  [6.7s]
+[21:53:35 __main__ INFO] Epoch 5/60  lr=0.000100  train_loss=0.0763  train_bal=0.528  val_loss=0.0832  val_bal=0.513  val_f1=0.052  val_auc=0.608  val_prauc=0.946  [TP=10 TN=34 FP=0 FN=367]  [6.6s]
+[21:53:35 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5133)
+[21:53:42 __main__ INFO] Epoch 6/60  lr=0.000100  train_loss=0.0728  train_bal=0.557  val_loss=0.0889  val_bal=0.524  val_f1=0.143  val_auc=0.585  val_prauc=0.940  [TP=29 TN=33 FP=1 FN=348]  [7.1s]
+[21:53:43 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5238)
+[21:53:49 __main__ INFO] Epoch 7/60  lr=0.000100  train_loss=0.0681  train_bal=0.604  val_loss=0.1176  val_bal=0.524  val_f1=0.143  val_auc=0.561  val_prauc=0.939  [TP=29 TN=33 FP=1 FN=348]  [6.1s]
+[21:53:55 __main__ INFO] Epoch 8/60  lr=0.000100  train_loss=0.0639  train_bal=0.659  val_loss=0.0607  val_bal=0.535  val_f1=0.893  val_auc=0.577  val_prauc=0.927  [TP=326 TN=7 FP=27 FN=51]  [6.2s]
+[21:53:55 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5353)
+[21:54:01 __main__ INFO] Epoch 9/60  lr=0.000099  train_loss=0.0586  train_bal=0.703  val_loss=0.0787  val_bal=0.545  val_f1=0.839  val_auc=0.561  val_prauc=0.923  [TP=289 TN=11 FP=23 FN=88]  [6.5s]
+[21:54:02 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5451)
+[21:54:08 __main__ INFO] Epoch 10/60  lr=0.000099  train_loss=0.0468  train_bal=0.785  val_loss=0.1310  val_bal=0.570  val_f1=0.595  val_auc=0.586  val_prauc=0.937  [TP=164 TN=24 FP=10 FN=213]  [6.4s]
+[21:54:08 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.5704)
+[21:54:14 __main__ INFO] Epoch 11/60  lr=0.000098  train_loss=0.0390  train_bal=0.839  val_loss=0.1396  val_bal=0.523  val_f1=0.863  val_auc=0.548  val_prauc=0.936  [TP=306 TN=8 FP=26 FN=71]  [5.9s]
+[21:54:20 __main__ INFO] Epoch 12/60  lr=0.000097  train_loss=0.0297  train_bal=0.888  val_loss=0.1734  val_bal=0.566  val_f1=0.773  val_auc=0.577  val_prauc=0.935  [TP=249 TN=16 FP=18 FN=128]  [6.5s]
+[21:54:27 __main__ INFO] Epoch 13/60  lr=0.000096  train_loss=0.0289  train_bal=0.906  val_loss=0.1628  val_bal=0.564  val_f1=0.791  val_auc=0.594  val_prauc=0.936  [TP=259 TN=15 FP=19 FN=118]  [6.2s]
+[21:54:33 __main__ INFO] Epoch 14/60  lr=0.000095  train_loss=0.0260  train_bal=0.919  val_loss=0.1629  val_bal=0.517  val_f1=0.821  val_auc=0.544  val_prauc=0.935  [TP=279 TN=10 FP=24 FN=98]  [6.2s]
+[21:54:39 __main__ INFO] Epoch 15/60  lr=0.000094  train_loss=0.0184  train_bal=0.942  val_loss=0.1931  val_bal=0.601  val_f1=0.804  val_auc=0.604  val_prauc=0.945  [TP=265 TN=17 FP=17 FN=112]  [6.3s]
+[21:54:39 __main__ INFO]   -> Saved best checkpoint (balanced_accuracy=0.6015)
+[21:54:46 __main__ INFO] Epoch 16/60  lr=0.000092  train_loss=0.0196  train_bal=0.944  val_loss=0.1675  val_bal=0.522  val_f1=0.923  val_auc=0.565  val_prauc=0.936  [TP=349 TN=4 FP=30 FN=28]  [6.5s]
+[21:54:52 __main__ INFO] Epoch 17/60  lr=0.000090  train_loss=0.0137  train_bal=0.955  val_loss=0.2525  val_bal=0.474  val_f1=0.901  val_auc=0.545  val_prauc=0.936  [TP=335 TN=2 FP=32 FN=42]  [6.3s]
+[21:54:59 __main__ INFO] Epoch 18/60  lr=0.000089  train_loss=0.0105  train_bal=0.971  val_loss=0.2469  val_bal=0.511  val_f1=0.926  val_auc=0.564  val_prauc=0.938  [TP=352 TN=3 FP=31 FN=25]  [6.3s]
+[21:55:05 __main__ INFO] Epoch 19/60  lr=0.000087  train_loss=0.0102  train_bal=0.967  val_loss=0.2347  val_bal=0.482  val_f1=0.879  val_auc=0.566  val_prauc=0.942  [TP=319 TN=4 FP=30 FN=58]  [6.4s]
+[21:55:11 __main__ INFO] Epoch 20/60  lr=0.000085  train_loss=0.0100  train_bal=0.973  val_loss=0.2415  val_bal=0.488  val_f1=0.836  val_auc=0.533  val_prauc=0.933  [TP=290 TN=7 FP=27 FN=87]  [6.3s]
+[21:55:18 __main__ INFO] Epoch 21/60  lr=0.000083  train_loss=0.0101  train_bal=0.973  val_loss=0.2353  val_bal=0.489  val_f1=0.854  val_auc=0.548  val_prauc=0.937  [TP=302 TN=6 FP=28 FN=75]  [6.4s]
+[21:55:24 __main__ INFO] Epoch 22/60  lr=0.000081  train_loss=0.0067  train_bal=0.983  val_loss=0.2597  val_bal=0.519  val_f1=0.890  val_auc=0.591  val_prauc=0.947  [TP=325 TN=6 FP=28 FN=52]  [6.5s]
+[21:55:31 __main__ INFO] Epoch 23/60  lr=0.000078  train_loss=0.0061  train_bal=0.986  val_loss=0.2663  val_bal=0.498  val_f1=0.882  val_auc=0.557  val_prauc=0.938  [TP=320 TN=5 FP=29 FN=57]  [6.4s]
+[21:55:37 __main__ INFO] Epoch 24/60  lr=0.000076  train_loss=0.0051  train_bal=0.986  val_loss=0.3026  val_bal=0.514  val_f1=0.817  val_auc=0.551  val_prauc=0.940  [TP=277 TN=10 FP=24 FN=100]  [6.4s]
+[21:55:44 __main__ INFO] Epoch 25/60  lr=0.000073  train_loss=0.0060  train_bal=0.982  val_loss=0.2833  val_bal=0.490  val_f1=0.932  val_auc=0.575  val_prauc=0.933  [TP=358 TN=1 FP=33 FN=19]  [6.5s]
+[21:55:50 __main__ INFO] Epoch 26/60  lr=0.000071  train_loss=0.0054  train_bal=0.988  val_loss=0.2786  val_bal=0.486  val_f1=0.928  val_auc=0.566  val_prauc=0.939  [TP=355 TN=1 FP=33 FN=22]  [6.2s]
+[21:55:57 __main__ INFO] Epoch 27/60  lr=0.000068  train_loss=0.0064  train_bal=0.986  val_loss=0.2501  val_bal=0.472  val_f1=0.914  val_auc=0.601  val_prauc=0.948  [TP=345 TN=1 FP=33 FN=32]  [6.5s]
+[21:56:03 __main__ INFO] Epoch 28/60  lr=0.000065  train_loss=0.0055  train_bal=0.988  val_loss=0.2462  val_bal=0.489  val_f1=0.886  val_auc=0.571  val_prauc=0.943  [TP=324 TN=4 FP=30 FN=53]  [6.2s]
+[21:56:09 __main__ INFO] Epoch 29/60  lr=0.000063  train_loss=0.0042  train_bal=0.991  val_loss=0.2550  val_bal=0.491  val_f1=0.905  val_auc=0.588  val_prauc=0.948  [TP=337 TN=3 FP=31 FN=40]  [6.5s]
+[21:56:16 __main__ INFO] Epoch 30/60  lr=0.000060  train_loss=0.0042  train_bal=0.991  val_loss=0.2579  val_bal=0.478  val_f1=0.920  val_auc=0.556  val_prauc=0.939  [TP=349 TN=1 FP=33 FN=28]  [6.5s]
+[21:56:16 __main__ INFO] Early stopping at epoch 30 (patience=15)
+[21:56:16 __main__ INFO] Training complete. Best balanced_accuracy = 0.6015

@@ -1,4 +1,15 @@
-import { Users, Clock, Film, Zap, Timer } from "lucide-react";
+import { Users, Clock, Film, Timer } from "lucide-react";
+
+function formatDuration(seconds) {
+  if (seconds == null || isNaN(seconds)) return "—";
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) return `${h}h ${m}m ${sec}s`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}
 
 const cards = [
   {
@@ -6,7 +17,7 @@ const cards = [
     label: "Tracked Players",
     icon: Users,
     color: "text-blue-600",
-    bg: "bg-blue-50",
+    bg: "bg-blue-50 dark:bg-blue-900/20",
     format: (v) => v,
   },
   {
@@ -14,7 +25,7 @@ const cards = [
     label: "Teams Detected",
     icon: Users,
     color: "text-purple-600",
-    bg: "bg-purple-50",
+    bg: "bg-purple-50 dark:bg-purple-900/20",
     format: (_, s) => {
       const teams = [s.team_1_count > 0, s.team_2_count > 0].filter(Boolean).length;
       return teams;
@@ -25,7 +36,7 @@ const cards = [
     label: "Frames Processed",
     icon: Film,
     color: "text-indigo-600",
-    bg: "bg-indigo-50",
+    bg: "bg-indigo-50 dark:bg-indigo-900/20",
     format: (v) => v?.toLocaleString() ?? "—",
   },
   {
@@ -33,7 +44,7 @@ const cards = [
     label: "Video Duration",
     icon: Clock,
     color: "text-emerald-600",
-    bg: "bg-emerald-50",
+    bg: "bg-emerald-50 dark:bg-emerald-900/20",
     format: (v) => (v != null ? formatDuration(v) : "—"),
   },
   {
@@ -41,17 +52,10 @@ const cards = [
     label: "Analysis Time",
     icon: Timer,
     color: "text-amber-600",
-    bg: "bg-amber-50",
+    bg: "bg-amber-50 dark:bg-amber-900/20",
     format: (v) => (v != null ? formatDuration(v) : "—"),
   },
 ];
-
-function formatDuration(sec) {
-  if (sec < 60) return `${sec}s`;
-  const m = Math.floor(sec / 60);
-  const s = Math.round(sec % 60);
-  return s > 0 ? `${m}m ${s}s` : `${m}m`;
-}
 
 export default function SummaryCards({ summary }) {
   if (!summary) return null;
@@ -67,8 +71,8 @@ export default function SummaryCards({ summary }) {
           >
             <Icon size={20} className={color} />
             <div>
-              <div className="text-xl font-bold text-gray-800">{value}</div>
-              <div className="text-xs text-gray-500">{label}</div>
+              <div className="text-xl font-bold text-slate-800 dark:text-white">{value}</div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
             </div>
           </div>
         );

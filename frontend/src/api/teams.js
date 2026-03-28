@@ -8,9 +8,23 @@ export const createTeam = (data) => http.post("/matches/teams/", data);
 
 export const getTeam = (id) => http.get(`/matches/teams/${id}/`);
 
+export const getTeamAnalytics = (id) => http.get(`/matches/teams/${id}/analytics/`);
+
 export const updateTeam = (id, data) => http.patch(`/matches/teams/${id}/`, data);
 
 export const deleteTeam = (id) => http.delete(`/matches/teams/${id}/`);
+
+// ── Team Logo ─────────────────────────────────────────────────────
+
+export const uploadTeamLogo = (id, file) => {
+  const form = new FormData();
+  form.append("logo", file);
+  return http.post(`/matches/teams/${id}/logo/`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};
+
+export const removeTeamLogo = (id) => http.delete(`/matches/teams/${id}/logo/`);
 
 // ── Roster Players ────────────────────────────────────────────────
 

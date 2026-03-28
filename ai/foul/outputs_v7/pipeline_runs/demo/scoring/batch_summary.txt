@@ -1,0 +1,19 @@
+Foul Batch Scoring — Ranked Results
+=======================================================
+
+Total incidents: 10
+Scored:          10
+Failed:          0
+
+Rank  Incident                       Label      P(foul)    Views  Status
+---------------------------------------------------------------------------
+1     cand_0006                      foul       0.7489     1      ok
+2     cand_0005                      foul       0.6671     1      ok
+3     cand_0004                      no_foul    0.4631     1      ok
+4     cand_0007                      no_foul    0.4309     1      ok
+5     cand_0008                      no_foul    0.3751     1      ok
+6     cand_0009                      no_foul    0.3712     1      ok
+7     cand_0003                      no_foul    0.3102     1      ok
+8     cand_0000                      no_foul    0.2864     1      ok
+9     cand_0002                      no_foul    0.2344     1      ok
+10    cand_0001                      no_foul    0.1488     1      ok

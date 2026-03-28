@@ -6,9 +6,6 @@ export const startAnalysis = (matchId) =>
 export const getAnalysisStatus = (jobId) =>
   http.get(`/analysis/${jobId}/status/`);
 
-export const getAnalysisResult = (jobId) =>
-  http.get(`/analysis/${jobId}/result/`);
-
 export const cancelAnalysis = (jobId) =>
   http.post(`/analysis/${jobId}/cancel/`);
 
@@ -34,3 +31,28 @@ export const fetchCalibrationFrame = async (matchId, frameIndex = 0, { force = f
   const { data } = await http.get(`/analysis/frame/${matchId}/?${params}`);
   return data.frame_url;
 };
+
+// ─── Foul Review ─────────────────────────────────────────────────
+
+export const startFoulReview = (matchId, params = {}) =>
+  http.post(`/analysis/foul-review/${matchId}/start/`, params);
+
+export const getFoulReviewStatus = (jobId) =>
+  http.get(`/analysis/foul-review/${jobId}/status/`);
+
+export const getFoulReviewResult = (jobId) =>
+  http.get(`/analysis/foul-review/${jobId}/result/`);
+
+export const cancelFoulReview = (jobId) =>
+  http.post(`/analysis/foul-review/${jobId}/cancel/`);
+
+export const getMatchFoulReviews = (matchId) =>
+  http.get(`/analysis/foul-review/match/${matchId}/`);
+
+// ─── Foul Candidates (persisted review data) ────────────────────
+
+export const getFoulCandidates = (matchId) =>
+  http.get(`/analysis/foul-candidates/${matchId}/`);
+
+export const updateCandidateReview = (candidateId, data) =>
+  http.patch(`/analysis/foul-candidates/${candidateId}/review/`, data);

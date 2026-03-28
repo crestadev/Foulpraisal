@@ -47,6 +47,7 @@ urlpatterns = [
     path("api/subscriptions/", include("apps.subscriptions.urls")),
     path("api/invitations/", include("apps.invitations.urls")),
     path("api/owner/", include("apps.owner_portal.urls")),
+    path("api/live/", include("apps.live_mode.urls")),
 ]
 
 if settings.DEBUG:

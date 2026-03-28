@@ -1,20 +1,27 @@
-import { ShieldCheck, BarChart3, Video } from "lucide-react";
+import { ShieldCheck, BarChart3, Video, Activity } from "lucide-react";
+import ThemeToggle from "../ui/ThemeToggle";
+import AppLogo from "../ui/AppLogo";
 
 const highlights = [
   {
     icon: Video,
-    title: "Video-Centric Review",
-    description: "Upload match footage and generate annotated outputs for tactical review.",
+    title: "Match Video Analysis",
+    desc: "Upload footage, detect players, and generate annotated tactical outputs.",
   },
   {
     icon: BarChart3,
-    title: "Actionable Metrics",
-    description: "Convert tracking output into possession, speed, and player performance insights.",
+    title: "Performance Metrics",
+    desc: "Possession, heatmaps, speed, and player-level statistics at a glance.",
   },
   {
     icon: ShieldCheck,
-    title: "Presentation Ready",
-    description: "A clean analysis workflow designed for demonstrations and reporting.",
+    title: "Foul Detection",
+    desc: "AI-powered foul recognition with frame-level evidence for reviews.",
+  },
+  {
+    icon: Activity,
+    title: "Team Tracking",
+    desc: "Multi-object tracking with re-identification across camera cuts.",
   },
 ];
 
@@ -25,56 +32,74 @@ export default function AuthSplitLayout({
   footer,
 }) {
   return (
-    <div className="min-h-screen bg-slate-100 lg:grid lg:grid-cols-2">
-      <aside className="relative hidden overflow-hidden bg-slate-900 px-10 py-12 text-slate-100 lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(59,130,246,0.35),transparent_38%),radial-gradient(circle_at_80%_10%,rgba(14,165,233,0.22),transparent_42%),radial-gradient(circle_at_80%_80%,rgba(16,185,129,0.16),transparent_45%)]" />
-        <div className="relative space-y-8">
-          <div>
-            <p className="inline-flex items-center rounded-full border border-slate-600/80 bg-slate-800/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-slate-300">
-              Football Analysis Platform
-            </p>
-            <h1 className="mt-6 text-5xl font-black tracking-tight">Foulpraisal</h1>
-            <p className="mt-5 max-w-lg text-base leading-7 text-slate-300">
-              Intelligent match analysis for coaches, analysts, and researchers. Transform
-              raw footage into structured evidence for technical reviews and FYP demos.
-            </p>
-          </div>
-          <div className="space-y-4">
-            {highlights.map(({ icon: Icon, title, description }) => (
-              <div
-                key={title}
-                className="rounded-2xl border border-slate-700/80 bg-slate-800/60 p-4 backdrop-blur"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="rounded-xl bg-blue-500/20 p-2 text-blue-200">
-                    <Icon size={18} />
+    <div className="min-h-screen bg-slate-100 lg:grid lg:grid-cols-2 dark:bg-slate-900">
+      {/* ── Left branding panel ── */}
+      <aside className="relative hidden overflow-hidden bg-slate-900 lg:flex lg:flex-col">
+        {/* Background glow */}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_20%_30%,rgba(236,136,100,0.14),transparent_60%),radial-gradient(ellipse_60%_40%_at_80%_70%,rgba(59,130,246,0.12),transparent_55%)]" />
+
+        <div className="relative flex flex-1 flex-col justify-between px-10 py-10">
+          {/* Logo lockup */}
+          <AppLogo variant="auth" className="text-white" />
+
+          {/* Hero copy */}
+          <div className="my-auto space-y-8 py-8">
+            <div className="max-w-md">
+              <p className="inline-flex items-center rounded-full border border-slate-600/60 bg-slate-800/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                Football Analysis Platform
+              </p>
+              <h1 className="mt-5 text-[2.5rem] font-extrabold leading-[1.15] tracking-tight text-white">
+                Intelligent match<br />analysis, simplified.
+              </h1>
+              <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-slate-400">
+                From raw footage to structured tactical evidence — built for
+                coaches, analysts, and researchers.
+              </p>
+            </div>
+
+            {/* Feature grid */}
+            <div className="grid grid-cols-2 gap-3">
+              {highlights.map(({ icon: Icon, title, desc }) => (
+                <div
+                  key={title}
+                  className="rounded-2xl border border-slate-700/60 bg-slate-800/50 p-4 backdrop-blur"
+                >
+                  <div className="mb-2.5 inline-flex rounded-lg bg-[#EC8864]/15 p-2 text-[#EC8864]">
+                    <Icon size={16} />
                   </div>
-                  <div>
-                    <h3 className="text-sm font-semibold text-slate-100">{title}</h3>
-                    <p className="mt-1 text-sm text-slate-300">{description}</p>
-                  </div>
+                  <h3 className="text-[13px] font-semibold text-slate-200">{title}</h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-slate-500">{desc}</p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
+
+          {/* Footer */}
+          <p className="text-[11px] tracking-widest text-slate-600">
+            &copy; {new Date().getFullYear()} Foulpraisal
+          </p>
         </div>
-        <p className="relative text-xs uppercase tracking-[0.2em] text-slate-400">
-          Foulpraisal
-        </p>
       </aside>
 
-      <main className="flex items-center justify-center px-5 py-8 sm:px-8 lg:px-14 lg:py-14">
+      {/* ── Right form panel ── */}
+      <main className="relative flex items-center justify-center px-5 py-8 sm:px-8 lg:px-14 lg:py-14">
+        <div className="absolute right-4 top-4">
+          <ThemeToggle variant="overlay" />
+        </div>
+
         <div className="w-full max-w-md">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8">
-            <div className="mb-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-600">
-                Secure Access
-              </p>
-              <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">{heading}</h2>
-              <p className="mt-2 text-sm text-slate-500">{subheading}</p>
+          {/* Mobile-only logo */}
+          <div className="mb-8 flex justify-center lg:hidden">
+            <AppLogo variant="auth" className="text-slate-900 dark:text-white" />
+          </div>
+
+          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/60 sm:p-8 dark:border-slate-700 dark:bg-slate-800 dark:shadow-slate-900/60">
+            <div className="mb-7">
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{heading}</h2>
+              <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{subheading}</p>
             </div>
             {children}
-            {footer && <div className="mt-6 border-t border-slate-100 pt-4">{footer}</div>}
+            {footer && <div className="mt-6 border-t border-slate-100 pt-4 dark:border-slate-700">{footer}</div>}
           </div>
         </div>
       </main>

@@ -40,8 +40,8 @@ export default function LeaderboardBarChart({ leaderboards }) {
         }));
 
         return (
-          <div key={key} className="rounded-xl bg-white p-5 shadow-sm">
-            <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-700">
+          <div key={key} className="rounded-xl bg-white p-5 shadow-sm dark:bg-slate-800">
+            <h4 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
               <Icon size={16} />
               {label}
             </h4>
@@ -52,13 +52,13 @@ export default function LeaderboardBarChart({ leaderboards }) {
                   layout="vertical"
                   margin={{ left: 5, right: 15 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 10 }} />
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="currentColor" strokeOpacity={0.1} />
+                  <XAxis type="number" tick={{ fontSize: 10, fill: "currentColor", fillOpacity: 0.5 }} />
                   <YAxis
                     dataKey="name"
                     type="category"
                     width={40}
-                    tick={{ fontSize: 11, fontWeight: 600 }}
+                    tick={{ fontSize: 11, fontWeight: 600, fill: "currentColor", fillOpacity: 0.6 }}
                   />
                   <Tooltip
                     formatter={(v) => v.toFixed(decimals)}

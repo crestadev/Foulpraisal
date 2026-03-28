@@ -1,0 +1,189 @@
+{
+  "bad_clips": [
+    {
+      "split": "train",
+      "action_id": "89",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_89\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:13:44] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "130",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_130\\clip_2.mp4",
+      "frames": 0,
+      "error": "decord: [20:13:46] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "213",
+      "clip": "clip_2",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_213\\clip_2.mp4",
+      "frames": 0,
+      "error": "decord: [20:13:50] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "238",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_238\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:13:52] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "338",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_338\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:13:56] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "359",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_359\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:13:57] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "442",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_442\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:01] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "453",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_453\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:01] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "508",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_508\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:04] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "565",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_565\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:06] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "591",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_591\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:07] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "773",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_773\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:16] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "818",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_818\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: Error reading C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_818\\clip_0.mp4... | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "1106",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_1106\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:31] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "1134",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_1134\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:33] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "1409",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_1409\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:45] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "1465",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_1465\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:47] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "1520",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_1520\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:50] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "train",
+      "action_id": "1574",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\train\\action_1574\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:14:53] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "test",
+      "action_id": "86",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_86\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:16:19] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "test",
+      "action_id": "96",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_96\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:16:19] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "test",
+      "action_id": "138",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_138\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:16:21] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    },
+    {
+      "split": "test",
+      "action_id": "236",
+      "clip": "clip_0",
+      "path": "C:\\Users\\ultra 9\\Desktop\\FYP\\ai\\foul\\datasets\\test\\action_236\\clip_0.mp4",
+      "frames": 0,
+      "error": "decord: [20:16:26] D:\\a\\decord\\decord\\src\\video\\video_reader.cc:151: Check failed: st_nb >= 0 (-1381258232 vs. 0) ERROR cannot find video stream with wanted index: -1 | opencv: cannot open"
+    }
+  ],
+  "total": 23
+}

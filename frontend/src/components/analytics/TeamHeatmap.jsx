@@ -39,11 +39,11 @@ export default function TeamHeatmap({
   }
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm">
-      <h3 className="mb-1 text-sm font-semibold text-gray-700">
+    <div className="rounded-xl bg-white dark:bg-slate-800 p-5 shadow-sm">
+      <h3 className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
         Team Heatmaps
       </h3>
-      <p className="mb-3 text-xs text-gray-400">
+      <p className="mb-3 text-xs text-slate-400">
         Player density across the pitch — darker = more time spent
       </p>
 

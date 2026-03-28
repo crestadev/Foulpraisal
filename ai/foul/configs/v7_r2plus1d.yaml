@@ -1,0 +1,86 @@
+# ============================================================
+# Foul Detector v7 — R(2+1)D-18 Frozen Video Backbone
+# ============================================================
+# Strategy: Kinetics-400 pretrained video backbone (frozen) +
+#   lightweight classification head. Pre-extract clip-level
+#   features, then train only the tiny head.
+#
+# Why R(2+1)D-18:
+#   - Kinetics-400 pretrained → understands human actions/motion
+#   - Video backbone → temporal convolutions built-in
+#   - No need for separate temporal transformer
+#   - 512-dim clip features are compact and expressive
+#
+# Dataset: 2915 train / 411 valid / 301 test actions
+#   ~89% foul class → WeightedRandomSampler for balance
+#
+# Head: Project(512→128) + mean-pool views + Dropout + Linear
+#   ~66K trainable params → feasible for 2915 samples
+
+project:
+  name: "foul_detector_v7"
+  root_dir: "."
+  dataset_dir: "datasets"
+  output_dir: "outputs_v7"
+  log_dir: "logs_v7"
+  seed: 42
+
+dataset:
+  clip_len: 16
+  image_size: 224
+  num_views: 4            # max views per action (pad if fewer)
+  label_mode: "binary"
+  normalize: true
+  mean: [0.485, 0.456, 0.406]
+  std:  [0.229, 0.224, 0.225]
+
+loader:
+  batch_size: 64
+  num_workers: 0
+  pin_memory: true
+  shuffle: true
+  drop_last: false
+  balanced_sampling: true
+
+augmentation:
+  enabled: true
+  feature_noise: 0.02     # Gaussian noise on features (train only)
+  view_drop_p: 0.1        # randomly mask a view (train only, if >1 real view)
+
+model:
+  name: "foul_r2plus1d_head"
+  backbone: "r2plus1d_18"
+  backbone_feature_dim: 512
+  project_dim: 128
+  num_classes: 1
+  head_dropout: 0.5
+
+training:
+  epochs: 80
+  head_lr: 0.0005
+  weight_decay: 0.05
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 5
+  min_lr: 0.000001
+  mixed_precision: false    # features are small, no benefit from AMP
+  gradient_accumulation_steps: 1
+  grad_clip_norm: 1.0
+  log_interval: 10
+  val_interval: 1
+  save_best_only: false
+  early_stopping_patience: 20
+  loss_type: "focal"
+  focal_gamma: 2.0
+  focal_alpha: 0.25
+  checkpoint_metric: "balanced_accuracy"
+  label_smoothing: 0.1
+
+paths:
+  checkpoint_dir: "outputs_v7/checkpoints"
+  tensorboard_dir: "logs_v7/tensorboard"
+  features_dir: "outputs_v7/features"
+
+debug:
+  enabled: false
+  max_samples: 50

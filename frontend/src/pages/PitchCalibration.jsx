@@ -458,7 +458,6 @@ export default function PitchCalibration() {
 
   const onImgLoad = () => drawFrame();
 
-  // ── Render ────────────────────────────────────────────────────────
   if (loading) {
     return (
       <>
@@ -487,7 +486,7 @@ export default function PitchCalibration() {
         </button>
 
         {/* Instructions */}
-        <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+        <div className="rounded-xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
           <strong>How it works:</strong> Click a point on the <em>video frame</em> (left),
           then click the corresponding point on the <em>pitch diagram</em> (right).
           Repeat for at least 4 points. More points = more accurate.
@@ -500,9 +499,9 @@ export default function PitchCalibration() {
 
         {/* Landmark guidance panel */}
         {showGuide && (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
             <div className="flex items-center justify-between mb-1.5">
-              <span className="flex items-center gap-1.5 font-semibold text-sm text-slate-800">
+              <span className="flex items-center gap-1.5 font-semibold text-sm text-slate-800 dark:text-slate-100">
                 <Info size={14} /> Calibration Tips
               </span>
               <button onClick={() => setShowGuide(false)} className="text-slate-400 hover:text-slate-600">
@@ -543,12 +542,12 @@ export default function PitchCalibration() {
 
         {/* Error / Success banners */}
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 flex items-center gap-2">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 flex items-center gap-2 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
             <AlertTriangle size={16} /> {error}
           </div>
         )}
         {success && (
-          <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700 flex items-center gap-2">
+          <div className="rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700 flex items-center gap-2 dark:border-green-700 dark:bg-green-900/30 dark:text-green-300">
             <Check size={16} /> {success}
           </div>
         )}
@@ -611,7 +610,7 @@ export default function PitchCalibration() {
           {/* Video frame */}
           <div className="app-section-card p-3">
             <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-semibold text-gray-700">
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-slate-200">
                 Video Frame
                 {clickMode === "image" && frameUrl && (
                   <span className="ml-2 text-xs font-normal text-blue-600">← click here</span>
@@ -665,7 +664,7 @@ export default function PitchCalibration() {
 
           {/* Pitch template */}
           <div className="app-section-card p-3">
-            <h3 className="mb-2 text-sm font-semibold text-gray-700">
+            <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-slate-200">
               Pitch Diagram
               {clickMode === "pitch" && (
                 <span className="ml-2 text-xs font-normal text-amber-600">← click matching point</span>
@@ -703,12 +702,12 @@ export default function PitchCalibration() {
         {/* Point pairs table with per-point error + delete */}
         {pairs.length > 0 && (
           <div className="app-section-card p-4">
-            <h3 className="mb-2 text-sm font-semibold text-gray-700">
+            <h3 className="mb-2 text-sm font-semibold text-gray-700 dark:text-slate-200">
               Calibration Points ({pairs.length})
             </h3>
             <div className="max-h-64 overflow-auto">
               <table className="w-full text-xs">
-                <thead className="text-gray-500">
+                <thead className="text-gray-500 dark:text-slate-400">
                   <tr>
                     <th className="px-2 py-1 text-left">#</th>
                     <th className="px-2 py-1 text-left">Label</th>
@@ -719,7 +718,7 @@ export default function PitchCalibration() {
                     <th className="px-2 py-1 text-center w-8"></th>
                   </tr>
                 </thead>
-                <tbody className="text-gray-700">
+                <tbody className="text-gray-700 dark:text-slate-300">
                   {pairs.map((p, i) => {
                     const pp = perPoint?.[i];
                     const errColor = pp
@@ -728,7 +727,7 @@ export default function PitchCalibration() {
                         : "text-green-600"
                       : "";
                     return (
-                      <tr key={i} className="border-t border-gray-100">
+                      <tr key={i} className="border-t border-gray-100 dark:border-slate-700">
                         <td className="px-2 py-1">{i + 1}</td>
                         <td className="px-2 py-1">{p.label}</td>
                         <td className="px-2 py-1 text-right font-mono">
@@ -797,7 +796,7 @@ export default function PitchCalibration() {
             <Trash2 size={16} />
             Clear All
           </button>
-          <span className="text-xs text-gray-400 ml-auto">
+          <span className="text-xs text-gray-400 dark:text-slate-500 ml-auto">
             {pairs.length < 4
               ? `Need ${4 - pairs.length} more point${4 - pairs.length === 1 ? "" : "s"}`
               : `${pairs.length} points — ready to save`}

@@ -69,11 +69,11 @@ export default function TrajectoryMap({
   }
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm">
-      <h3 className="mb-1 text-sm font-semibold text-gray-700">
+    <div className="rounded-xl bg-white dark:bg-slate-800 p-5 shadow-sm">
+      <h3 className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
         Player Trajectories
       </h3>
-      <p className="mb-3 text-xs text-gray-400">
+      <p className="mb-3 text-xs text-slate-400">
         Movement trails projected onto the pitch
         {!trajectories ? "" : ` · ${Object.keys(players).length} players tracked`}
       </p>
@@ -104,7 +104,7 @@ export default function TrajectoryMap({
           <select
             value={selectedPlayer}
             onChange={(e) => setSelectedPlayer(e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+            className="rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-200"
           >
             <option value="all">All players</option>
             {playerIds.map((pid) => (
@@ -173,7 +173,7 @@ export default function TrajectoryMap({
       </div>
 
       {/* Legend */}
-      <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
+      <div className="mt-3 flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: TEAM_COLORS[1] }} />
           Team 1

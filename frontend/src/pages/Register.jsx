@@ -9,6 +9,7 @@ export default function Register() {
   const [form, setForm] = useState({
     username: "",
     email: "",
+    organization_name: "",
     password: "",
     password_confirm: "",
   });
@@ -44,9 +45,9 @@ export default function Register() {
       heading="Create account"
       subheading="Set up your workspace and start analyzing match footage."
       footer={
-        <p className="text-center text-sm text-slate-500">
+        <p className="text-center text-sm text-slate-500 dark:text-slate-400">
           Already registered?{" "}
-          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700">
+          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">
             Sign in
           </Link>
         </p>
@@ -54,7 +55,7 @@ export default function Register() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+          <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
             {error}
           </div>
         )}
@@ -81,6 +82,18 @@ export default function Register() {
             required
             className="app-input"
             placeholder="name@example.com"
+          />
+        </div>
+
+        <div>
+          <label className="app-label">Organization Name</label>
+          <input
+            name="organization_name"
+            value={form.organization_name}
+            onChange={onChange}
+            required
+            className="app-input"
+            placeholder="Your team or club name"
           />
         </div>
 

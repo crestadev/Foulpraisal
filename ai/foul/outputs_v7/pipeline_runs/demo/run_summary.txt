@@ -1,0 +1,30 @@
+Foul Candidate Pipeline — Run Summary
+============================================================
+
+Source video:    C:\Users\ultra 9\Desktop\FYP\backend\media\match_videos\08fd33_4.mp4
+Video duration:  30.0s
+Video FPS:       25.0
+Window:          3.0s
+Stride:          1.5s
+Clips extracted: 10
+
+Total candidates:   10
+Successfully scored: 10
+Failed:              0
+Predicted fouls:     2
+Total pipeline time: 18.0s
+
+Prob range:  [0.1488, 0.7489]
+
+Rank  Incident       Time           Label      P(foul)    Status
+-----------------------------------------------------------------
+1     cand_0006      9.0-12.0s      foul       0.7489     ok
+2     cand_0005      7.5-10.5s      foul       0.6671     ok
+3     cand_0004      6.0-9.0s       no_foul    0.4631     ok
+4     cand_0007      10.5-13.5s     no_foul    0.4309     ok
+5     cand_0008      12.0-15.0s     no_foul    0.3751     ok
+6     cand_0009      13.5-16.5s     no_foul    0.3712     ok
+7     cand_0003      4.5-7.5s       no_foul    0.3102     ok
+8     cand_0000      0.0-3.0s       no_foul    0.2864     ok
+9     cand_0002      3.0-6.0s       no_foul    0.2344     ok
+10    cand_0001      1.5-4.5s       no_foul    0.1488     ok

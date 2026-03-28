@@ -1,0 +1,182 @@
+[
+  {
+    "incident_id": "cand_0006",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0006.mp4"
+    ],
+    "label": "foul",
+    "prob_foul": 0.7489,
+    "prob_no_foul": 0.2511,
+    "logit": 1.092755,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.38
+  },
+  {
+    "incident_id": "cand_0005",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0005.mp4"
+    ],
+    "label": "foul",
+    "prob_foul": 0.667121,
+    "prob_no_foul": 0.332879,
+    "logit": 0.69519,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.369
+  },
+  {
+    "incident_id": "cand_0004",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0004.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.463111,
+    "prob_no_foul": 0.536889,
+    "logit": -0.147825,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.397
+  },
+  {
+    "incident_id": "cand_0007",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0007.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.430919,
+    "prob_no_foul": 0.569081,
+    "logit": -0.278104,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.407
+  },
+  {
+    "incident_id": "cand_0008",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0008.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.375076,
+    "prob_no_foul": 0.624924,
+    "logit": -0.510501,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.402
+  },
+  {
+    "incident_id": "cand_0009",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0009.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.371219,
+    "prob_no_foul": 0.628781,
+    "logit": -0.526992,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.407
+  },
+  {
+    "incident_id": "cand_0003",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0003.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.310242,
+    "prob_no_foul": 0.689758,
+    "logit": -0.798989,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.342
+  },
+  {
+    "incident_id": "cand_0000",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0000.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.286445,
+    "prob_no_foul": 0.713555,
+    "logit": -0.912714,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 1.216
+  },
+  {
+    "incident_id": "cand_0002",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0002.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.234439,
+    "prob_no_foul": 0.765561,
+    "logit": -1.183414,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.383
+  },
+  {
+    "incident_id": "cand_0001",
+    "clip_paths": [
+      "outputs_v7\\pipeline_runs\\demo\\clips\\cand_0001.mp4"
+    ],
+    "label": "no_foul",
+    "prob_foul": 0.148754,
+    "prob_no_foul": 0.851246,
+    "logit": -1.744404,
+    "num_views_used": 1,
+    "status": "ok",
+    "error": null,
+    "threshold": 0.5,
+    "model": "v7b",
+    "config": "v7b_attn.yaml",
+    "checkpoint": "best.pt",
+    "inference_time_s": 0.368
+  }
+]

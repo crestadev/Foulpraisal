@@ -6,19 +6,16 @@ import {
   XCircle,
   Ban,
   Clock,
-  Users,
-  Film,
   Shield,
   Crosshair,
   AlertTriangle,
   ArrowRight,
-  Activity,
   Info,
   Lock,
 } from "lucide-react";
 import { SummaryCards, BallControlBar, TeamComparison } from "../analytics";
 import { SectionCard } from "../ui";
-import { getCalibration } from "../../api/analysis";
+import { getCalibration, getMatchFoulReviews } from "../../api/analysis";
 
 export default function OverviewTab({
   match,
@@ -29,11 +26,14 @@ export default function OverviewTab({
   onCancel,
   polling,
   onNavigateTab,
+  onMatchReload,
 }) {
   const a = analytics;
 
   // Fetch calibration data independently so it works pre-analysis
   const [calData, setCalData] = useState(null);
+  const [foulJob, setFoulJob] = useState(null);
+
   useEffect(() => {
     if (!match?.id) return;
     getCalibration(match.id)
@@ -42,6 +42,12 @@ export default function OverviewTab({
         setCalData(hasPoints ? data : null);
       })
       .catch(() => setCalData(null));
+    getMatchFoulReviews(match.id)
+      .then(({ data }) => {
+        const list = data.results || data;
+        if (list.length > 0) setFoulJob(list[0]);
+      })
+      .catch(() => {});
   }, [match?.id, analytics]);
 
   return (
@@ -59,7 +65,8 @@ export default function OverviewTab({
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
               <span className="flex items-center gap-1">
                 <Clock size={12} />
-                Uploaded {new Date(match.created_at).toLocaleString()}
+                Uploaded{" "}
+                {new Date(match.created_at).toLocaleString()}
               </span>
               <span>by {match.uploaded_by_username}</span>
             </div>
@@ -94,7 +101,7 @@ export default function OverviewTab({
       {/* Analysis controls */}
       <AnalysisPanel job={job} onStart={onStart} onCancel={onCancel} polling={polling} />
 
-      {/* Calibration notice — always visible */}
+      {/* Calibration notice */}
       <CalibrationStatusCard analytics={a} calData={calData} matchId={match.id} onNavigateTab={onNavigateTab} />
 
       {/* Workflow readiness card — only before analysis completes */}
@@ -128,6 +135,9 @@ export default function OverviewTab({
           <QualitySummary analytics={a} />
         </>
       )}
+
+      {/* Foul review summary */}
+      <FoulReviewSummary foulJob={foulJob} onNavigateTab={onNavigateTab} />
     </>
   );
 }
@@ -408,6 +418,8 @@ function QualitySummary({ analytics }) {
 }
 
 function AnalysisPanel({ job, onStart, onCancel, polling }) {
+  const [showRerunModal, setShowRerunModal] = useState(false);
+
   if (!job) {
     return (
       <div className="app-section-card p-5 text-center">
@@ -451,15 +463,61 @@ function AnalysisPanel({ job, onStart, onCancel, polling }) {
 
   if (job.status === "completed") {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
-        <CheckCircle size={18} className="text-green-600" />
-        <span className="text-sm font-medium text-green-700">Analysis complete</span>
-        {job.completed_at && (
-          <span className="ml-auto text-xs text-green-600">
-            {new Date(job.completed_at).toLocaleString()}
-          </span>
+      <>
+        <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-4">
+          <CheckCircle size={18} className="text-green-600" />
+          <span className="text-sm font-medium text-green-700">Analysis complete</span>
+          {job.completed_at && (
+            <span className="ml-auto flex items-center gap-3">
+              <span className="text-xs text-green-600">
+                {new Date(job.completed_at).toLocaleString()}
+              </span>
+              <button
+                onClick={() => setShowRerunModal(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-green-300 bg-white px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50 transition"
+              >
+                <Play size={12} />
+                Re-run Analysis
+              </button>
+            </span>
+          )}
+          {!job.completed_at && (
+            <button
+              onClick={() => setShowRerunModal(true)}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-green-300 bg-white px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-50 transition"
+            >
+              <Play size={12} />
+              Re-run Analysis
+            </button>
+          )}
+        </div>
+
+        {showRerunModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+              <h3 className="text-base font-bold text-slate-800">Re-run analysis?</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                This will start a new analysis run on the full match video.
+                Previous results will be replaced once the new run completes.
+              </p>
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  onClick={() => setShowRerunModal(false)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => { setShowRerunModal(false); onStart(); }}
+                  className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition"
+                >
+                  Re-run Analysis
+                </button>
+              </div>
+            </div>
+          </div>
         )}
-      </div>
+      </>
     );
   }
 
@@ -492,6 +550,174 @@ function AnalysisPanel({ job, onStart, onCancel, polling }) {
         <Play size={16} />
         Restart Analysis
       </button>
+    </div>
+  );
+}
+
+/* ── Foul Review Summary (small card on Overview) ── */
+function FoulReviewSummary({ foulJob, onNavigateTab }) {
+  if (!foulJob) return null;
+
+  const isRunning = ["pending", "running"].includes(foulJob.status);
+  const isCompleted = foulJob.status === "completed";
+  const isFailed = foulJob.status === "failed";
+  const isCancelled = foulJob.status === "cancelled";
+
+  return (
+    <div
+      className={`rounded-xl border p-4 ${
+        isCompleted
+          ? "border-amber-200 bg-amber-50/50"
+          : isRunning
+          ? "border-blue-200 bg-blue-50/50"
+          : isFailed
+          ? "border-red-200 bg-red-50/50"
+          : isCancelled
+          ? "border-slate-200 bg-slate-50/50"
+          : "border-slate-200"
+      }`}
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Shield size={16} className="text-amber-500" />
+          <h3 className="text-sm font-semibold text-slate-700">Foul Review</h3>
+          {isRunning && <Loader2 size={14} className="animate-spin text-blue-500" />}
+          {isCompleted && <CheckCircle size={14} className="text-green-500" />}
+          {isFailed && <XCircle size={14} className="text-red-500" />}
+          {isCancelled && <Ban size={14} className="text-slate-400" />}
+        </div>
+        <button
+          onClick={() => onNavigateTab("fouls")}
+          className="text-xs font-medium text-amber-600 hover:text-amber-700 flex items-center gap-1"
+        >
+          View details <ArrowRight size={12} />
+        </button>
+      </div>
+      {isCompleted && (
+        <p className="mt-1.5 text-xs text-slate-600">
+          {foulJob.candidates_count} candidates analysed · {foulJob.fouls_count} potential foul{foulJob.fouls_count !== 1 ? "s" : ""} identified
+        </p>
+      )}
+      {isRunning && (
+        <p className="mt-1.5 text-xs text-slate-500">
+          Review in progress… {foulJob.progress}%
+        </p>
+      )}
+      {isFailed && (
+        <p className="mt-1.5 text-xs text-red-600">Review failed</p>
+      )}
+      {isCancelled && (
+        <p className="mt-1.5 text-xs text-slate-500">Review cancelled</p>
+      )}
+    </div>
+  );
+}
+
+/* ── Official Match Record helpers (light-mode, for OverviewTab) ── */
+
+function MatchRecordScoreboard({ scoreboard }) {
+  const {
+    home_team_name, away_team_name,
+    home_score, away_score,
+    home_yc, away_yc,
+    home_rc, away_rc,
+    home_subs, away_subs,
+  } = scoreboard;
+
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
+      {/* Score */}
+      <div className="flex items-center gap-3">
+        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+          {home_team_name}
+        </span>
+        <span className="text-xl font-black tabular-nums text-slate-800 dark:text-white">
+          {home_score}–{away_score}
+        </span>
+        <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
+          {away_team_name}
+        </span>
+      </div>
+
+      {/* Per-team stat pills */}
+      <div className="flex items-center gap-3 text-xs">
+        <StatPair label="YC" home={home_yc} away={away_yc} color="text-yellow-600" />
+        <StatPair label="RC" home={home_rc} away={away_rc} color="text-red-600" />
+        <StatPair label="SUB" home={home_subs} away={away_subs} color="text-blue-600" />
+      </div>
+    </div>
+  );
+}
+
+function StatPair({ label, home, away, color }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span className={`font-bold ${color}`}>{label}</span>
+      <span className="tabular-nums text-slate-600 dark:text-slate-300">{home}–{away}</span>
+    </span>
+  );
+}
+
+function MatchRecordEventList({ events, homeTeamName, awayTeamName }) {
+  const active = [...events]
+    .filter((e) => e.status === "active")
+    .sort((a, b) => {
+      const am = getSortMinute(a);
+      const bm = getSortMinute(b);
+      return am !== bm ? am - bm : new Date(a.created_at) - new Date(b.created_at);
+    });
+
+  return (
+    <div className="space-y-0.5">
+      {active.map((ev) => {
+        const cfg = getEventConfig(ev.event_type);
+        const chip = getTeamChipData(ev.team_side, homeTeamName, awayTeamName);
+        const minuteStr = formatEventMinute(ev);
+        const isPhase = cfg.isPhase;
+
+        return (
+          <div
+            key={ev.id}
+            className="flex items-center gap-2 rounded px-2 py-1 text-xs hover:bg-slate-50 dark:hover:bg-slate-700/30"
+          >
+            {/* Minute */}
+            <span className={`w-8 shrink-0 text-right font-bold tabular-nums ${
+              isPhase ? "text-slate-500 dark:text-slate-400" : "text-slate-600 dark:text-slate-300"
+            }`}>
+              {minuteStr}
+            </span>
+
+            {/* Label */}
+            <span className={`font-semibold ${
+              isPhase ? "text-slate-500 dark:text-slate-400" : "text-slate-700 dark:text-slate-200"
+            }`}>
+              {cfg.label}
+            </span>
+
+            {/* Team chip */}
+            {chip && (
+              <span className="shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                {chip.name}
+              </span>
+            )}
+
+            {/* Player info */}
+            {ev.event_type === "substitution" ? (
+              <span className="min-w-0 truncate text-slate-400">
+                {ev.player_name && <span>{ev.player_name} on</span>}
+                {ev.player_name && ev.secondary_player_name && " / "}
+                {ev.secondary_player_name && <span>{ev.secondary_player_name} off</span>}
+              </span>
+            ) : ev.event_type === "score_correction" ? (
+              <span className="text-slate-400">
+                {ev.meta?.home_score ?? "?"}–{ev.meta?.away_score ?? "?"}
+              </span>
+            ) : ev.player_name ? (
+              <span className="min-w-0 truncate text-slate-400">{ev.player_name}</span>
+            ) : null}
+          </div>
+        );
+      })}
     </div>
   );
 }

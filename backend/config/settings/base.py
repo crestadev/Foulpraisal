@@ -44,6 +44,7 @@ LOCAL_APPS = [
     "apps.matches",
     "apps.analysis",
     "apps.owner_portal",
+    "apps.live_mode",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -140,8 +141,12 @@ AI_MODEL_WEIGHTS = AI_YOLO_DIR / "model" / "weights" / "best.pt"
 AI_FOUL_DIR = AI_DIR / "foul"
 AI_FOUL_PIPELINE_MODULE = "scripts.foul_pipeline"
 
-# FFprobe — used for video file probing on match upload
+# Live Mode foul inference entry point
+AI_LIVE_INFERENCE_SCRIPT = AI_DIR / "live_mode" / "run_inference.py"
+
+# FFmpeg / FFprobe — used for video file probing and clip assembly
 import shutil as _shutil
+FFMPEG_BINARY = os.getenv("FFMPEG_BINARY", "") or _shutil.which("ffmpeg") or ""
 FFPROBE_BINARY = os.getenv("FFPROBE_BINARY", "") or _shutil.which("ffprobe") or ""
 
 # Email / SMTP

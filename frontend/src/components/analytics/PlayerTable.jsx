@@ -60,8 +60,8 @@ function SortableTeamTable({ label, list, accent, playerLabels }) {
       : <ChevronUp size={12} className="inline ml-0.5" />;
   };
   return (
-            <div className="rounded-xl bg-white p-5 shadow-sm">
-              <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-700">
+            <div className="rounded-xl bg-white p-5 shadow-sm dark:bg-slate-800">
+              <h3 className="mb-3 flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
                 <Users size={18} />
                 {label} Players
                 <span className="ml-auto text-xs font-normal text-slate-400">{sorted.length} tracked</span>
@@ -69,12 +69,12 @@ function SortableTeamTable({ label, list, accent, playerLabels }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b text-left text-xs text-gray-400">
+                    <tr className="border-b text-left text-xs text-slate-400 dark:border-slate-700">
                       <th className="py-2 pr-3">Player</th>
                       {SORT_KEYS.map(({ key, label: colLabel }) => (
                         <th
                           key={key}
-                          className="py-2 pr-3 cursor-pointer select-none hover:text-gray-600 transition-colors"
+                          className="py-2 pr-3 cursor-pointer select-none hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
                           onClick={() => toggleSort(key)}
                         >
                           {colLabel}<SortIcon k={key} />
@@ -82,9 +82,9 @@ function SortableTeamTable({ label, list, accent, playerLabels }) {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
+                  <tbody className="divide-y dark:divide-slate-700">
                     {sorted.map((p) => (
-                      <tr key={p.id} className="hover:bg-gray-50">
+                      <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50">
                         <td className="py-2 pr-3">
                           <PlayerBadge id={p.id} accent={accent} name={playerLabels?.[p.id]?.name} />
                         </td>
@@ -124,11 +124,11 @@ function PlayerRoster({ players, t1Name, t2Name, playerLabels }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-        <AlertTriangle size={18} className="text-amber-500 shrink-0" />
+      <div className="flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800 dark:bg-amber-900/20">
+        <AlertTriangle size={18} className="text-amber-500 dark:text-amber-400 shrink-0" />
         <div>
-          <p className="text-sm font-medium text-amber-800">Movement metrics unavailable</p>
-          <p className="text-xs text-amber-600">
+          <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Movement metrics unavailable</p>
+          <p className="text-xs text-amber-600 dark:text-amber-400">
             Pitch calibration is required for speed, distance, and sprint data.
             Player tracking and team detection are still active.
           </p>
@@ -140,8 +140,8 @@ function PlayerRoster({ players, t1Name, t2Name, playerLabels }) {
       ].map(
         ({ label, list, accent }) =>
           list.length > 0 && (
-            <div key={label} className="rounded-xl bg-white p-5 shadow-sm">
-              <h3 className="mb-3 flex items-center gap-2 font-semibold text-gray-700">
+            <div key={label} className="rounded-xl bg-white p-5 shadow-sm dark:bg-slate-800">
+              <h3 className="mb-3 flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
                 <Users size={18} />
                 {label} — {list.length} player{list.length !== 1 ? "s" : ""} tracked
               </h3>
@@ -159,12 +159,12 @@ function PlayerRoster({ players, t1Name, t2Name, playerLabels }) {
 
 function PlayerBadge({ id, accent, name }) {
   const colors = {
-    blue: "bg-blue-100 text-blue-700",
-    red: "bg-red-100 text-red-700",
+    blue: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+    red: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
   };
   return (
     <span
-      className={`inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-bold ${colors[accent] || "bg-gray-100 text-gray-700"}`}
+      className={`inline-flex h-7 items-center gap-1 rounded-full px-2 text-xs font-bold ${colors[accent] || "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300"}`}
     >
       #{id}{name ? <span className="font-medium">{name}</span> : null}
     </span>

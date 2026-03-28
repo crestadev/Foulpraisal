@@ -2,6 +2,8 @@ import http from "./http";
 
 export const listMatches = () => http.get("/matches/");
 
+export const getDashboardSummary = () => http.get("/matches/dashboard/summary/");
+
 export const createMatch = (formData) =>
   http.post("/matches/create/", formData, {
     headers: { "Content-Type": "multipart/form-data" },

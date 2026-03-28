@@ -68,9 +68,9 @@ export default function PitchMap({
 
   if (!snapshots.length) {
     return (
-      <div className="rounded-xl bg-white p-5 shadow-sm">
-        <h3 className="mb-1 text-sm font-semibold text-gray-700">Top-Down Pitch View</h3>
-        <p className="text-xs text-gray-400">No projected position data available for this analysis.</p>
+      <div className="rounded-xl bg-white dark:bg-slate-800 p-5 shadow-sm">
+        <h3 className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">Top-Down Pitch View</h3>
+        <p className="text-xs text-slate-400">No projected position data available for this analysis.</p>
       </div>
     );
   }
@@ -85,11 +85,11 @@ export default function PitchMap({
   const hasWarnings = calibrationWarnings && calibrationWarnings.length > 0;
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm">
-      <h3 className="mb-1 text-sm font-semibold text-gray-700">
+    <div className="rounded-xl bg-white dark:bg-slate-800 p-5 shadow-sm">
+      <h3 className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-200">
         Top-Down Pitch View
       </h3>
-      <p className="mb-3 text-xs text-gray-400">
+      <p className="mb-3 text-xs text-slate-400">
         Projected player positions from calibrated camera
       </p>
 
@@ -252,7 +252,7 @@ export default function PitchMap({
       {/* Snapshot slider */}
       {snapshots.length > 1 && (
         <div className="mt-3 flex items-center gap-3">
-          <span className="text-xs text-gray-500 shrink-0">Frame</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">Frame</span>
           <input
             type="range"
             min={0}
@@ -261,14 +261,14 @@ export default function PitchMap({
             onChange={(e) => setIdx(Number(e.target.value))}
             className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-gray-200 accent-blue-600"
           />
-          <span className="text-xs font-mono text-gray-500 shrink-0 w-12 text-right">
+          <span className="text-xs font-mono text-slate-500 dark:text-slate-400 shrink-0 w-12 text-right">
             {snapshot?.frame ?? "—"}
           </span>
         </div>
       )}
 
       {/* Legend */}
-      <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
+      <div className="mt-3 flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: TEAM_COLORS[1] }} />
           Team 1

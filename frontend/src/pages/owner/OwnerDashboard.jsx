@@ -1,0 +1,169 @@
+import { useState, useEffect } from "react";
+import { Building2, Users, CreditCard, Activity, AlertTriangle, Clock, Mail, CheckCircle2, Loader2 } from "lucide-react";
+import { getOwnerDashboard } from "../../api/organization";
+import { PageContainer, SectionCard } from "../../components/ui";
+import { formatDate } from "../../utils/format";
+
+/* ── Category badge for recent activity ─────────────────────── */
+const CATEGORY_CLS = {
+  organization: "bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300",
+  user:         "bg-green-50 text-green-600 dark:bg-green-900/30 dark:text-green-300",
+  subscription: "bg-purple-50 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300",
+  payment:      "bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300",
+  support:      "bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-300",
+  system:       "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400",
+};
+
+function formatTime(iso) {
+  return new Date(iso).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+}
+
+export default function OwnerDashboard() {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const { data } = await getOwnerDashboard();
+        setStats(data);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  if (loading) {
+    return (
+      <PageContainer>
+        <div className="flex justify-center py-20">
+          <Loader2 size={28} className="animate-spin text-blue-500" />
+        </div>
+      </PageContainer>
+    );
+  }
+
+  const cards = [
+    { label: "Organizations", value: stats?.total_organizations ?? 0, icon: Building2, color: "blue" },
+    { label: "Total Users", value: stats?.total_users ?? 0, icon: Users, color: "green" },
+    { label: "Active Subscriptions", value: stats?.active_subscriptions ?? 0, icon: CreditCard, color: "purple" },
+    { label: "Premium Orgs", value: stats?.premium_organizations ?? 0, icon: Activity, color: "amber" },
+    { label: "Support Threads", value: stats?.total_support_threads ?? 0, icon: Mail, color: "rose" },
+  ];
+
+  const colors = { blue: "bg-blue-100 text-blue-600 dark:bg-blue-900/30", green: "bg-green-100 text-green-600 dark:bg-green-900/30", purple: "bg-purple-100 text-purple-600 dark:bg-purple-900/30", amber: "bg-amber-100 text-amber-600 dark:bg-amber-900/30", rose: "bg-rose-100 text-rose-600 dark:bg-rose-900/30" };
+
+  return (
+    <PageContainer className="space-y-5">
+      <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Owner Portal</h1>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {cards.map((c) => (
+          <div key={c.label} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">
+            <div className="flex items-center gap-3">
+              <div className={`flex h-10 w-10 items-center justify-center rounded-xl ${colors[c.color]}`}>
+                <c.icon size={20} />
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900 dark:text-white">{c.value}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{c.label}</p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Alerts */}
+      {(stats?.suspended_organizations > 0 || stats?.orgs_without_subscription > 0 || stats?.open_support_threads > 0) ? (
+        <SectionCard title="Alerts">
+          <div className="space-y-2">
+            {stats.suspended_organizations > 0 && (
+              <div className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:bg-red-900/20 dark:text-red-300">
+                <AlertTriangle size={16} className="shrink-0" />
+                <span>{stats.suspended_organizations} suspended organization{stats.suspended_organizations > 1 ? "s" : ""}</span>
+              </div>
+            )}
+            {stats.orgs_without_subscription > 0 && (
+              <div className="flex items-center gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-700 dark:bg-amber-900/20 dark:text-amber-300">
+                <AlertTriangle size={16} className="shrink-0" />
+                <span>{stats.orgs_without_subscription} organization{stats.orgs_without_subscription > 1 ? "s" : ""} without a subscription</span>
+              </div>
+            )}
+            {stats.open_support_threads > 0 && (
+              <div className="flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-2.5 text-sm text-rose-700 dark:bg-rose-900/20 dark:text-rose-300">
+                <Mail size={16} className="shrink-0" />
+                <span>{stats.open_support_threads} unresolved support thread{stats.open_support_threads > 1 ? "s" : ""}</span>
+              </div>
+            )}
+          </div>
+        </SectionCard>
+      ) : (
+        <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300">
+          <CheckCircle2 size={16} className="shrink-0" />
+          No unresolved alerts — everything looks good.
+        </div>
+      )}
+
+      {stats?.recent_organizations?.length > 0 && (
+        <SectionCard title="Recent Organizations">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                  <th className="pb-3 font-medium">Name</th>
+                  <th className="pb-3 font-medium">Members</th>
+                  <th className="pb-3 font-medium">Plan</th>
+                  <th className="pb-3 font-medium">Created</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                {stats.recent_organizations.map((org) => (
+                  <tr key={org.id} className="hover:bg-slate-50 dark:hover:bg-slate-700">
+                    <td className="py-3 font-medium text-slate-900 dark:text-white">{org.name}</td>
+                    <td className="py-3 text-slate-600 dark:text-slate-300">{org.member_count}</td>
+                    <td className="py-3">
+                      <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+                        {org.plan_name || "Free"}
+                      </span>
+                    </td>
+                    <td className="py-3 text-xs text-slate-500 dark:text-slate-400">{formatDate(org.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </SectionCard>
+      )}
+
+      {stats?.recent_activity?.length > 0 && (
+        <SectionCard title="Recent Activity">
+          <div className="space-y-2">
+            {stats.recent_activity.map((a) => (
+              <div key={a.id} className="flex items-start gap-3 rounded-lg border border-slate-100 px-3 py-2.5 dark:border-slate-700">
+                <Clock size={14} className="mt-0.5 shrink-0 text-slate-400" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                      {a.action_label || a.action}
+                    </span>
+                    {a.action_category && (
+                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${CATEGORY_CLS[a.action_category] || CATEGORY_CLS.system}`}>
+                        {(a.action_category || "system").charAt(0).toUpperCase() + (a.action_category || "system").slice(1)}
+                      </span>
+                    )}
+                  </div>
+                  {a.action_label && a.action_label !== a.action && (
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{a.action}</p>
+                  )}
+                  <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                    {a.actor} &middot; {formatDate(a.created_at)} {formatTime(a.created_at)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      )}
+    </PageContainer>
+  );
+}

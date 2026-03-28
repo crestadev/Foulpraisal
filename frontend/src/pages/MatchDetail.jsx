@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
 import { getMatch, deleteMatch, updateMatch } from "../api/matches";
 import {
   startAnalysis,
@@ -22,6 +22,7 @@ import PlayersTab from "../components/match/PlayersTab";
 import TacticalTab from "../components/match/TacticalTab";
 import CalibrationTab from "../components/match/CalibrationTab";
 import QualityTab from "../components/match/QualityTab";
+import FoulReviewTab from "../components/match/FoulReviewTab";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -30,19 +31,27 @@ const TABS = [
   { key: "tactical", label: "Tactical View" },
   { key: "calibration", label: "Calibration" },
   { key: "quality", label: "Quality" },
+  { key: "fouls", label: "Foul Review" },
 ];
 
 export default function MatchDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [match, setMatch] = useState(null);
   const [job, setJob] = useState(null);
   const [analytics, setAnalytics] = useState(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeTab, setActiveTab] = useState(() => {
+    const tabParam = searchParams.get("tab");
+    return TABS.some(t => t.key === tabParam) ? tabParam : "overview";
+  });
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [videoSeekTo, setVideoSeekTo] = useState(null);
+  const seekNonceRef = useRef(0);
+  const [foulReviewContext, setFoulReviewContext] = useState(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -142,7 +151,7 @@ export default function MatchDetail() {
   const isRunning = job && ["pending", "running"].includes(job.status);
   const isCompleted = job?.status === "completed";
 
-  // Derive team names and colours from assignments or legacy fields
+  // Derive team names and colors from assignments or legacy fields
   const ta = match.team_assignments || [];
   const t1Assign = ta.find((a) => a.slot === 1);
   const t2Assign = ta.find((a) => a.slot === 2);
@@ -156,25 +165,25 @@ export default function MatchDetail() {
   return (
     <div className="flex h-full flex-col">
       {/* Sticky top bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-700/80 dark:bg-slate-800/95">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Breadcrumb + actions */}
           <div className="flex items-center justify-between py-3">
-            <div className="flex items-center gap-2 text-sm text-slate-500">
+            <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
               <Link to="/dashboard" className="hover:text-blue-600">Dashboard</Link>
               <ChevronRight size={14} />
               <Link to="/matches" className="hover:text-blue-600">Matches</Link>
               <ChevronRight size={14} />
-              <span className="font-medium text-slate-800 truncate max-w-[200px]">{match.title}</span>
+              <span className="font-medium text-slate-800 dark:text-slate-100 truncate max-w-[200px]">{match.title}</span>
             </div>
             <div className="flex items-center gap-2">
               <StatusChip status={match.status} />
               <CalibrationChip analytics={analytics} match={match} />
               {(teamNames.team_1 !== "Team 1" || teamNames.team_2 !== "Team 2") && (
-                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500">
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: t1Color }} />
                   {teamNames.team_1}
-                  <span className="text-slate-300 mx-0.5">vs</span>
+                  <span className="text-slate-300 dark:text-slate-600 mx-0.5">vs</span>
                   <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: t2Color }} />
                   {teamNames.team_2}
                 </span>
@@ -182,7 +191,7 @@ export default function MatchDetail() {
               <button
                 onClick={() => setShowDeleteConfirm(true)}
                 disabled={isRunning}
-                className="ml-2 rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-40"
+                className="ml-2 rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-40 dark:border-red-700 dark:hover:bg-red-900/30"
                 title="Delete match"
               >
                 <Trash2 size={14} />
@@ -193,20 +202,25 @@ export default function MatchDetail() {
           {/* Tab bar */}
           <nav className="-mb-px flex gap-1 overflow-x-auto">
             {TABS.map(({ key, label }) => {
-              const alwaysEnabled = ["overview", "calibration"].includes(key);
-              const disabled = !alwaysEnabled && !isCompleted;
+              const alwaysEnabled = ["overview"].includes(key);
+              const foulsEnabled = key === "fouls";
+              const calibrationEnabled = key === "calibration";
+              const videoEnabled = key === "video" && match?.video;
+              const analysisEnabled = !["overview", "video", "calibration", "fouls"].includes(key) && isCompleted;
+              const disabled = !alwaysEnabled && !foulsEnabled && !calibrationEnabled && !videoEnabled && !analysisEnabled;
+              const tooltip = disabled ? "Run analysis first to unlock this section" : undefined;
               return (
                 <button
                   key={key}
                   onClick={() => !disabled && setActiveTab(key)}
                   disabled={disabled}
-                  title={disabled ? "Run analysis first to unlock this section" : undefined}
+                  title={tooltip}
                   className={`whitespace-nowrap border-b-2 px-4 py-2.5 text-sm font-medium transition ${
                     activeTab === key
                       ? "border-blue-600 text-blue-600"
                       : disabled
-                      ? "border-transparent text-slate-300 cursor-not-allowed"
-                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+                      ? "border-transparent text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:text-slate-400 dark:hover:border-slate-600 dark:hover:text-slate-200"
                   }`}
                 >
                   <span className="inline-flex items-center gap-1.5">
@@ -223,7 +237,7 @@ export default function MatchDetail() {
       {/* Error banner */}
       {error && (
         <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">
+          <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
             <AlertTriangle size={16} />
             {error}
             <button onClick={() => setError("")} className="ml-auto text-red-400 hover:text-red-600">&times;</button>
@@ -244,10 +258,21 @@ export default function MatchDetail() {
               onCancel={handleCancel}
               polling={polling}
               onNavigateTab={setActiveTab}
+              onMatchReload={loadData}
             />
           )}
           {activeTab === "video" && (
-            <VideoTab job={job} />
+            <VideoTab
+              job={job}
+              match={match}
+              seekTo={videoSeekTo}
+              analytics={analytics}
+              foulReviewContext={foulReviewContext}
+              onBackToFoulReview={() => {
+                setFoulReviewContext(null);
+                setActiveTab("fouls");
+              }}
+            />
           )}
           {activeTab === "players" && (
             <PlayersTab
@@ -265,6 +290,14 @@ export default function MatchDetail() {
           )}
           {activeTab === "quality" && (
             <QualityTab analytics={analytics} job={job} />
+          )}
+          {activeTab === "fouls" && (
+            <FoulReviewTab matchId={id} match={match} analytics={analytics} onOpenInMatchVideo={(candidate) => {
+              setFoulReviewContext(candidate);
+              seekNonceRef.current += 1;
+              setVideoSeekTo({ time: candidate.start_time_s, nonce: seekNonceRef.current });
+              setActiveTab("video");
+            }} />
           )}
         </PageContainer>
       </div>
@@ -287,14 +320,20 @@ export default function MatchDetail() {
 /* ── Status chip ── */
 function StatusChip({ status }) {
   const map = {
-    uploaded: "bg-yellow-100 text-yellow-700",
-    processing: "bg-blue-100 text-blue-700",
-    completed: "bg-green-100 text-green-700",
-    failed: "bg-red-100 text-red-700",
+    uploaded: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300",
+    processing: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+    completed: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
+    failed: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+  };
+  const labels = {
+    uploaded: "Saved",
+    processing: "Processing",
+    completed: "Completed",
+    failed: "Failed",
   };
   return (
-    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${map[status] || "bg-slate-100"}`}>
-      {status}
+    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${map[status] || "bg-slate-100 dark:bg-slate-700"}`}>
+      {labels[status] || status}
     </span>
   );
 }
@@ -307,21 +346,21 @@ function CalibrationChip({ analytics, match }) {
     const q = analytics.calibration_quality;
     if (s === "calibrated" && q !== "weak") {
       return (
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-semibold text-green-700" title="Pitch calibration is active">
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-green-100 dark:bg-green-900/30 px-2 py-0.5 text-[11px] font-semibold text-green-700 dark:text-green-300" title="Pitch calibration is active">
           Calibrated
         </span>
       );
     }
     if (s === "calibrated" && q === "weak") {
       return (
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700" title="Calibration quality is weak — consider recalibrating">
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-900/30 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300" title="Calibration quality is weak — consider recalibrating">
           Weak calibration
         </span>
       );
     }
     if (s === "invalid") {
       return (
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-700" title="Calibration is invalid">
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-red-100 dark:bg-red-900/30 px-2 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-300" title="Calibration is invalid">
           Invalid calibration
         </span>
       );
@@ -330,7 +369,7 @@ function CalibrationChip({ analytics, match }) {
   // Pre-analysis: show "Not calibrated" if match has video
   if (match?.video) {
     return (
-      <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500" title="Calibrate pitch for accurate speed, distance, and tactical analytics">
+        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400" title="Calibrate pitch for accurate speed, distance, and tactical analytics">
         Not calibrated
       </span>
     );
@@ -353,14 +392,14 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, load
       onClick={(e) => e.target === backdropRef.current && onCancel()}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
         <div className="flex items-start gap-3 mb-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
             <AlertTriangle size={20} className="text-red-600" />
           </div>
           <div>
-            <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
-            <p className="mt-1 text-sm text-gray-500">{message}</p>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
+            <p className="mt-1 text-sm text-gray-500 dark:text-slate-400">{message}</p>
           </div>
         </div>
         <div className="flex justify-end gap-3">

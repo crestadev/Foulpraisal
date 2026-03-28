@@ -1,0 +1,11 @@
+incident_id,clip_paths,label,prob_foul,prob_no_foul,logit,num_views_used,status,error,threshold,model,config,checkpoint,inference_time_s
+cand_0006,outputs_v7\pipeline_runs\demo\clips\cand_0006.mp4,foul,0.7489,0.2511,1.092755,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.38
+cand_0005,outputs_v7\pipeline_runs\demo\clips\cand_0005.mp4,foul,0.667121,0.332879,0.69519,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.369
+cand_0004,outputs_v7\pipeline_runs\demo\clips\cand_0004.mp4,no_foul,0.463111,0.536889,-0.147825,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.397
+cand_0007,outputs_v7\pipeline_runs\demo\clips\cand_0007.mp4,no_foul,0.430919,0.569081,-0.278104,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.407
+cand_0008,outputs_v7\pipeline_runs\demo\clips\cand_0008.mp4,no_foul,0.375076,0.624924,-0.510501,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.402
+cand_0009,outputs_v7\pipeline_runs\demo\clips\cand_0009.mp4,no_foul,0.371219,0.628781,-0.526992,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.407
+cand_0003,outputs_v7\pipeline_runs\demo\clips\cand_0003.mp4,no_foul,0.310242,0.689758,-0.798989,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.342
+cand_0000,outputs_v7\pipeline_runs\demo\clips\cand_0000.mp4,no_foul,0.286445,0.713555,-0.912714,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,1.216
+cand_0002,outputs_v7\pipeline_runs\demo\clips\cand_0002.mp4,no_foul,0.234439,0.765561,-1.183414,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.383
+cand_0001,outputs_v7\pipeline_runs\demo\clips\cand_0001.mp4,no_foul,0.148754,0.851246,-1.744404,1,ok,,0.5,v7b,v7b_attn.yaml,best.pt,0.368

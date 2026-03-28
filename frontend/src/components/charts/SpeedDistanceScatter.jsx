@@ -27,7 +27,7 @@ export default function SpeedDistanceScatter({ players }) {
     if (!active || !payload?.length) return null;
     const d = payload[0].payload;
     return (
-      <div className="rounded-lg bg-white px-3 py-2 text-xs shadow-lg border">
+      <div className="rounded-lg bg-white px-3 py-2 text-xs shadow-lg border dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200">
         <p className="font-semibold">Player #{d.id}</p>
         <p>Distance: {d.x.toFixed(0)} m</p>
         <p>Avg Speed: {d.y.toFixed(1)} km/h</p>
@@ -37,30 +37,30 @@ export default function SpeedDistanceScatter({ players }) {
   };
 
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm">
-      <h3 className="mb-2 text-sm font-semibold text-gray-700">
+    <div className="rounded-xl bg-white p-5 shadow-sm dark:bg-slate-800">
+      <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
         Player Speed vs Distance
       </h3>
-      <p className="mb-3 text-xs text-gray-400">
+      <p className="mb-3 text-xs text-slate-400">
         Bubble size reflects sprint count
       </p>
       <div className="h-72">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart margin={{ top: 10, right: 20, bottom: 10, left: 10 }}>
-            <CartesianGrid strokeDasharray="3 3" />
+            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.1} />
             <XAxis
               dataKey="x"
               type="number"
               name="Distance (m)"
-              tick={{ fontSize: 11 }}
-              label={{ value: "Distance (m)", position: "insideBottom", offset: -5, fontSize: 11 }}
+              tick={{ fontSize: 11, fill: "currentColor", fillOpacity: 0.5 }}
+              label={{ value: "Distance (m)", position: "insideBottom", offset: -5, fontSize: 11, fill: "currentColor", fillOpacity: 0.5 }}
             />
             <YAxis
               dataKey="y"
               type="number"
               name="Avg Speed (km/h)"
-              tick={{ fontSize: 11 }}
-              label={{ value: "Avg Speed (km/h)", angle: -90, position: "insideLeft", fontSize: 11 }}
+              tick={{ fontSize: 11, fill: "currentColor", fillOpacity: 0.5 }}
+              label={{ value: "Avg Speed (km/h)", angle: -90, position: "insideLeft", fontSize: 11, fill: "currentColor", fillOpacity: 0.5 }}
             />
             <ZAxis dataKey="z" range={[40, 400]} name="Sprints" />
             <Tooltip content={<CustomTooltip />} />

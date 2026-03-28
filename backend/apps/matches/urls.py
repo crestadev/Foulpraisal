@@ -15,7 +15,6 @@ urlpatterns = [
     path("<int:pk>/delete/", views.MatchDeleteView.as_view(), name="delete"),
     path("<int:pk>/labels/", views.PlayerLabelListCreateView.as_view(), name="labels"),
     path("<int:pk>/assignments/", views.MatchAssignmentView.as_view(), name="assignments"),
-    path("<int:pk>/incidents/", views.MatchIncidentListView.as_view(), name="match-incidents"),
 
     # ── Global Teams ─────────────────────────────────────────────
     path("teams/", views.TeamListCreateView.as_view(), name="team-list"),

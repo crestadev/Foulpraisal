@@ -9,6 +9,9 @@ class TeamAssigner:
         # Reshape the image to 2D array
         image_2d = image.reshape(-1,3)
 
+        if image_2d.shape[0] == 0:
+            return None
+
         # Preform K-means with 2 clusters
         kmeans = KMeans(n_clusters=2, init="k-means++",n_init=1)
         kmeans.fit(image_2d)
@@ -18,10 +21,19 @@ class TeamAssigner:
     def get_player_color(self,frame,bbox):
         image = frame[int(bbox[1]):int(bbox[3]),int(bbox[0]):int(bbox[2])]
 
+        if image.size == 0:
+            return None
+
         top_half_image = image[0:int(image.shape[0]/2),:]
+
+        if top_half_image.size == 0:
+            return None
 
         # Get Clustering model
         kmeans = self.get_clustering_model(top_half_image)
+
+        if kmeans is None:
+            return None
 
         # Get the cluster labels forr each pixel
         labels = kmeans.labels_
@@ -46,7 +58,8 @@ class TeamAssigner:
         for _, player_detection in player_detections.items():
             bbox = player_detection["bbox"]
             player_color = self.get_player_color(frame, bbox)
-            player_colors.append(player_color)
+            if player_color is not None:
+                player_colors.append(player_color)
 
         # Use extra frames for more robust clustering
         if extra_frames and extra_tracks:
@@ -54,7 +67,11 @@ class TeamAssigner:
                 for _, det in et.items():
                     bbox = det["bbox"]
                     player_color = self.get_player_color(ef, bbox)
-                    player_colors.append(player_color)
+                    if player_color is not None:
+                        player_colors.append(player_color)
+
+        if len(player_colors) < 2:
+            return
         
         kmeans = KMeans(n_clusters=2, init="k-means++", n_init=10)
         kmeans.fit(player_colors)
@@ -70,6 +87,9 @@ class TeamAssigner:
             return self.player_team_dict[player_id]
 
         player_color = self.get_player_color(frame,player_bbox)
+
+        if player_color is None:
+            return 1
 
         team_id = self.kmeans.predict(player_color.reshape(1,-1))[0]
         team_id+=1

@@ -1,0 +1,253 @@
+[17:08:52 src.train_v7 INFO] Loading clip-level R(2+1)D features...
+[17:08:53 src.train_v7 INFO] ClipFeatureDataset split=train  samples=2915  num_views=4
+[17:08:53 src.train_v7 INFO] ClipFeatureDataset split=valid  samples=411  num_views=4
+[17:08:53 src.train_v7 INFO] Train: 2915 actions   Val: 411 actions
+[17:08:53 src.train_v7 INFO] Train labels: foul=2591  no_foul=324 (88.9% foul)
+[17:08:53 src.train_v7 INFO] Val labels: foul=377  no_foul=34 (91.7% foul)
+[17:08:53 src.train_v7 INFO] Model: foul_r2plus1d_attn  total=395,777  trainable=395,777
+[17:08:53 src.train_v7 INFO] Loss: BCE
+[17:08:54 src.train_v7 INFO] AdamW  lr=0.000300  wd=0.030
+[17:08:54 src.train_v7 INFO] ============================================================
+[17:08:54 src.train_v7 INFO] Trivial baselines: always-foul bal_acc=0.500 | always-no-foul bal_acc=0.500
+[17:08:54 src.train_v7 INFO] Previous best (V5 frozen CLIP): val_bal=0.601, ROC-AUC=0.604
+[17:08:54 src.train_v7 INFO] ============================================================
+[17:08:59 src.train_v7 INFO] Epoch 1/100  lr=0.000060  train_loss=0.7163  train_bal=0.507  val_loss=0.7193  val_bal=0.532  val_f1=0.517  val_auc=0.602  val_prauc=0.943  [TP=135 TN=24 FP=10 FN=242]  [5.2s]
+[17:08:59 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5320)
+[17:09:03 src.train_v7 INFO] Epoch 2/100  lr=0.000120  train_loss=0.7162  train_bal=0.529  val_loss=0.9745  val_bal=0.501  val_f1=0.005  val_auc=0.578  val_prauc=0.939  [TP=1 TN=34 FP=0 FN=376]  [3.6s]
+[17:09:07 src.train_v7 INFO] Epoch 3/100  lr=0.000180  train_loss=0.7011  train_bal=0.530  val_loss=0.6699  val_bal=0.552  val_f1=0.774  val_auc=0.584  val_prauc=0.943  [TP=250 TN=15 FP=19 FN=127]  [3.6s]
+[17:09:07 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5522)
+[17:09:10 src.train_v7 INFO] Epoch 4/100  lr=0.000240  train_loss=0.6942  train_bal=0.536  val_loss=0.7106  val_bal=0.537  val_f1=0.585  val_auc=0.585  val_prauc=0.944  [TP=161 TN=22 FP=12 FN=216]  [3.2s]
+[17:09:13 src.train_v7 INFO] Epoch 5/100  lr=0.000300  train_loss=0.6852  train_bal=0.552  val_loss=0.9531  val_bal=0.508  val_f1=0.031  val_auc=0.585  val_prauc=0.942  [TP=6 TN=34 FP=0 FN=371]  [3.4s]
+[17:09:17 src.train_v7 INFO] Epoch 6/100  lr=0.000300  train_loss=0.6851  train_bal=0.557  val_loss=0.7238  val_bal=0.522  val_f1=0.611  val_auc=0.565  val_prauc=0.937  [TP=172 TN=20 FP=14 FN=205]  [3.3s]
+[17:09:20 src.train_v7 INFO] Epoch 7/100  lr=0.000300  train_loss=0.6832  train_bal=0.565  val_loss=0.6504  val_bal=0.567  val_f1=0.775  val_auc=0.575  val_prauc=0.939  [TP=250 TN=16 FP=18 FN=127]  [3.4s]
+[17:09:20 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5669)
+[17:09:24 src.train_v7 INFO] Epoch 8/100  lr=0.000300  train_loss=0.6719  train_bal=0.576  val_loss=0.6697  val_bal=0.554  val_f1=0.714  val_auc=0.578  val_prauc=0.939  [TP=218 TN=18 FP=16 FN=159]  [3.4s]
+[17:09:27 src.train_v7 INFO] Epoch 9/100  lr=0.000299  train_loss=0.6644  train_bal=0.592  val_loss=0.7659  val_bal=0.518  val_f1=0.549  val_auc=0.562  val_prauc=0.937  [TP=147 TN=22 FP=12 FN=230]  [3.3s]
+[17:09:30 src.train_v7 INFO] Epoch 10/100  lr=0.000299  train_loss=0.6307  train_bal=0.637  val_loss=0.7501  val_bal=0.563  val_f1=0.684  val_auc=0.599  val_prauc=0.944  [TP=203 TN=20 FP=14 FN=174]  [3.3s]
+[17:09:33 src.train_v7 INFO] Epoch 11/100  lr=0.000298  train_loss=0.6499  train_bal=0.617  val_loss=0.5106  val_bal=0.554  val_f1=0.899  val_auc=0.641  val_prauc=0.950  [TP=329 TN=8 FP=26 FN=48]  [3.2s]
+[17:09:36 src.train_v7 INFO] Epoch 12/100  lr=0.000297  train_loss=0.5924  train_bal=0.673  val_loss=0.7345  val_bal=0.562  val_f1=0.681  val_auc=0.632  val_prauc=0.952  [TP=202 TN=20 FP=14 FN=175]  [3.0s]
+[17:09:40 src.train_v7 INFO] Epoch 13/100  lr=0.000296  train_loss=0.5545  train_bal=0.715  val_loss=0.6335  val_bal=0.594  val_f1=0.774  val_auc=0.639  val_prauc=0.948  [TP=248 TN=18 FP=16 FN=129]  [3.4s]
+[17:09:40 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5936)
+[17:09:43 src.train_v7 INFO] Epoch 14/100  lr=0.000295  train_loss=0.5380  train_bal=0.725  val_loss=0.9429  val_bal=0.597  val_f1=0.564  val_auc=0.660  val_prauc=0.954  [TP=151 TN=27 FP=7 FN=226]  [3.1s]
+[17:09:43 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5973)
+[17:09:46 src.train_v7 INFO] Epoch 15/100  lr=0.000293  train_loss=0.5389  train_bal=0.716  val_loss=0.9040  val_bal=0.549  val_f1=0.581  val_auc=0.643  val_prauc=0.951  [TP=159 TN=23 FP=11 FN=218]  [3.4s]
+[17:09:50 src.train_v7 INFO] Epoch 16/100  lr=0.000292  train_loss=0.5207  train_bal=0.734  val_loss=0.8882  val_bal=0.608  val_f1=0.663  val_auc=0.646  val_prauc=0.952  [TP=192 TN=24 FP=10 FN=185]  [3.3s]
+[17:09:50 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6076)
+[17:09:53 src.train_v7 INFO] Epoch 17/100  lr=0.000290  train_loss=0.4822  train_bal=0.758  val_loss=0.6990  val_bal=0.606  val_f1=0.751  val_auc=0.662  val_prauc=0.955  [TP=235 TN=20 FP=14 FN=142]  [3.3s]
+[17:09:56 src.train_v7 INFO] Epoch 18/100  lr=0.000288  train_loss=0.4679  train_bal=0.768  val_loss=0.4956  val_bal=0.565  val_f1=0.864  val_auc=0.645  val_prauc=0.950  [TP=304 TN=11 FP=23 FN=73]  [3.4s]
+[17:10:00 src.train_v7 INFO] Epoch 19/100  lr=0.000286  train_loss=0.4417  train_bal=0.789  val_loss=0.4808  val_bal=0.604  val_f1=0.844  val_auc=0.675  val_prauc=0.956  [TP=289 TN=15 FP=19 FN=88]  [3.3s]
+[17:10:03 src.train_v7 INFO] Epoch 20/100  lr=0.000284  train_loss=0.4271  train_bal=0.792  val_loss=0.6229  val_bal=0.615  val_f1=0.784  val_auc=0.694  val_prauc=0.961  [TP=253 TN=19 FP=15 FN=124]  [3.2s]
+[17:10:03 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6150)
+[17:10:06 src.train_v7 INFO] Epoch 21/100  lr=0.000282  train_loss=0.4370  train_bal=0.790  val_loss=0.6272  val_bal=0.584  val_f1=0.799  val_auc=0.641  val_prauc=0.951  [TP=263 TN=16 FP=18 FN=114]  [3.3s]
+[17:10:09 src.train_v7 INFO] Epoch 22/100  lr=0.000279  train_loss=0.3700  train_bal=0.831  val_loss=0.7090  val_bal=0.631  val_f1=0.807  val_auc=0.654  val_prauc=0.950  [TP=265 TN=19 FP=15 FN=112]  [3.1s]
+[17:10:09 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6309)
+[17:10:13 src.train_v7 INFO] Epoch 23/100  lr=0.000277  train_loss=0.3796  train_bal=0.829  val_loss=0.7941  val_bal=0.610  val_f1=0.777  val_auc=0.659  val_prauc=0.955  [TP=249 TN=19 FP=15 FN=128]  [3.5s]
+[17:10:17 src.train_v7 INFO] Epoch 24/100  lr=0.000274  train_loss=0.3332  train_bal=0.857  val_loss=0.7015  val_bal=0.638  val_f1=0.816  val_auc=0.670  val_prauc=0.957  [TP=270 TN=19 FP=15 FN=107]  [3.7s]
+[17:10:17 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6375)
+[17:10:21 src.train_v7 INFO] Epoch 25/100  lr=0.000271  train_loss=0.3921  train_bal=0.820  val_loss=0.5451  val_bal=0.616  val_f1=0.859  val_auc=0.692  val_prauc=0.959  [TP=298 TN=15 FP=19 FN=79]  [4.6s]
+[17:10:25 src.train_v7 INFO] Epoch 26/100  lr=0.000268  train_loss=0.3526  train_bal=0.838  val_loss=0.8183  val_bal=0.598  val_f1=0.759  val_auc=0.686  val_prauc=0.960  [TP=240 TN=19 FP=15 FN=137]  [3.8s]
+[17:10:29 src.train_v7 INFO] Epoch 27/100  lr=0.000265  train_loss=0.3436  train_bal=0.836  val_loss=0.5103  val_bal=0.605  val_f1=0.895  val_auc=0.678  val_prauc=0.958  [TP=323 TN=12 FP=22 FN=54]  [4.2s]
+[17:10:33 src.train_v7 INFO] Epoch 28/100  lr=0.000262  train_loss=0.3271  train_bal=0.853  val_loss=1.0602  val_bal=0.602  val_f1=0.723  val_auc=0.682  val_prauc=0.960  [TP=221 TN=21 FP=13 FN=156]  [4.1s]
+[17:10:37 src.train_v7 INFO] Epoch 29/100  lr=0.000259  train_loss=0.3286  train_bal=0.846  val_loss=0.7260  val_bal=0.593  val_f1=0.830  val_auc=0.687  val_prauc=0.960  [TP=281 TN=15 FP=19 FN=96]  [3.4s]
+[17:10:40 src.train_v7 INFO] Epoch 30/100  lr=0.000255  train_loss=0.2722  train_bal=0.883  val_loss=0.6507  val_bal=0.600  val_f1=0.839  val_auc=0.692  val_prauc=0.961  [TP=286 TN=15 FP=19 FN=91]  [3.6s]
+[17:10:44 src.train_v7 INFO] Epoch 31/100  lr=0.000252  train_loss=0.2750  train_bal=0.877  val_loss=0.6596  val_bal=0.652  val_f1=0.835  val_auc=0.705  val_prauc=0.962  [TP=281 TN=19 FP=15 FN=96]  [3.4s]
+[17:10:44 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6521)
+[17:10:47 src.train_v7 INFO] Epoch 32/100  lr=0.000248  train_loss=0.2582  train_bal=0.894  val_loss=0.6572  val_bal=0.645  val_f1=0.844  val_auc=0.691  val_prauc=0.960  [TP=287 TN=18 FP=16 FN=90]  [3.7s]
+[17:10:51 src.train_v7 INFO] Epoch 33/100  lr=0.000244  train_loss=0.2900  train_bal=0.872  val_loss=1.0191  val_bal=0.633  val_f1=0.728  val_auc=0.690  val_prauc=0.960  [TP=222 TN=23 FP=11 FN=155]  [3.3s]
+[17:10:55 src.train_v7 INFO] Epoch 34/100  lr=0.000240  train_loss=0.2583  train_bal=0.884  val_loss=0.6685  val_bal=0.614  val_f1=0.857  val_auc=0.663  val_prauc=0.956  [TP=297 TN=15 FP=19 FN=80]  [4.1s]
+[17:10:59 src.train_v7 INFO] Epoch 35/100  lr=0.000236  train_loss=0.2180  train_bal=0.911  val_loss=0.5282  val_bal=0.614  val_f1=0.905  val_auc=0.699  val_prauc=0.962  [TP=330 TN=12 FP=22 FN=47]  [4.2s]
+[17:11:03 src.train_v7 INFO] Epoch 36/100  lr=0.000232  train_loss=0.2209  train_bal=0.914  val_loss=0.5574  val_bal=0.597  val_f1=0.916  val_auc=0.682  val_prauc=0.959  [TP=339 TN=10 FP=24 FN=38]  [3.8s]
+[17:11:06 src.train_v7 INFO] Epoch 37/100  lr=0.000228  train_loss=0.2554  train_bal=0.886  val_loss=0.5296  val_bal=0.598  val_f1=0.918  val_auc=0.688  val_prauc=0.962  [TP=340 TN=10 FP=24 FN=37]  [3.6s]
+[17:11:10 src.train_v7 INFO] Epoch 38/100  lr=0.000224  train_loss=0.1924  train_bal=0.921  val_loss=0.8228  val_bal=0.580  val_f1=0.848  val_auc=0.667  val_prauc=0.957  [TP=293 TN=13 FP=21 FN=84]  [3.4s]
+[17:11:13 src.train_v7 INFO] Epoch 39/100  lr=0.000219  train_loss=0.1783  train_bal=0.931  val_loss=0.5710  val_bal=0.615  val_f1=0.907  val_auc=0.695  val_prauc=0.962  [TP=331 TN=12 FP=22 FN=46]  [3.3s]
+[17:11:17 src.train_v7 INFO] Epoch 40/100  lr=0.000215  train_loss=0.2254  train_bal=0.903  val_loss=0.7909  val_bal=0.600  val_f1=0.821  val_auc=0.691  val_prauc=0.961  [TP=275 TN=16 FP=18 FN=102]  [3.5s]
+[17:11:20 src.train_v7 INFO] Epoch 41/100  lr=0.000210  train_loss=0.1822  train_bal=0.922  val_loss=0.6446  val_bal=0.618  val_f1=0.894  val_auc=0.699  val_prauc=0.964  [TP=322 TN=13 FP=21 FN=55]  [3.4s]
+[17:11:24 src.train_v7 INFO] Epoch 42/100  lr=0.000206  train_loss=0.1707  train_bal=0.930  val_loss=0.7201  val_bal=0.608  val_f1=0.882  val_auc=0.666  val_prauc=0.957  [TP=314 TN=13 FP=21 FN=63]  [3.6s]
+[17:11:27 src.train_v7 INFO] Epoch 43/100  lr=0.000201  train_loss=0.1771  train_bal=0.924  val_loss=0.5447  val_bal=0.639  val_f1=0.918  val_auc=0.689  val_prauc=0.959  [TP=338 TN=13 FP=21 FN=39]  [3.4s]
+[17:11:30 src.train_v7 INFO] Epoch 44/100  lr=0.000196  train_loss=0.1771  train_bal=0.926  val_loss=0.6399  val_bal=0.605  val_f1=0.879  val_auc=0.703  val_prauc=0.962  [TP=312 TN=13 FP=21 FN=65]  [3.2s]
+[17:11:34 src.train_v7 INFO] Epoch 45/100  lr=0.000192  train_loss=0.1522  train_bal=0.940  val_loss=0.8789  val_bal=0.593  val_f1=0.848  val_auc=0.681  val_prauc=0.960  [TP=292 TN=14 FP=20 FN=85]  [3.4s]
+[17:11:37 src.train_v7 INFO] Epoch 46/100  lr=0.000187  train_loss=0.1517  train_bal=0.935  val_loss=0.6350  val_bal=0.610  val_f1=0.916  val_auc=0.681  val_prauc=0.959  [TP=338 TN=11 FP=23 FN=39]  [3.4s]
+[17:11:40 src.train_v7 INFO] Epoch 47/100  lr=0.000182  train_loss=0.1338  train_bal=0.947  val_loss=0.6597  val_bal=0.631  val_f1=0.910  val_auc=0.690  val_prauc=0.962  [TP=332 TN=13 FP=21 FN=45]  [3.0s]
+[17:11:44 src.train_v7 INFO] Epoch 48/100  lr=0.000177  train_loss=0.1453  train_bal=0.939  val_loss=0.6648  val_bal=0.605  val_f1=0.910  val_auc=0.681  val_prauc=0.960  [TP=334 TN=11 FP=23 FN=43]  [3.4s]
+[17:11:47 src.train_v7 INFO] Epoch 49/100  lr=0.000172  train_loss=0.1452  train_bal=0.939  val_loss=0.8935  val_bal=0.637  val_f1=0.851  val_auc=0.699  val_prauc=0.963  [TP=292 TN=17 FP=17 FN=85]  [3.4s]
+[17:11:50 src.train_v7 INFO] Epoch 50/100  lr=0.000167  train_loss=0.1560  train_bal=0.934  val_loss=0.6698  val_bal=0.608  val_f1=0.898  val_auc=0.672  val_prauc=0.959  [TP=325 TN=12 FP=22 FN=52]  [3.2s]
+[17:11:53 src.train_v7 INFO] Epoch 51/100  lr=0.000162  train_loss=0.1215  train_bal=0.953  val_loss=0.5675  val_bal=0.572  val_f1=0.934  val_auc=0.687  val_prauc=0.960  [TP=354 TN=7 FP=27 FN=23]  [3.3s]
+[17:11:57 src.train_v7 INFO] Epoch 52/100  lr=0.000157  train_loss=0.1269  train_bal=0.949  val_loss=0.6265  val_bal=0.598  val_f1=0.918  val_auc=0.697  val_prauc=0.964  [TP=340 TN=10 FP=24 FN=37]  [3.2s]
+[17:12:00 src.train_v7 INFO] Epoch 53/100  lr=0.000152  train_loss=0.1253  train_bal=0.946  val_loss=0.6397  val_bal=0.586  val_f1=0.904  val_auc=0.680  val_prauc=0.960  [TP=331 TN=10 FP=24 FN=46]  [3.3s]
+[17:12:03 src.train_v7 INFO] Epoch 54/100  lr=0.000148  train_loss=0.1328  train_bal=0.949  val_loss=0.6032  val_bal=0.605  val_f1=0.939  val_auc=0.674  val_prauc=0.956  [TP=356 TN=9 FP=25 FN=21]  [3.1s]
+[17:12:06 src.train_v7 INFO] Epoch 55/100  lr=0.000143  train_loss=0.1301  train_bal=0.946  val_loss=0.6935  val_bal=0.619  val_f1=0.911  val_auc=0.703  val_prauc=0.965  [TP=334 TN=12 FP=22 FN=43]  [2.9s]
+[17:12:09 src.train_v7 INFO] Epoch 56/100  lr=0.000138  train_loss=0.1120  train_bal=0.949  val_loss=0.7080  val_bal=0.585  val_f1=0.903  val_auc=0.696  val_prauc=0.962  [TP=330 TN=10 FP=24 FN=47]  [3.2s]
+[17:12:09 src.train_v7 INFO] Early stopping at epoch 56 (patience=25)
+[17:12:09 src.train_v7 INFO] Training complete. Best balanced_accuracy = 0.6521
+[17:12:09 src.train_v7 INFO] ClipFeatureDataset split=valid  samples=411  num_views=4
+[17:12:10 src.train_v7 INFO] ClipFeatureDataset split=test  samples=301  num_views=4
+[17:12:10 __main__ INFO] SEED 42 — val_bal=0.6521  val_auc=0.7048  test_bal=0.5641  test_auc=0.5873  (epoch 31)
+[17:12:10 __main__ INFO] ============================================================
+[17:12:10 __main__ INFO] SEED 123 — Starting training
+[17:12:10 __main__ INFO] ============================================================
+[17:12:10 src.train_v7 INFO] Device: cuda
+[17:12:10 src.train_v7 INFO] Loading clip-level R(2+1)D features...
+[17:12:11 src.train_v7 INFO] ClipFeatureDataset split=train  samples=2915  num_views=4
+[17:12:11 src.train_v7 INFO] ClipFeatureDataset split=valid  samples=411  num_views=4
+[17:12:11 src.train_v7 INFO] Train: 2915 actions   Val: 411 actions
+[17:12:11 src.train_v7 INFO] Train labels: foul=2591  no_foul=324 (88.9% foul)
+[17:12:11 src.train_v7 INFO] Val labels: foul=377  no_foul=34 (91.7% foul)
+[17:12:11 src.train_v7 INFO] Model: foul_r2plus1d_attn  total=395,777  trainable=395,777
+[17:12:11 src.train_v7 INFO] Loss: BCE
+[17:12:11 src.train_v7 INFO] AdamW  lr=0.000300  wd=0.030
+[17:12:11 src.train_v7 INFO] ============================================================
+[17:12:11 src.train_v7 INFO] Trivial baselines: always-foul bal_acc=0.500 | always-no-foul bal_acc=0.500
+[17:12:11 src.train_v7 INFO] Previous best (V5 frozen CLIP): val_bal=0.601, ROC-AUC=0.604
+[17:12:11 src.train_v7 INFO] ============================================================
+[17:12:14 src.train_v7 INFO] Epoch 1/100  lr=0.000060  train_loss=0.7255  train_bal=0.510  val_loss=0.7352  val_bal=0.517  val_f1=0.546  val_auc=0.536  val_prauc=0.927  [TP=146 TN=22 FP=12 FN=231]  [3.2s]
+[17:12:14 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5172)
+[17:12:17 src.train_v7 INFO] Epoch 2/100  lr=0.000120  train_loss=0.7024  train_bal=0.538  val_loss=0.7501  val_bal=0.484  val_f1=0.475  val_auc=0.540  val_prauc=0.928  [TP=121 TN=22 FP=12 FN=256]  [3.1s]
+[17:12:21 src.train_v7 INFO] Epoch 3/100  lr=0.000180  train_loss=0.6898  train_bal=0.550  val_loss=0.8923  val_bal=0.508  val_f1=0.086  val_auc=0.559  val_prauc=0.931  [TP=17 TN=33 FP=1 FN=360]  [3.4s]
+[17:12:24 src.train_v7 INFO] Epoch 4/100  lr=0.000240  train_loss=0.6914  train_bal=0.547  val_loss=0.6462  val_bal=0.556  val_f1=0.799  val_auc=0.571  val_prauc=0.932  [TP=264 TN=14 FP=20 FN=113]  [3.3s]
+[17:12:24 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5560)
+[17:12:27 src.train_v7 INFO] Epoch 5/100  lr=0.000300  train_loss=0.6820  train_bal=0.565  val_loss=0.5394  val_bal=0.531  val_f1=0.933  val_auc=0.553  val_prauc=0.932  [TP=356 TN=4 FP=30 FN=21]  [3.1s]
+[17:12:30 src.train_v7 INFO] Epoch 6/100  lr=0.000300  train_loss=0.6849  train_bal=0.559  val_loss=0.6673  val_bal=0.558  val_f1=0.741  val_auc=0.555  val_prauc=0.932  [TP=232 TN=17 FP=17 FN=145]  [3.3s]
+[17:12:30 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5577)
+[17:12:33 src.train_v7 INFO] Epoch 7/100  lr=0.000300  train_loss=0.6797  train_bal=0.560  val_loss=0.6008  val_bal=0.543  val_f1=0.871  val_auc=0.541  val_prauc=0.930  [TP=310 TN=9 FP=25 FN=67]  [3.1s]
+[17:12:37 src.train_v7 INFO] Epoch 8/100  lr=0.000300  train_loss=0.6746  train_bal=0.564  val_loss=0.7768  val_bal=0.505  val_f1=0.550  val_auc=0.549  val_prauc=0.931  [TP=148 TN=21 FP=13 FN=229]  [3.4s]
+[17:12:40 src.train_v7 INFO] Epoch 9/100  lr=0.000299  train_loss=0.6472  train_bal=0.624  val_loss=0.5837  val_bal=0.548  val_f1=0.825  val_auc=0.574  val_prauc=0.939  [TP=280 TN=12 FP=22 FN=97]  [3.1s]
+[17:12:43 src.train_v7 INFO] Epoch 10/100  lr=0.000299  train_loss=0.6492  train_bal=0.609  val_loss=0.5907  val_bal=0.578  val_f1=0.771  val_auc=0.598  val_prauc=0.941  [TP=247 TN=17 FP=17 FN=130]  [3.1s]
+[17:12:43 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5776)
+[17:12:47 src.train_v7 INFO] Epoch 11/100  lr=0.000298  train_loss=0.6537  train_bal=0.617  val_loss=0.7608  val_bal=0.551  val_f1=0.496  val_auc=0.603  val_prauc=0.944  [TP=127 TN=26 FP=8 FN=250]  [3.5s]
+[17:12:50 src.train_v7 INFO] Epoch 12/100  lr=0.000297  train_loss=0.6387  train_bal=0.617  val_loss=0.6653  val_bal=0.570  val_f1=0.694  val_auc=0.636  val_prauc=0.948  [TP=208 TN=20 FP=14 FN=169]  [3.3s]
+[17:12:53 src.train_v7 INFO] Epoch 13/100  lr=0.000296  train_loss=0.5909  train_bal=0.666  val_loss=0.5807  val_bal=0.588  val_f1=0.786  val_auc=0.625  val_prauc=0.947  [TP=255 TN=17 FP=17 FN=122]  [3.2s]
+[17:12:53 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5882)
+[17:12:56 src.train_v7 INFO] Epoch 14/100  lr=0.000295  train_loss=0.5885  train_bal=0.679  val_loss=0.4492  val_bal=0.557  val_f1=0.902  val_auc=0.646  val_prauc=0.950  [TP=331 TN=8 FP=26 FN=46]  [3.1s]
+[17:12:59 src.train_v7 INFO] Epoch 15/100  lr=0.000293  train_loss=0.5532  train_bal=0.710  val_loss=0.5547  val_bal=0.527  val_f1=0.796  val_auc=0.605  val_prauc=0.942  [TP=264 TN=12 FP=22 FN=113]  [3.1s]
+[17:13:03 src.train_v7 INFO] Epoch 16/100  lr=0.000292  train_loss=0.5374  train_bal=0.717  val_loss=0.9218  val_bal=0.550  val_f1=0.584  val_auc=0.601  val_prauc=0.941  [TP=160 TN=23 FP=11 FN=217]  [3.4s]
+[17:13:06 src.train_v7 INFO] Epoch 17/100  lr=0.000290  train_loss=0.5092  train_bal=0.744  val_loss=0.4891  val_bal=0.589  val_f1=0.860  val_auc=0.632  val_prauc=0.944  [TP=300 TN=13 FP=21 FN=77]  [2.8s]
+[17:13:06 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5891)
+[17:13:09 src.train_v7 INFO] Epoch 18/100  lr=0.000288  train_loss=0.4714  train_bal=0.766  val_loss=1.0847  val_bal=0.562  val_f1=0.580  val_auc=0.615  val_prauc=0.946  [TP=158 TN=24 FP=10 FN=219]  [3.5s]
+[17:13:12 src.train_v7 INFO] Epoch 19/100  lr=0.000286  train_loss=0.4669  train_bal=0.770  val_loss=0.7093  val_bal=0.588  val_f1=0.766  val_auc=0.663  val_prauc=0.954  [TP=244 TN=18 FP=16 FN=133]  [3.3s]
+[17:13:15 src.train_v7 INFO] Epoch 20/100  lr=0.000284  train_loss=0.4285  train_bal=0.791  val_loss=0.7454  val_bal=0.588  val_f1=0.766  val_auc=0.635  val_prauc=0.944  [TP=244 TN=18 FP=16 FN=133]  [2.9s]
+[17:13:18 src.train_v7 INFO] Epoch 21/100  lr=0.000282  train_loss=0.4162  train_bal=0.798  val_loss=0.6935  val_bal=0.582  val_f1=0.776  val_auc=0.650  val_prauc=0.946  [TP=250 TN=17 FP=17 FN=127]  [2.8s]
+[17:13:21 src.train_v7 INFO] Epoch 22/100  lr=0.000279  train_loss=0.3848  train_bal=0.826  val_loss=0.5143  val_bal=0.569  val_f1=0.868  val_auc=0.628  val_prauc=0.945  [TP=307 TN=11 FP=23 FN=70]  [2.8s]
+[17:13:23 src.train_v7 INFO] Epoch 23/100  lr=0.000277  train_loss=0.4286  train_bal=0.794  val_loss=0.5131  val_bal=0.610  val_f1=0.885  val_auc=0.637  val_prauc=0.941  [TP=316 TN=13 FP=21 FN=61]  [2.4s]
+[17:13:23 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6103)
+[17:13:26 src.train_v7 INFO] Epoch 24/100  lr=0.000274  train_loss=0.3938  train_bal=0.821  val_loss=0.3868  val_bal=0.571  val_f1=0.918  val_auc=0.649  val_prauc=0.940  [TP=342 TN=8 FP=26 FN=35]  [2.2s]
+[17:13:28 src.train_v7 INFO] Epoch 25/100  lr=0.000271  train_loss=0.4009  train_bal=0.808  val_loss=0.5478  val_bal=0.533  val_f1=0.841  val_auc=0.625  val_prauc=0.944  [TP=291 TN=10 FP=24 FN=86]  [2.2s]
+[17:13:30 src.train_v7 INFO] Epoch 26/100  lr=0.000268  train_loss=0.3557  train_bal=0.836  val_loss=0.7622  val_bal=0.597  val_f1=0.799  val_auc=0.630  val_prauc=0.943  [TP=262 TN=17 FP=17 FN=115]  [2.2s]
+[17:13:32 src.train_v7 INFO] Epoch 27/100  lr=0.000265  train_loss=0.3434  train_bal=0.845  val_loss=0.5887  val_bal=0.557  val_f1=0.854  val_auc=0.636  val_prauc=0.946  [TP=298 TN=11 FP=23 FN=79]  [2.2s]
+[17:13:34 src.train_v7 INFO] Epoch 28/100  lr=0.000262  train_loss=0.3100  train_bal=0.866  val_loss=0.4634  val_bal=0.597  val_f1=0.901  val_auc=0.682  val_prauc=0.954  [TP=328 TN=11 FP=23 FN=49]  [2.2s]
+[17:13:37 src.train_v7 INFO] Epoch 29/100  lr=0.000259  train_loss=0.3248  train_bal=0.857  val_loss=0.5899  val_bal=0.526  val_f1=0.850  val_auc=0.663  val_prauc=0.954  [TP=297 TN=9 FP=25 FN=80]  [2.1s]
+[17:13:39 src.train_v7 INFO] Epoch 30/100  lr=0.000255  train_loss=0.2762  train_bal=0.877  val_loss=0.4775  val_bal=0.574  val_f1=0.906  val_auc=0.622  val_prauc=0.939  [TP=333 TN=9 FP=25 FN=44]  [2.2s]
+[17:13:41 src.train_v7 INFO] Epoch 31/100  lr=0.000252  train_loss=0.2921  train_bal=0.873  val_loss=0.4545  val_bal=0.602  val_f1=0.922  val_auc=0.624  val_prauc=0.940  [TP=343 TN=10 FP=24 FN=34]  [2.2s]
+[17:13:43 src.train_v7 INFO] Epoch 32/100  lr=0.000248  train_loss=0.2797  train_bal=0.876  val_loss=0.6737  val_bal=0.589  val_f1=0.843  val_auc=0.634  val_prauc=0.940  [TP=289 TN=14 FP=20 FN=88]  [2.2s]
+[17:13:45 src.train_v7 INFO] Epoch 33/100  lr=0.000244  train_loss=0.2631  train_bal=0.890  val_loss=0.4694  val_bal=0.587  val_f1=0.921  val_auc=0.637  val_prauc=0.947  [TP=343 TN=9 FP=25 FN=34]  [2.1s]
+[17:13:47 src.train_v7 INFO] Epoch 34/100  lr=0.000240  train_loss=0.2797  train_bal=0.888  val_loss=0.5753  val_bal=0.596  val_f1=0.884  val_auc=0.652  val_prauc=0.946  [TP=316 TN=12 FP=22 FN=61]  [2.1s]
+[17:13:49 src.train_v7 INFO] Epoch 35/100  lr=0.000236  train_loss=0.2686  train_bal=0.889  val_loss=0.5845  val_bal=0.570  val_f1=0.886  val_auc=0.642  val_prauc=0.949  [TP=319 TN=10 FP=24 FN=58]  [2.2s]
+[17:13:52 src.train_v7 INFO] Epoch 36/100  lr=0.000232  train_loss=0.2631  train_bal=0.886  val_loss=0.6421  val_bal=0.569  val_f1=0.868  val_auc=0.660  val_prauc=0.956  [TP=307 TN=11 FP=23 FN=70]  [2.1s]
+[17:13:54 src.train_v7 INFO] Epoch 37/100  lr=0.000228  train_loss=0.2233  train_bal=0.908  val_loss=0.5588  val_bal=0.573  val_f1=0.905  val_auc=0.634  val_prauc=0.949  [TP=332 TN=9 FP=25 FN=45]  [2.1s]
+[17:13:56 src.train_v7 INFO] Epoch 38/100  lr=0.000224  train_loss=0.1997  train_bal=0.915  val_loss=0.7085  val_bal=0.590  val_f1=0.861  val_auc=0.641  val_prauc=0.950  [TP=301 TN=13 FP=21 FN=76]  [2.2s]
+[17:13:58 src.train_v7 INFO] Epoch 39/100  lr=0.000219  train_loss=0.1985  train_bal=0.913  val_loss=0.6863  val_bal=0.601  val_f1=0.874  val_auc=0.667  val_prauc=0.950  [TP=309 TN=13 FP=21 FN=68]  [2.1s]
+[17:14:00 src.train_v7 INFO] Epoch 40/100  lr=0.000215  train_loss=0.2203  train_bal=0.905  val_loss=0.5451  val_bal=0.593  val_f1=0.927  val_auc=0.636  val_prauc=0.947  [TP=347 TN=9 FP=25 FN=30]  [2.2s]
+[17:14:03 src.train_v7 INFO] Epoch 41/100  lr=0.000210  train_loss=0.1786  train_bal=0.920  val_loss=0.5217  val_bal=0.586  val_f1=0.934  val_auc=0.662  val_prauc=0.950  [TP=353 TN=8 FP=26 FN=24]  [2.2s]
+[17:14:05 src.train_v7 INFO] Epoch 42/100  lr=0.000206  train_loss=0.1756  train_bal=0.930  val_loss=0.7277  val_bal=0.572  val_f1=0.872  val_auc=0.639  val_prauc=0.944  [TP=309 TN=11 FP=23 FN=68]  [2.2s]
+[17:14:07 src.train_v7 INFO] Epoch 43/100  lr=0.000201  train_loss=0.1563  train_bal=0.934  val_loss=0.6181  val_bal=0.587  val_f1=0.906  val_auc=0.637  val_prauc=0.949  [TP=332 TN=10 FP=24 FN=45]  [2.2s]
+[17:14:09 src.train_v7 INFO] Epoch 44/100  lr=0.000196  train_loss=0.1705  train_bal=0.932  val_loss=0.6932  val_bal=0.604  val_f1=0.893  val_auc=0.644  val_prauc=0.946  [TP=322 TN=12 FP=22 FN=55]  [2.2s]
+[17:14:11 src.train_v7 INFO] Epoch 45/100  lr=0.000192  train_loss=0.1477  train_bal=0.944  val_loss=0.6412  val_bal=0.601  val_f1=0.921  val_auc=0.636  val_prauc=0.943  [TP=342 TN=10 FP=24 FN=35]  [2.2s]
+[17:14:14 src.train_v7 INFO] Epoch 46/100  lr=0.000187  train_loss=0.1592  train_bal=0.932  val_loss=0.6239  val_bal=0.557  val_f1=0.917  val_auc=0.607  val_prauc=0.944  [TP=342 TN=7 FP=27 FN=35]  [2.2s]
+[17:14:16 src.train_v7 INFO] Epoch 47/100  lr=0.000182  train_loss=0.1314  train_bal=0.946  val_loss=0.6903  val_bal=0.593  val_f1=0.912  val_auc=0.634  val_prauc=0.947  [TP=336 TN=10 FP=24 FN=41]  [2.1s]
+[17:14:18 src.train_v7 INFO] Epoch 48/100  lr=0.000177  train_loss=0.1436  train_bal=0.940  val_loss=0.5749  val_bal=0.586  val_f1=0.934  val_auc=0.655  val_prauc=0.949  [TP=353 TN=8 FP=26 FN=24]  [2.1s]
+[17:14:18 src.train_v7 INFO] Early stopping at epoch 48 (patience=25)
+[17:14:18 src.train_v7 INFO] Training complete. Best balanced_accuracy = 0.6103
+[17:14:18 src.train_v7 INFO] ClipFeatureDataset split=valid  samples=411  num_views=4
+[17:14:18 src.train_v7 INFO] ClipFeatureDataset split=test  samples=301  num_views=4
+[17:14:19 __main__ INFO] SEED 123 — val_bal=0.6103  val_auc=0.6372  test_bal=0.5366  test_auc=0.6580  (epoch 23)
+[17:14:19 __main__ INFO] ============================================================
+[17:14:19 __main__ INFO] SEED 3407 — Starting training
+[17:14:19 __main__ INFO] ============================================================
+[17:14:19 src.train_v7 INFO] Device: cuda
+[17:14:19 src.train_v7 INFO] Loading clip-level R(2+1)D features...
+[17:14:19 src.train_v7 INFO] ClipFeatureDataset split=train  samples=2915  num_views=4
+[17:14:19 src.train_v7 INFO] ClipFeatureDataset split=valid  samples=411  num_views=4
+[17:14:19 src.train_v7 INFO] Train: 2915 actions   Val: 411 actions
+[17:14:19 src.train_v7 INFO] Train labels: foul=2591  no_foul=324 (88.9% foul)
+[17:14:19 src.train_v7 INFO] Val labels: foul=377  no_foul=34 (91.7% foul)
+[17:14:19 src.train_v7 INFO] Model: foul_r2plus1d_attn  total=395,777  trainable=395,777
+[17:14:19 src.train_v7 INFO] Loss: BCE
+[17:14:19 src.train_v7 INFO] AdamW  lr=0.000300  wd=0.030
+[17:14:19 src.train_v7 INFO] ============================================================
+[17:14:19 src.train_v7 INFO] Trivial baselines: always-foul bal_acc=0.500 | always-no-foul bal_acc=0.500
+[17:14:19 src.train_v7 INFO] Previous best (V5 frozen CLIP): val_bal=0.601, ROC-AUC=0.604
+[17:14:19 src.train_v7 INFO] ============================================================
+[17:14:21 src.train_v7 INFO] Epoch 1/100  lr=0.000060  train_loss=0.7133  train_bal=0.514  val_loss=0.5512  val_bal=0.500  val_f1=0.957  val_auc=0.559  val_prauc=0.933  [TP=377 TN=0 FP=34 FN=0]  [2.1s]
+[17:14:21 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5000)
+[17:14:23 src.train_v7 INFO] Epoch 2/100  lr=0.000120  train_loss=0.7115  train_bal=0.514  val_loss=0.6779  val_bal=0.495  val_f1=0.730  val_auc=0.542  val_prauc=0.927  [TP=229 TN=13 FP=21 FN=148]  [2.1s]
+[17:14:25 src.train_v7 INFO] Epoch 3/100  lr=0.000180  train_loss=0.6956  train_bal=0.545  val_loss=0.5110  val_bal=0.513  val_f1=0.957  val_auc=0.552  val_prauc=0.927  [TP=376 TN=1 FP=33 FN=1]  [2.2s]
+[17:14:25 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5134)
+[17:14:28 src.train_v7 INFO] Epoch 4/100  lr=0.000240  train_loss=0.6997  train_bal=0.526  val_loss=0.6004  val_bal=0.542  val_f1=0.916  val_auc=0.575  val_prauc=0.934  [TP=342 TN=6 FP=28 FN=35]  [2.2s]
+[17:14:28 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5418)
+[17:14:30 src.train_v7 INFO] Epoch 5/100  lr=0.000300  train_loss=0.7005  train_bal=0.522  val_loss=0.7289  val_bal=0.535  val_f1=0.523  val_auc=0.580  val_prauc=0.933  [TP=137 TN=24 FP=10 FN=240]  [2.3s]
+[17:14:32 src.train_v7 INFO] Epoch 6/100  lr=0.000300  train_loss=0.6885  train_bal=0.543  val_loss=0.6740  val_bal=0.559  val_f1=0.722  val_auc=0.564  val_prauc=0.930  [TP=222 TN=18 FP=16 FN=155]  [2.6s]
+[17:14:32 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5591)
+[17:14:35 src.train_v7 INFO] Epoch 7/100  lr=0.000300  train_loss=0.6868  train_bal=0.556  val_loss=0.6525  val_bal=0.574  val_f1=0.765  val_auc=0.557  val_prauc=0.932  [TP=244 TN=17 FP=17 FN=133]  [2.4s]
+[17:14:35 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5736)
+[17:14:37 src.train_v7 INFO] Epoch 8/100  lr=0.000300  train_loss=0.6763  train_bal=0.575  val_loss=0.8233  val_bal=0.527  val_f1=0.370  val_auc=0.566  val_prauc=0.936  [TP=87 TN=28 FP=6 FN=290]  [2.2s]
+[17:14:40 src.train_v7 INFO] Epoch 9/100  lr=0.000299  train_loss=0.6718  train_bal=0.581  val_loss=0.7400  val_bal=0.530  val_f1=0.600  val_auc=0.588  val_prauc=0.939  [TP=167 TN=21 FP=13 FN=210]  [2.5s]
+[17:14:42 src.train_v7 INFO] Epoch 10/100  lr=0.000299  train_loss=0.6640  train_bal=0.588  val_loss=0.7297  val_bal=0.569  val_f1=0.593  val_auc=0.629  val_prauc=0.946  [TP=163 TN=24 FP=10 FN=214]  [2.6s]
+[17:14:45 src.train_v7 INFO] Epoch 11/100  lr=0.000298  train_loss=0.6358  train_bal=0.640  val_loss=0.4315  val_bal=0.555  val_f1=0.944  val_auc=0.584  val_prauc=0.939  [TP=363 TN=5 FP=29 FN=14]  [2.8s]
+[17:14:48 src.train_v7 INFO] Epoch 12/100  lr=0.000297  train_loss=0.6242  train_bal=0.652  val_loss=0.5704  val_bal=0.595  val_f1=0.795  val_auc=0.606  val_prauc=0.943  [TP=260 TN=17 FP=17 FN=117]  [2.7s]
+[17:14:48 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.5948)
+[17:14:50 src.train_v7 INFO] Epoch 13/100  lr=0.000296  train_loss=0.6275  train_bal=0.638  val_loss=0.5670  val_bal=0.605  val_f1=0.810  val_auc=0.601  val_prauc=0.939  [TP=268 TN=17 FP=17 FN=109]  [2.4s]
+[17:14:50 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6054)
+[17:14:52 src.train_v7 INFO] Epoch 14/100  lr=0.000295  train_loss=0.5608  train_bal=0.695  val_loss=1.0114  val_bal=0.557  val_f1=0.511  val_auc=0.603  val_prauc=0.941  [TP=132 TN=26 FP=8 FN=245]  [2.3s]
+[17:14:55 src.train_v7 INFO] Epoch 15/100  lr=0.000293  train_loss=0.5625  train_bal=0.691  val_loss=0.7861  val_bal=0.596  val_f1=0.667  val_auc=0.634  val_prauc=0.945  [TP=194 TN=23 FP=11 FN=183]  [2.3s]
+[17:14:57 src.train_v7 INFO] Epoch 16/100  lr=0.000292  train_loss=0.5620  train_bal=0.696  val_loss=0.9929  val_bal=0.540  val_f1=0.439  val_auc=0.627  val_prauc=0.942  [TP=108 TN=27 FP=7 FN=269]  [2.4s]
+[17:15:00 src.train_v7 INFO] Epoch 17/100  lr=0.000290  train_loss=0.5158  train_bal=0.722  val_loss=0.8438  val_bal=0.588  val_f1=0.601  val_auc=0.629  val_prauc=0.943  [TP=166 TN=25 FP=9 FN=211]  [2.3s]
+[17:15:02 src.train_v7 INFO] Epoch 18/100  lr=0.000288  train_loss=0.5151  train_bal=0.735  val_loss=0.6887  val_bal=0.583  val_f1=0.716  val_auc=0.619  val_prauc=0.937  [TP=218 TN=20 FP=14 FN=159]  [2.3s]
+[17:15:04 src.train_v7 INFO] Epoch 19/100  lr=0.000286  train_loss=0.5004  train_bal=0.740  val_loss=0.5974  val_bal=0.594  val_f1=0.774  val_auc=0.633  val_prauc=0.943  [TP=248 TN=18 FP=16 FN=129]  [2.2s]
+[17:15:06 src.train_v7 INFO] Epoch 20/100  lr=0.000284  train_loss=0.4873  train_bal=0.745  val_loss=0.8707  val_bal=0.559  val_f1=0.653  val_auc=0.604  val_prauc=0.933  [TP=189 TN=21 FP=13 FN=188]  [2.2s]
+[17:15:08 src.train_v7 INFO] Epoch 21/100  lr=0.000282  train_loss=0.4703  train_bal=0.756  val_loss=0.8522  val_bal=0.586  val_f1=0.698  val_auc=0.607  val_prauc=0.933  [TP=209 TN=21 FP=13 FN=168]  [2.2s]
+[17:15:11 src.train_v7 INFO] Epoch 22/100  lr=0.000279  train_loss=0.4383  train_bal=0.783  val_loss=0.7679  val_bal=0.590  val_f1=0.748  val_auc=0.598  val_prauc=0.923  [TP=234 TN=19 FP=15 FN=143]  [2.1s]
+[17:15:13 src.train_v7 INFO] Epoch 23/100  lr=0.000277  train_loss=0.4187  train_bal=0.791  val_loss=0.8600  val_bal=0.564  val_f1=0.730  val_auc=0.585  val_prauc=0.924  [TP=226 TN=18 FP=16 FN=151]  [2.2s]
+[17:15:15 src.train_v7 INFO] Epoch 24/100  lr=0.000274  train_loss=0.4196  train_bal=0.795  val_loss=0.7487  val_bal=0.632  val_f1=0.809  val_auc=0.637  val_prauc=0.941  [TP=266 TN=19 FP=15 FN=111]  [2.2s]
+[17:15:15 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6322)
+[17:15:17 src.train_v7 INFO] Epoch 25/100  lr=0.000271  train_loss=0.4019  train_bal=0.812  val_loss=0.8371  val_bal=0.616  val_f1=0.767  val_auc=0.623  val_prauc=0.931  [TP=243 TN=20 FP=14 FN=134]  [2.2s]
+[17:15:19 src.train_v7 INFO] Epoch 26/100  lr=0.000268  train_loss=0.4065  train_bal=0.804  val_loss=0.7049  val_bal=0.630  val_f1=0.786  val_auc=0.647  val_prauc=0.940  [TP=253 TN=20 FP=14 FN=124]  [2.2s]
+[17:15:22 src.train_v7 INFO] Epoch 27/100  lr=0.000265  train_loss=0.3618  train_bal=0.833  val_loss=0.6455  val_bal=0.631  val_f1=0.825  val_auc=0.638  val_prauc=0.930  [TP=276 TN=18 FP=16 FN=101]  [2.2s]
+[17:15:24 src.train_v7 INFO] Epoch 28/100  lr=0.000262  train_loss=0.3302  train_bal=0.847  val_loss=0.9046  val_bal=0.614  val_f1=0.763  val_auc=0.631  val_prauc=0.933  [TP=241 TN=20 FP=14 FN=136]  [2.2s]
+[17:15:26 src.train_v7 INFO] Epoch 29/100  lr=0.000259  train_loss=0.3815  train_bal=0.819  val_loss=0.6838  val_bal=0.632  val_f1=0.827  val_auc=0.618  val_prauc=0.927  [TP=277 TN=18 FP=16 FN=100]  [2.2s]
+[17:15:28 src.train_v7 INFO] Epoch 30/100  lr=0.000255  train_loss=0.3364  train_bal=0.852  val_loss=0.7471  val_bal=0.613  val_f1=0.820  val_auc=0.623  val_prauc=0.934  [TP=274 TN=17 FP=17 FN=103]  [2.1s]
+[17:15:30 src.train_v7 INFO] Epoch 31/100  lr=0.000252  train_loss=0.3094  train_bal=0.863  val_loss=0.5606  val_bal=0.617  val_f1=0.877  val_auc=0.627  val_prauc=0.937  [TP=310 TN=14 FP=20 FN=67]  [2.2s]
+[17:15:32 src.train_v7 INFO] Epoch 32/100  lr=0.000248  train_loss=0.2928  train_bal=0.868  val_loss=0.7054  val_bal=0.631  val_f1=0.843  val_auc=0.627  val_prauc=0.940  [TP=287 TN=17 FP=17 FN=90]  [2.2s]
+[17:15:35 src.train_v7 INFO] Epoch 33/100  lr=0.000244  train_loss=0.2892  train_bal=0.870  val_loss=0.6816  val_bal=0.649  val_f1=0.849  val_auc=0.629  val_prauc=0.942  [TP=290 TN=18 FP=16 FN=87]  [2.2s]
+[17:15:35 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6493)
+[17:15:37 src.train_v7 INFO] Epoch 34/100  lr=0.000240  train_loss=0.2849  train_bal=0.876  val_loss=0.4763  val_bal=0.597  val_f1=0.916  val_auc=0.625  val_prauc=0.939  [TP=339 TN=10 FP=24 FN=38]  [2.2s]
+[17:15:39 src.train_v7 INFO] Epoch 35/100  lr=0.000236  train_loss=0.3313  train_bal=0.846  val_loss=0.6501  val_bal=0.651  val_f1=0.868  val_auc=0.623  val_prauc=0.929  [TP=302 TN=17 FP=17 FN=75]  [2.2s]
+[17:15:39 src.train_v7 INFO]   -> Saved best (balanced_accuracy=0.6505)
+[17:15:41 src.train_v7 INFO] Epoch 36/100  lr=0.000232  train_loss=0.2603  train_bal=0.882  val_loss=0.5951  val_bal=0.642  val_f1=0.875  val_auc=0.625  val_prauc=0.937  [TP=307 TN=16 FP=18 FN=70]  [2.2s]
+[17:15:44 src.train_v7 INFO] Epoch 37/100  lr=0.000228  train_loss=0.2699  train_bal=0.880  val_loss=0.9011  val_bal=0.608  val_f1=0.794  val_auc=0.628  val_prauc=0.940  [TP=259 TN=18 FP=16 FN=118]  [2.2s]
+[17:15:46 src.train_v7 INFO] Epoch 38/100  lr=0.000224  train_loss=0.2715  train_bal=0.879  val_loss=0.5726  val_bal=0.600  val_f1=0.889  val_auc=0.639  val_prauc=0.936  [TP=319 TN=12 FP=22 FN=58]  [2.2s]
+[17:15:48 src.train_v7 INFO] Epoch 39/100  lr=0.000219  train_loss=0.2402  train_bal=0.897  val_loss=0.5435  val_bal=0.581  val_f1=0.898  val_auc=0.640  val_prauc=0.941  [TP=327 TN=10 FP=24 FN=50]  [2.2s]
+[17:15:50 src.train_v7 INFO] Epoch 40/100  lr=0.000215  train_loss=0.2317  train_bal=0.894  val_loss=0.6972  val_bal=0.614  val_f1=0.874  val_auc=0.615  val_prauc=0.938  [TP=308 TN=14 FP=20 FN=69]  [2.2s]
+[17:15:52 src.train_v7 INFO] Epoch 41/100  lr=0.000210  train_loss=0.2149  train_bal=0.899  val_loss=0.5479  val_bal=0.589  val_f1=0.907  val_auc=0.644  val_prauc=0.943  [TP=333 TN=10 FP=24 FN=44]  [2.2s]
+[17:15:55 src.train_v7 INFO] Epoch 42/100  lr=0.000206  train_loss=0.1842  train_bal=0.920  val_loss=0.8608  val_bal=0.619  val_f1=0.845  val_auc=0.627  val_prauc=0.941  [TP=289 TN=16 FP=18 FN=88]  [2.2s]
+[17:15:57 src.train_v7 INFO] Epoch 43/100  lr=0.000201  train_loss=0.2195  train_bal=0.907  val_loss=0.7650  val_bal=0.633  val_f1=0.863  val_auc=0.647  val_prauc=0.944  [TP=300 TN=16 FP=18 FN=77]  [2.1s]
+[17:15:59 src.train_v7 INFO] Epoch 44/100  lr=0.000196  train_loss=0.1766  train_bal=0.923  val_loss=0.8682  val_bal=0.582  val_f1=0.868  val_auc=0.608  val_prauc=0.941  [TP=306 TN=12 FP=22 FN=71]  [2.2s]
+[17:16:01 src.train_v7 INFO] Epoch 45/100  lr=0.000192  train_loss=0.2003  train_bal=0.907  val_loss=0.7946  val_bal=0.546  val_f1=0.858  val_auc=0.602  val_prauc=0.938  [TP=301 TN=10 FP=24 FN=76]  [2.1s]
+[17:16:03 src.train_v7 INFO] Epoch 46/100  lr=0.000187  train_loss=0.2090  train_bal=0.910  val_loss=0.6352  val_bal=0.630  val_f1=0.908  val_auc=0.660  val_prauc=0.944  [TP=331 TN=13 FP=21 FN=46]  [2.2s]
+[17:16:06 src.train_v7 INFO] Epoch 47/100  lr=0.000182  train_loss=0.1456  train_bal=0.934  val_loss=0.6185  val_bal=0.570  val_f1=0.917  val_auc=0.632  val_prauc=0.943  [TP=341 TN=8 FP=26 FN=36]  [2.2s]
+[17:16:08 src.train_v7 INFO] Epoch 48/100  lr=0.000177  train_loss=0.1706  train_bal=0.930  val_loss=0.6303  val_bal=0.582  val_f1=0.915  val_auc=0.628  val_prauc=0.942  [TP=339 TN=9 FP=25 FN=38]  [2.3s]
+[17:16:10 src.train_v7 INFO] Epoch 49/100  lr=0.000172  train_loss=0.1665  train_bal=0.934  val_loss=0.5799  val_bal=0.535  val_f1=0.937  val_auc=0.630  val_prauc=0.943  [TP=359 TN=4 FP=30 FN=18]  [2.2s]
+[17:16:12 src.train_v7 INFO] Epoch 50/100  lr=0.000167  train_loss=0.1668  train_bal=0.931  val_loss=0.7715  val_bal=0.587  val_f1=0.890  val_auc=0.635  val_prauc=0.943  [TP=321 TN=11 FP=23 FN=56]  [2.2s]
+[17:16:14 src.train_v7 INFO] Epoch 51/100  lr=0.000162  train_loss=0.1393  train_bal=0.941  val_loss=0.6768  val_bal=0.571  val_f1=0.903  val_auc=0.648  val_prauc=0.944  [TP=331 TN=9 FP=25 FN=46]  [2.2s]
+[17:16:17 src.train_v7 INFO] Epoch 52/100  lr=0.000157  train_loss=0.1521  train_bal=0.931  val_loss=0.8082  val_bal=0.605  val_f1=0.879  val_auc=0.643  val_prauc=0.945  [TP=312 TN=13 FP=21 FN=65]  [2.1s]
+[17:16:19 src.train_v7 INFO] Epoch 53/100  lr=0.000152  train_loss=0.1547  train_bal=0.929  val_loss=0.6845  val_bal=0.583  val_f1=0.901  val_auc=0.611  val_prauc=0.941  [TP=329 TN=10 FP=24 FN=48]  [2.2s]
+[17:16:21 src.train_v7 INFO] Epoch 54/100  lr=0.000148  train_loss=0.1198  train_bal=0.950  val_loss=0.6943  val_bal=0.589  val_f1=0.907  val_auc=0.644  val_prauc=0.947  [TP=333 TN=10 FP=24 FN=44]  [2.2s]
+[17:16:23 src.train_v7 INFO] Epoch 55/100  lr=0.000143  train_loss=0.1202  train_bal=0.944  val_loss=0.6195  val_bal=0.563  val_f1=0.924  val_auc=0.638  val_prauc=0.947  [TP=347 TN=7 FP=27 FN=30]  [2.2s]
+[17:16:25 src.train_v7 INFO] Epoch 56/100  lr=0.000138  train_loss=0.1236  train_bal=0.945  val_loss=0.7550  val_bal=0.562  val_f1=0.893  val_auc=0.632  val_prauc=0.943  [TP=324 TN=9 FP=25 FN=53]  [2.2s]
+[17:16:27 src.train_v7 INFO] Epoch 57/100  lr=0.000133  train_loss=0.1117  train_bal=0.951  val_loss=0.6646  val_bal=0.575  val_f1=0.908  val_auc=0.656  val_prauc=0.947  [TP=334 TN=9 FP=25 FN=43]  [2.2s]
+[17:16:30 src.train_v7 INFO] Epoch 58/100  lr=0.000128  train_loss=0.1082  train_bal=0.955  val_loss=0.7449  val_bal=0.575  val_f1=0.908  val_auc=0.633  val_prauc=0.945  [TP=334 TN=9 FP=25 FN=43]  [2.2s]
+[17:16:32 src.train_v7 INFO] Epoch 59/100  lr=0.000123  train_loss=0.1054  train_bal=0.950  val_loss=0.6743  val_bal=0.602  val_f1=0.922  val_auc=0.658  val_prauc=0.949  [TP=343 TN=10 FP=24 FN=34]  [2.1s]
+[17:16:34 src.train_v7 INFO] Epoch 60/100  lr=0.000118  train_loss=0.1155  train_bal=0.948  val_loss=0.7414  val_bal=0.590  val_f1=0.909  val_auc=0.635  val_prauc=0.946  [TP=334 TN=10 FP=24 FN=43]  [2.2s]
+[17:16:34 src.train_v7 INFO] Early stopping at epoch 60 (patience=25)
+[17:16:34 src.train_v7 INFO] Training complete. Best balanced_accuracy = 0.6505
+[17:16:34 src.train_v7 INFO] ClipFeatureDataset split=valid  samples=411  num_views=4
+[17:16:34 src.train_v7 INFO] ClipFeatureDataset split=test  samples=301  num_views=4
+[17:16:35 __main__ INFO] SEED 3407 — val_bal=0.6505  val_auc=0.6230  test_bal=0.5473  test_auc=0.6447  (epoch 35)
