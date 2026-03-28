@@ -1,18 +1,4 @@
-"""
-AI Integration Service
-======================
-Clean boundary between the Django backend and the AI pipeline in ai/.
 
-The AI pipeline lives in a *separate* venv (ai/venv) and is invoked as a
-subprocess.  This module handles:
-
-  - Constructing the subprocess command
-  - Streaming stdout for PROGRESS: lines
-  - Capturing stderr for error diagnostics
-  - Collecting the JSON summary result
-  - Re-encoding the annotated video to browser-safe H.264 MP4
-  - Killing the subprocess on cancellation
-"""
 import json
 import logging
 import os
@@ -40,18 +26,7 @@ def run_ai_pipeline(
     progress_callback: Optional[Callable[[int, str], None]] = None,
     calibration_data: Optional[dict] = None,
 ) -> dict:
-    """
-    Run the full AI analysis pipeline on a video file.
 
-    Parameters
-    ----------
-    calibration_data : dict, optional
-        Pitch calibration payload (image_points, pitch_points, court_width,
-        court_length) from the PitchCalibration model.
-
-    Returns the parsed summary dict on success.
-    Raises RuntimeError with a descriptive message on any failure.
-    """
     # ── Resolve paths from settings ────────────────────────────────────
     python_exe = Path(settings.AI_PYTHON_EXE)
     bridge_script = Path(settings.AI_BRIDGE_SCRIPT)
