@@ -1,4 +1,9 @@
 from rest_framework import serializers
+import json
+import os
+import logging
+import subprocess
+from django.conf import settings as django_settings
 from .models import (
     Match,
     PlayerLabel,
@@ -7,6 +12,38 @@ from .models import (
     MatchTeamAssignment,
     MatchPlayerAssignment,
 )
+
+logger = logging.getLogger(__name__)
+
+
+def _probe_media_file(path: str) -> dict:
+    """Probe a media file with ffprobe. Returns dict with basic info."""
+    ffprobe = getattr(django_settings, "FFPROBE_BINARY", "") or ""
+    result = {"ffprobe_ok": False, "size": 0}
+    if not os.path.isfile(path):
+        return result
+    result["size"] = os.path.getsize(path)
+    if not ffprobe:
+        result["ffprobe_ok"] = result["size"] > 0
+        return result
+    try:
+        cmd = [
+            ffprobe, "-v", "quiet", "-print_format", "json",
+            "-show_format", "-show_streams", path,
+        ]
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+        if proc.returncode == 0:
+            data = json.loads(proc.stdout)
+            fmt = data.get("format", {})
+            streams = data.get("streams", [])
+            video_stream = next((s for s in streams if s.get("codec_type") == "video"), {})
+            result["ffprobe_ok"] = True
+            result["format_name"] = fmt.get("format_name", "")
+            result["video_codec"] = video_stream.get("codec_name", "")
+            result["pix_fmt"] = video_stream.get("pix_fmt", "")
+    except Exception:
+        result["ffprobe_ok"] = result["size"] > 0
+    return result
 
 
 # ─── Global Team / Roster ───────────────────────────────────────────
@@ -20,8 +57,10 @@ class RosterPlayerSerializer(serializers.ModelSerializer):
 
 
 class TeamSerializer(serializers.ModelSerializer):
+    """Read serializer — includes roster and logo URL."""
     player_count = serializers.IntegerField(source="roster_players.count", read_only=True)
     roster_players = RosterPlayerSerializer(many=True, read_only=True)
+    logo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Team
@@ -30,12 +69,104 @@ class TeamSerializer(serializers.ModelSerializer):
             "name",
             "short_name",
             "color",
+            "logo_url",
             "player_count",
             "roster_players",
             "created_at",
             "updated_at",
         )
         read_only_fields = ("id", "created_at", "updated_at")
+
+    def get_logo_url(self, obj):
+        if obj.logo and obj.logo.name:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.logo.url)
+            return obj.logo.url
+        return None
+
+
+class TeamListSerializer(serializers.ModelSerializer):
+    """Lightweight read serializer for the Teams list — includes match stats."""
+    player_count = serializers.IntegerField(source="roster_players.count", read_only=True)
+    logo_url = serializers.SerializerMethodField()
+    match_count = serializers.IntegerField(read_only=True, default=0)
+    latest_match_date = serializers.DateTimeField(read_only=True, default=None)
+    completed_analysis_count = serializers.IntegerField(read_only=True, default=0)
+    recent_opponents = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Team
+        fields = (
+            "id",
+            "name",
+            "short_name",
+            "color",
+            "logo_url",
+            "player_count",
+            "match_count",
+            "latest_match_date",
+            "completed_analysis_count",
+            "recent_opponents",
+            "created_at",
+            "updated_at",
+        )
+        read_only_fields = ("id", "created_at", "updated_at")
+
+    def get_logo_url(self, obj):
+        if obj.logo and obj.logo.name:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.logo.url)
+            return obj.logo.url
+        return None
+
+    def get_recent_opponents(self, obj):
+        """Return up to 5 recent unique opponent names from actual matches."""
+        opponent_map = self.context.get("opponent_map", {})
+        return opponent_map.get(obj.pk, [])
+
+
+class TeamDetailMatchSerializer(serializers.ModelSerializer):
+    """Lightweight match serializer used inside the team detail response."""
+    uploaded_by_username = serializers.CharField(source="uploaded_by.username", read_only=True)
+    analysis_status = serializers.SerializerMethodField()
+    foul_review_status = serializers.SerializerMethodField()
+    opponent = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Match
+        fields = (
+            "id",
+            "title",
+            "status",
+            "created_at",
+            "uploaded_by_username",
+            "analysis_status",
+            "foul_review_status",
+            "opponent",
+        )
+
+    def get_analysis_status(self, obj):
+        job = obj.analysis_jobs.order_by("-created_at").first()
+        return job.status if job else None
+
+    def get_foul_review_status(self, obj):
+        foul = getattr(obj, "foul_reviews", None)
+        if foul is None:
+            return None
+        job = foul.order_by("-created_at").first()
+        return job.status if job else None
+
+    def get_opponent(self, obj):
+        """Return the name of the opponent team for the current team context."""
+        current_team_id = self.context.get("current_team_id")
+        if not current_team_id:
+            return None
+        for a in obj.team_assignments.all():
+            if a.team_id != current_team_id:
+                return a.team.name
+        return None
 
 
 class TeamWriteSerializer(serializers.ModelSerializer):
@@ -54,11 +185,21 @@ class MatchTeamAssignmentSerializer(serializers.ModelSerializer):
     team_name = serializers.CharField(source="team.name", read_only=True)
     team_color = serializers.CharField(source="team.color", read_only=True)
     team_short_name = serializers.CharField(source="team.short_name", read_only=True)
+    team_logo_url = serializers.SerializerMethodField()
 
     class Meta:
         model = MatchTeamAssignment
-        fields = ("id", "match", "slot", "team", "team_name", "team_color", "team_short_name")
+        fields = ("id", "match", "slot", "team", "team_name", "team_color",
+                  "team_short_name", "team_logo_url")
         read_only_fields = ("id",)
+
+    def get_team_logo_url(self, obj):
+        if obj.team.logo and obj.team.logo.name:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.team.logo.url)
+            return obj.team.logo.url
+        return None
 
 
 class MatchPlayerAssignmentSerializer(serializers.ModelSerializer):
@@ -90,6 +231,7 @@ class PlayerLabelSerializer(serializers.ModelSerializer):
 
 
 class MatchSerializer(serializers.ModelSerializer):
+    video = serializers.SerializerMethodField()
     uploaded_by_username = serializers.CharField(source="uploaded_by.username", read_only=True)
     latest_job = serializers.SerializerMethodField()
     player_labels = PlayerLabelSerializer(many=True, read_only=True)
@@ -123,6 +265,31 @@ class MatchSerializer(serializers.ModelSerializer):
             return None
         return LatestJobField(job).data
 
+    def get_video(self, obj):
+        if not obj.video:
+            return ""
+
+        full_path = obj.video.path
+        probe = _probe_media_file(full_path)
+        if not probe.get("ffprobe_ok") or probe.get("size", 0) < 2048:
+            return ""
+
+        mtime = int(os.path.getmtime(full_path))
+        url = obj.video.url
+        sep = "&" if "?" in url else "?"
+        final_url = f"{url}{sep}v={mtime}"
+        logger.info(
+            "[MatchSerializer] playback source: path=%s url=%s size=%s mtime=%s format=%s codec=%s pix_fmt=%s",
+            full_path,
+            final_url,
+            probe.get("size"),
+            mtime,
+            probe.get("format_name") or "",
+            probe.get("video_codec") or "",
+            probe.get("pix_fmt") or "",
+        )
+        return final_url
+
 
 class MatchUpdateSerializer(serializers.ModelSerializer):
     """For PATCH updates — team names, title, description."""
@@ -139,5 +306,7 @@ class MatchCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
     def create(self, validated_data):
-        validated_data["uploaded_by"] = self.context["request"].user
+        user = self.context["request"].user
+        validated_data["uploaded_by"] = user
+        validated_data["organization"] = getattr(user, "organization", None)
         return super().create(validated_data)

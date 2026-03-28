@@ -4,6 +4,9 @@ from . import views
 app_name = "matches"
 
 urlpatterns = [
+    # ── Dashboard ────────────────────────────────────────────────
+    path("dashboard/summary/", views.DashboardSummaryView.as_view(), name="dashboard-summary"),
+
     # ── Matches ──────────────────────────────────────────────────
     path("", views.MatchListView.as_view(), name="list"),
     path("create/", views.MatchCreateView.as_view(), name="create"),
@@ -12,10 +15,13 @@ urlpatterns = [
     path("<int:pk>/delete/", views.MatchDeleteView.as_view(), name="delete"),
     path("<int:pk>/labels/", views.PlayerLabelListCreateView.as_view(), name="labels"),
     path("<int:pk>/assignments/", views.MatchAssignmentView.as_view(), name="assignments"),
+    path("<int:pk>/incidents/", views.MatchIncidentListView.as_view(), name="match-incidents"),
 
     # ── Global Teams ─────────────────────────────────────────────
     path("teams/", views.TeamListCreateView.as_view(), name="team-list"),
     path("teams/<int:pk>/", views.TeamDetailView.as_view(), name="team-detail"),
+    path("teams/<int:pk>/analytics/", views.TeamAnalyticsView.as_view(), name="team-analytics"),
+    path("teams/<int:pk>/logo/", views.TeamLogoView.as_view(), name="team-logo"),
     path("teams/<int:team_pk>/players/", views.RosterPlayerListCreateView.as_view(), name="roster-list"),
     path("teams/<int:team_pk>/players/<int:pk>/", views.RosterPlayerDetailView.as_view(), name="roster-detail"),
 ]

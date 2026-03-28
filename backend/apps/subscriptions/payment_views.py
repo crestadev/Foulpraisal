@@ -16,6 +16,8 @@ from apps.owner_portal.models import AuditLog
 from .models import Plan, OrganizationSubscription, PaymentRecord, SubscriptionHistory
 from .serializers import OrganizationSubscriptionSerializer, PaymentRecordSerializer
 from .services.khalti_service import initiate_payment, lookup_payment
+from .services.invoice_service import create_invoice_for_payment
+from .services.notification_service import send_subscription_success_email
 
 logger = logging.getLogger(__name__)
 
@@ -228,11 +230,37 @@ class VerifyPaymentView(APIView):
 
         logger.info("Premium activated for org=%s pidx=%s expires=%s", org.name, pidx, sub.expires_at)
 
-        return Response({
+        # ── Generate invoice and send email (non-blocking for payment) ──
+        invoice = None
+        try:
+            invoice = create_invoice_for_payment(
+                payment=payment,
+                subscription=sub,
+                organization=org,
+            )
+        except Exception as exc:
+            logger.error("Invoice generation failed for org=%s pidx=%s: %s", org.name, pidx, exc)
+
+        try:
+            send_subscription_success_email(
+                organization=org,
+                subscription=sub,
+                payment=payment,
+                invoice=invoice,
+            )
+        except Exception as exc:
+            logger.error("Subscription email failed for org=%s pidx=%s: %s", org.name, pidx, exc)
+
+        resp_data = {
             "payment_status": "Completed",
             "subscription": OrganizationSubscriptionSerializer(sub).data,
             "message": "Payment verified. Premium subscription activated!",
-        })
+        }
+        if invoice:
+            resp_data["invoice_number"] = invoice.invoice_number
+            resp_data["invoice_id"] = invoice.pk
+
+        return Response(resp_data)
 
 
 class PaymentHistoryView(APIView):
@@ -246,3 +274,56 @@ class PaymentHistoryView(APIView):
         payments = PaymentRecord.objects.filter(organization=org).order_by('-created_at')
         from apps.owner_portal.pagination import paginate_queryset
         return paginate_queryset(request, payments, lambda qs: PaymentRecordSerializer(qs, many=True).data)
+
+
+class InvoiceListView(APIView):
+    """GET /api/subscriptions/invoices/ — list invoices for the current org."""
+
+    @permission_required("subscription.view")
+    def get(self, request):
+        from .models import Invoice
+        from .serializers import InvoiceSerializer
+        from apps.owner_portal.pagination import paginate_queryset
+
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+        invoices = Invoice.objects.filter(organization=org).order_by('-issued_at')
+        return paginate_queryset(request, invoices, lambda qs: InvoiceSerializer(qs, many=True).data)
+
+
+class InvoiceDownloadView(APIView):
+    """GET /api/subscriptions/invoices/<pk>/download/ — download invoice PDF."""
+
+    @permission_required("subscription.view")
+    def get(self, request, pk):
+        from django.http import FileResponse
+        from .models import Invoice
+
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            invoice = Invoice.objects.get(pk=pk, organization=org)
+        except Invoice.DoesNotExist:
+            return Response({"detail": "Invoice not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if not invoice.pdf_file or not invoice.pdf_file.name:
+            # Try to regenerate
+            try:
+                from .services.invoice_service import generate_invoice_pdf
+                generate_invoice_pdf(invoice)
+                invoice.refresh_from_db()
+            except Exception:
+                return Response({"detail": "Invoice PDF not available."}, status=status.HTTP_404_NOT_FOUND)
+
+        try:
+            return FileResponse(
+                invoice.pdf_file.open("rb"),
+                content_type="application/pdf",
+                as_attachment=True,
+                filename=f"{invoice.invoice_number}.pdf",
+            )
+        except FileNotFoundError:
+            return Response({"detail": "Invoice PDF file missing."}, status=status.HTTP_404_NOT_FOUND)

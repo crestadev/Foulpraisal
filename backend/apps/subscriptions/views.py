@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.roles_permissions.decorators import permission_required
+from apps.roles_permissions.permissions import OrgAccessActive
 from apps.owner_portal.pagination import paginate_queryset
 from .models import Plan, OrganizationSubscription, SubscriptionHistory
 from .serializers import (
@@ -39,6 +40,7 @@ class MySubscriptionView(APIView):
 
 class UpgradeSubscriptionView(APIView):
     """POST /api/subscriptions/upgrade/ — request plan upgrade."""
+    permission_classes = [OrgAccessActive]
 
     @permission_required("subscription.manage")
     def post(self, request):

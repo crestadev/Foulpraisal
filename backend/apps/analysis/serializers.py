@@ -1,5 +1,8 @@
+import os
+
+from django.conf import settings as django_settings
 from rest_framework import serializers
-from .models import AnalysisJob, PitchCalibration
+from .models import AnalysisJob, FoulCandidate, FoulReviewJob, PitchCalibration
 
 
 class AnalysisJobSerializer(serializers.ModelSerializer):
@@ -110,3 +113,127 @@ class PitchCalibrationSerializer(serializers.ModelSerializer):
                 "image_points and pitch_points must have the same length."
             )
         return data
+
+
+class FoulReviewJobSerializer(serializers.ModelSerializer):
+    match_title = serializers.CharField(source="match.title", read_only=True)
+
+    class Meta:
+        model = FoulReviewJob
+        fields = (
+            "id",
+            "match",
+            "match_title",
+            "status",
+            "progress",
+            "step_message",
+            "stage",
+            "stage_label",
+            "processed_items",
+            "total_items",
+            "eta_seconds",
+            "stage_started_at",
+            "window_s",
+            "stride_s",
+            "threshold",
+            "result_json",
+            "extraction_meta",
+            "candidates_count",
+            "fouls_count",
+            "clips_dir",
+            "error_message",
+            "cancel_requested",
+            "cancelled_at",
+            "cancelled_by",
+            "created_at",
+            "started_at",
+            "completed_at",
+        )
+        read_only_fields = fields
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        candidates = data.get("result_json")
+        if candidates and isinstance(candidates, list):
+            media_root = os.path.normpath(str(django_settings.MEDIA_ROOT))
+            for c in candidates:
+                clip_path = c.get("clip_path", "")
+                if clip_path:
+                    normed = os.path.normpath(clip_path)
+                    if normed.startswith(media_root):
+                        rel = os.path.relpath(normed, media_root).replace("\\", "/")
+                        c["clip_url"] = f"{django_settings.MEDIA_URL}{rel}"
+                    else:
+                        c["clip_url"] = None
+                else:
+                    c["clip_url"] = None
+        return data
+
+
+class FoulCandidateSerializer(serializers.ModelSerializer):
+    clip_url = serializers.SerializerMethodField()
+    review_clip_url = serializers.SerializerMethodField()
+    reviewed_by_username = serializers.CharField(source="reviewed_by.username", read_only=True, default=None)
+
+    class Meta:
+        model = FoulCandidate
+        fields = (
+            "id",
+            "foul_review_job",
+            "match",
+            "incident_id",
+            "rank",
+            "start_time_s",
+            "end_time_s",
+            "duration_s",
+            "prob_foul",
+            "prob_no_foul",
+            "predicted_label",
+            "clip_url",
+            "review_clip_url",
+            "review_clip_start_s",
+            "review_clip_end_s",
+            "review_status",
+            "reviewer_note",
+            "reviewed_by",
+            "reviewed_by_username",
+            "reviewed_at",
+            "created_at",
+        )
+        read_only_fields = (
+            "id",
+            "foul_review_job",
+            "match",
+            "incident_id",
+            "rank",
+            "start_time_s",
+            "end_time_s",
+            "duration_s",
+            "prob_foul",
+            "prob_no_foul",
+            "predicted_label",
+            "clip_url",
+            "review_clip_url",
+            "review_clip_start_s",
+            "review_clip_end_s",
+            "reviewed_by",
+            "reviewed_by_username",
+            "reviewed_at",
+            "created_at",
+        )
+
+    def _path_to_url(self, abs_path):
+        if not abs_path:
+            return None
+        media_root = os.path.normpath(str(django_settings.MEDIA_ROOT))
+        normed = os.path.normpath(abs_path)
+        if normed.startswith(media_root):
+            rel = os.path.relpath(normed, media_root).replace("\\", "/")
+            return f"{django_settings.MEDIA_URL}{rel}"
+        return None
+
+    def get_clip_url(self, obj):
+        return self._path_to_url(obj.clip_path)
+
+    def get_review_clip_url(self, obj):
+        return self._path_to_url(obj.review_clip_path)

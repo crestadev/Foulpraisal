@@ -13,6 +13,14 @@ class Plan(models.Model):
         help_text="If True, new organizations are assigned this plan.",
     )
     is_active = models.BooleanField(default=True)
+    duration_days = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Duration in days for premium plans (e.g. 365). Null for free.",
+    )
+    upload_limit = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Max uploads per month. Null = unlimited.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -105,6 +113,23 @@ class OrganizationSubscription(models.Model):
         return f"{self.organization.name} — {self.plan.display_name} ({self.status})"
 
 
+class Usage(models.Model):
+    """Tracks monthly upload usage per organization."""
+    organization = models.OneToOneField(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="usage",
+    )
+    uploads_used = models.PositiveIntegerField(default=0)
+    last_reset_date = models.DateField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "organization usage"
+
+    def __str__(self):
+        return f"{self.organization.name} — {self.uploads_used} uploads"
+
+
 class PaymentRecord(models.Model):
     """Tracks Khalti payment attempts for subscription upgrades."""
 
@@ -156,6 +181,57 @@ class PaymentRecord(models.Model):
 
     def __str__(self):
         return f"{self.organization.name} — {self.gateway} — {self.status}"
+
+
+def invoice_upload_path(instance, filename):
+    return f"invoices/{instance.organization_id}/{filename}"
+
+
+class Invoice(models.Model):
+    """Invoice generated after a successful subscription payment."""
+
+    class Status(models.TextChoices):
+        PAID = "paid", "Paid"
+        VOID = "void", "Void"
+
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="invoices",
+    )
+    subscription = models.ForeignKey(
+        "OrganizationSubscription",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoices",
+    )
+    payment = models.OneToOneField(
+        PaymentRecord,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="invoice",
+    )
+    invoice_number = models.CharField(max_length=50, unique=True)
+    billed_to_email = models.EmailField()
+    plan_name = models.CharField(max_length=100)
+    amount = models.PositiveIntegerField(help_text="Amount in paisa")
+    currency = models.CharField(max_length=10, default="NPR")
+    payment_method = models.CharField(max_length=30, default="khalti")
+    transaction_reference = models.CharField(max_length=100, blank=True, default="")
+    subscription_start = models.DateTimeField()
+    subscription_end = models.DateTimeField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PAID)
+    pdf_file = models.FileField(upload_to=invoice_upload_path, blank=True)
+    metadata = models.JSONField(null=True, blank=True)
+    issued_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return f"{self.invoice_number} — {self.organization.name}"
 
 
 class SubscriptionHistory(models.Model):

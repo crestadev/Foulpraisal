@@ -13,4 +13,7 @@ urlpatterns = [
     path("pay/initiate/", payment_views.InitiatePaymentView.as_view(), name="pay-initiate"),
     path("pay/verify/", payment_views.VerifyPaymentView.as_view(), name="pay-verify"),
     path("pay/history/", payment_views.PaymentHistoryView.as_view(), name="pay-history"),
+    # Invoice endpoints
+    path("invoices/", payment_views.InvoiceListView.as_view(), name="invoice-list"),
+    path("invoices/<int:pk>/download/", payment_views.InvoiceDownloadView.as_view(), name="invoice-download"),
 ]

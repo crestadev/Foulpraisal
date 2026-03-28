@@ -7,17 +7,34 @@ def match_video_path(instance, filename):
     return f"match_videos/{instance.pk or 'tmp'}/{filename}"
 
 
+def team_logo_path(instance, filename):
+    """Upload to media/team_logos/<team_id>/logo.<ext>."""
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else "png"
+    return f"team_logos/{instance.pk}/logo.{ext}"
+
+
 # ─── Global Team & Roster ────────────────────────────────────────────
 
 
 class Team(models.Model):
-    """A reusable team entity, independent of any match."""
+    """A reusable team entity, scoped to an organization."""
 
     name = models.CharField(max_length=120)
     short_name = models.CharField(max_length=30, blank=True, default="")
     color = models.CharField(
         max_length=7, blank=True, default="#3b82f6",
         help_text="Hex colour, e.g. #3b82f6",
+    )
+    logo = models.ImageField(
+        upload_to=team_logo_path, blank=True, null=True,
+        help_text="Optional team logo image.",
+    )
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="teams",
+        null=True,
+        blank=True,
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -69,7 +86,7 @@ class Match(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True, default="")
-    video = models.FileField(upload_to="match_videos/")
+    video = models.FileField(upload_to="match_videos/", blank=True, default="")
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -77,8 +94,17 @@ class Match(models.Model):
     )
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="matches",
+    )
+    organization = models.ForeignKey(
+        "organizations.Organization",
         on_delete=models.CASCADE,
         related_name="matches",
+        null=True,
+        blank=True,
     )
 
     # Post-analysis team naming

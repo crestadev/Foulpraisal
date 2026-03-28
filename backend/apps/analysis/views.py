@@ -6,26 +6,47 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.conf import settings as django_settings
 from django.utils import timezone
-from apps.accounts.permissions import IsAdminOrAnalyst, RoleBasedMatchAccess
+from apps.roles_permissions.permissions import OrgAccessActive
+from apps.roles_permissions.utils import user_has_permission, user_has_plan_feature, get_user_organization
 from apps.matches.models import Match
-from .models import AnalysisJob, PitchCalibration
-from .serializers import AnalysisJobSerializer, PitchCalibrationSerializer
+from apps.matches.views import _org_match_queryset
+from .models import AnalysisJob, FoulCandidate, FoulReviewJob, PitchCalibration
+from .serializers import AnalysisJobSerializer, FoulCandidateSerializer, FoulReviewJobSerializer, PitchCalibrationSerializer
 from . import services
 
 logger = logging.getLogger(__name__)
 
 
-class StartAnalysisView(APIView):
-    """POST /api/analysis/<match_id>/start/ — trigger AI analysis (admin/analyst)."""
+def _analysis_qs(user, base_qs=None):
+    """Filter AnalysisJob queryset based on user org + permissions."""
+    qs = base_qs if base_qs is not None else AnalysisJob.objects.all()
+    org = get_user_organization(user)
+    if getattr(user, "is_system_owner", False) and not org:
+        return qs
+    if org:
+        qs = qs.filter(match__organization=org)
+    else:
+        qs = qs.filter(requested_by=user)
+    if not user_has_permission(user, "analysis.view"):
+        qs = qs.filter(requested_by=user)
+    return qs
 
-    permission_classes = [IsAdminOrAnalyst]
+
+class StartAnalysisView(APIView):
+    """POST /api/analysis/<match_id>/start/ — trigger AI analysis."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, match_id):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        if not user_has_plan_feature(request.user, "basic_analysis"):
+            return Response(
+                {"detail": "Analysis requires an active subscription.",
+                 "code": "plan_feature_required"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         try:
-            if request.user.role == "admin":
-                match = Match.objects.get(pk=match_id)
-            else:
-                match = Match.objects.get(pk=match_id, uploaded_by=request.user)
+            match = _org_match_queryset(request.user).get(pk=match_id)
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -42,38 +63,35 @@ class AnalysisStatusView(generics.RetrieveAPIView):
     """GET /api/analysis/<job_id>/status/ — poll job progress."""
 
     serializer_class = AnalysisJobSerializer
-    permission_classes = [RoleBasedMatchAccess]
 
     def get_queryset(self):
-        user = self.request.user
-        if user.role in ("admin", "referee"):
-            return AnalysisJob.objects.all()
-        return AnalysisJob.objects.filter(requested_by=user)
+        return _analysis_qs(self.request.user)
 
 
 class AnalysisResultView(generics.RetrieveAPIView):
     """GET /api/analysis/<job_id>/result/ — get completed result."""
 
     serializer_class = AnalysisJobSerializer
-    permission_classes = [RoleBasedMatchAccess]
 
     def get_queryset(self):
-        user = self.request.user
-        qs = AnalysisJob.objects.filter(status=AnalysisJob.Status.COMPLETED)
-        if user.role in ("admin", "referee"):
-            return qs
-        return qs.filter(requested_by=user)
+        return _analysis_qs(
+            self.request.user,
+            AnalysisJob.objects.filter(status=AnalysisJob.Status.COMPLETED),
+        )
 
 
 class CancelAnalysisView(APIView):
-    """POST /api/analysis/<job_id>/cancel/ — cancel a running job (admin/analyst)."""
-
-    permission_classes = [IsAdminOrAnalyst]
+    """POST /api/analysis/<job_id>/cancel/ — cancel a running job."""
 
     def post(self, request, job_id):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         try:
+            org = get_user_organization(request.user)
             lookup = {"pk": job_id, "status__in": ["pending", "running"]}
-            if request.user.role != "admin":
+            if org:
+                lookup["match__organization"] = org
+            if not user_has_permission(request.user, "analysis.view"):
                 lookup["requested_by"] = request.user
             job = AnalysisJob.objects.get(**lookup)
         except AnalysisJob.DoesNotExist:
@@ -93,16 +111,10 @@ class MatchAnalysisListView(generics.ListAPIView):
     """GET /api/analysis/match/<match_id>/ — list all jobs for a match."""
 
     serializer_class = AnalysisJobSerializer
-    permission_classes = [RoleBasedMatchAccess]
 
     def get_queryset(self):
-        user = self.request.user
-        if user.role in ("admin", "referee"):
-            return AnalysisJob.objects.filter(match_id=self.kwargs["match_id"])
-        return AnalysisJob.objects.filter(
-            match_id=self.kwargs["match_id"],
-            match__uploaded_by=user,
-        )
+        base = AnalysisJob.objects.filter(match_id=self.kwargs["match_id"])
+        return _analysis_qs(self.request.user, base)
 
 
 # ─── Pitch Calibration ─────────────────────────────────────────────
@@ -113,17 +125,21 @@ class CalibrationView(APIView):
     POST /api/analysis/calibration/<match_id>/  — create or update
     """
 
-    permission_classes = [IsAdminOrAnalyst]
+    def _check_perm(self, request):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        return None
 
     def _get_match(self, request, match_id):
         try:
-            if request.user.role == "admin":
-                return Match.objects.get(pk=match_id)
-            return Match.objects.get(pk=match_id, uploaded_by=request.user)
+            return _org_match_queryset(request.user).get(pk=match_id)
         except Match.DoesNotExist:
             return None
 
     def get(self, request, match_id):
+        denied = self._check_perm(request)
+        if denied:
+            return denied
         match = self._get_match(request, match_id)
         if match is None:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -152,6 +168,9 @@ class CalibrationView(APIView):
             })
 
     def post(self, request, match_id):
+        denied = self._check_perm(request)
+        if denied:
+            return denied
         match = self._get_match(request, match_id)
         if match is None:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -198,15 +217,12 @@ class ExtractFrameView(APIView):
     requests are instant.  Pass ``?force=true`` to regenerate.
     """
 
-    permission_classes = [IsAdminOrAnalyst]
-
     def get(self, request, match_id):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         # ── Match lookup ───────────────────────────────────────────
         try:
-            if request.user.role == "admin":
-                match = Match.objects.get(pk=match_id)
-            else:
-                match = Match.objects.get(pk=match_id, uploaded_by=request.user)
+            match = _org_match_queryset(request.user).get(pk=match_id)
         except Match.DoesNotExist:
             return Response(
                 {"detail": "Match not found.", "code": "match_not_found"},
@@ -285,7 +301,10 @@ class ExtractFrameView(APIView):
             )
         try:
             total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            if frame_index >= total:
+            # Some containers (e.g. WebM) report unreliable frame counts;
+            # skip the range check when the count is non-positive and just
+            # attempt to read the requested frame directly.
+            if total > 0 and frame_index >= total:
                 return Response(
                     {
                         "detail": f"Frame index {frame_index} is out of range (video has {total} frames).",
@@ -293,7 +312,12 @@ class ExtractFrameView(APIView):
                     },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            cap.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
+            if total > 0:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
+            else:
+                # Seek by time for containers without reliable frame count
+                fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
+                cap.set(cv2.CAP_PROP_POS_MSEC, (frame_index / fps) * 1000)
             ok, frame = cap.read()
             if not ok:
                 return Response(
@@ -317,3 +341,228 @@ class ExtractFrameView(APIView):
             "width": width,
             "height": height,
         })
+
+
+# ─── Foul Review ───────────────────────────────────────────────────
+
+class StartFoulReviewView(APIView):
+    """POST /api/analysis/foul-review/<match_id>/start/ — trigger foul review."""
+    permission_classes = [OrgAccessActive]
+
+    def post(self, request, match_id):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        if not user_has_plan_feature(request.user, "foul_review"):
+            return Response(
+                {"detail": "AI Foul Review requires a Premium subscription. Upgrade your plan to access this feature.",
+                 "code": "plan_feature_required"},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        try:
+            match = _org_match_queryset(request.user).get(pk=match_id)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        window_s = float(request.data.get("window_s", 3.0))
+        stride_s = float(request.data.get("stride_s", 1.5))
+        threshold = float(request.data.get("threshold", 0.5))
+
+        try:
+            job = services.start_foul_review(
+                match, request.user,
+                window_s=window_s, stride_s=stride_s, threshold=threshold,
+            )
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
+
+        serializer = FoulReviewJobSerializer(job, context={"request": request})
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class FoulReviewStatusView(generics.RetrieveAPIView):
+    """GET /api/analysis/foul-review/<pk>/status/ — poll foul review progress."""
+
+    serializer_class = FoulReviewJobSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        org = get_user_organization(user)
+        qs = FoulReviewJob.objects.all()
+        if getattr(user, "is_system_owner", False) and not org:
+            return qs
+        if org:
+            qs = qs.filter(match__organization=org)
+        else:
+            qs = qs.filter(requested_by=user)
+        if not user_has_permission(user, "analysis.view"):
+            qs = qs.filter(requested_by=user)
+        return qs
+
+
+class FoulReviewResultView(generics.RetrieveAPIView):
+    """GET /api/analysis/foul-review/<pk>/result/ — get completed foul review."""
+
+    serializer_class = FoulReviewJobSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        org = get_user_organization(user)
+        qs = FoulReviewJob.objects.filter(status=FoulReviewJob.Status.COMPLETED)
+        if getattr(user, "is_system_owner", False) and not org:
+            return qs
+        if org:
+            qs = qs.filter(match__organization=org)
+        else:
+            qs = qs.filter(requested_by=user)
+        if not user_has_permission(user, "analysis.view"):
+            qs = qs.filter(requested_by=user)
+        return qs
+
+
+class MatchFoulReviewListView(generics.ListAPIView):
+    """GET /api/analysis/foul-review/match/<match_id>/ — list all foul reviews for a match."""
+
+    serializer_class = FoulReviewJobSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        org = get_user_organization(user)
+        qs = FoulReviewJob.objects.filter(match_id=self.kwargs["match_id"])
+        if getattr(user, "is_system_owner", False) and not org:
+            return qs
+        if org:
+            qs = qs.filter(match__organization=org)
+        else:
+            qs = qs.filter(match__uploaded_by=user)
+        if not user_has_permission(user, "analysis.view"):
+            qs = qs.filter(match__uploaded_by=user)
+        return qs
+
+
+class CancelFoulReviewView(APIView):
+    """POST /api/analysis/foul-review/<pk>/cancel/ — cancel a running foul review."""
+
+    def post(self, request, pk):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            org = get_user_organization(request.user)
+            lookup = {"pk": pk, "status__in": ["pending", "running"]}
+            if org:
+                lookup["match__organization"] = org
+            if not user_has_permission(request.user, "analysis.view"):
+                lookup["requested_by"] = request.user
+            job = FoulReviewJob.objects.get(**lookup)
+        except FoulReviewJob.DoesNotExist:
+            return Response({"detail": "No active foul review found."}, status=status.HTTP_404_NOT_FOUND)
+
+        job.cancel_requested = True
+        job.cancelled_by = request.user
+        job.save(update_fields=["cancel_requested", "cancelled_by"])
+
+        logger.info(
+            "Foul review #%d cancel requested by user %s",
+            job.pk, request.user.username,
+        )
+
+        return Response(FoulReviewJobSerializer(job, context={"request": request}).data)
+
+
+# ─── Foul Candidate Review ────────────────────────────────────────
+
+class FoulCandidateListView(generics.ListAPIView):
+    """GET /api/analysis/foul-candidates/<match_id>/ — list persisted candidates for a match.
+    
+    Auto-backfills FoulCandidate rows from result_json if a completed
+    FoulReviewJob exists but no candidate rows were created yet (e.g.
+    jobs completed before the FoulCandidate model was introduced).
+    """
+
+    serializer_class = FoulCandidateSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        match_id = self.kwargs["match_id"]
+
+        # Only return candidates from the LATEST completed job to avoid
+        # duplicates when the user re-runs foul review.
+        latest_job = (
+            FoulReviewJob.objects.filter(
+                match_id=match_id, status=FoulReviewJob.Status.COMPLETED
+            )
+            .order_by("-completed_at")
+            .first()
+        )
+        if latest_job is None:
+            return FoulCandidate.objects.none()
+
+        qs = FoulCandidate.objects.filter(match_id=match_id, foul_review_job=latest_job)
+        org = get_user_organization(user)
+        if not (getattr(user, "is_system_owner", False) and not org):
+            if org:
+                qs = qs.filter(match__organization=org)
+            else:
+                qs = qs.filter(match__uploaded_by=user)
+        if not user_has_permission(user, "analysis.view"):
+            qs = qs.filter(match__uploaded_by=user)
+
+        # Auto-backfill if no candidates exist but result_json is available
+        if not qs.exists() and latest_job.result_json:
+            services.backfill_foul_candidates(latest_job)
+            qs = FoulCandidate.objects.filter(match_id=match_id, foul_review_job=latest_job)
+            if not (getattr(user, "is_system_owner", False) and not org):
+                if org:
+                    qs = qs.filter(match__organization=org)
+                else:
+                    qs = qs.filter(match__uploaded_by=user)
+            if not user_has_permission(user, "analysis.view"):
+                qs = qs.filter(match__uploaded_by=user)
+
+        return qs.select_related("reviewed_by")
+
+
+class FoulCandidateReviewView(APIView):
+    """PATCH /api/analysis/foul-candidates/<pk>/review/ — update review status/note."""
+
+    def patch(self, request, pk):
+        if not user_has_permission(request.user, "analysis.run"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            candidate = FoulCandidate.objects.select_related("match").get(pk=pk)
+        except FoulCandidate.DoesNotExist:
+            return Response({"detail": "Candidate not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Org scoping: ensure candidate belongs to user's org
+        org = get_user_organization(request.user)
+        if org and candidate.match.organization_id != org.pk:
+            return Response({"detail": "Not authorised."}, status=status.HTTP_403_FORBIDDEN)
+        if not user_has_permission(request.user, "matches.view") and candidate.match.uploaded_by != request.user:
+            return Response({"detail": "Not authorised."}, status=status.HTTP_403_FORBIDDEN)
+
+        review_status = request.data.get("review_status")
+        reviewer_note = request.data.get("reviewer_note")
+
+        update_fields = []
+
+        if review_status is not None:
+            valid_choices = {c[0] for c in FoulCandidate.ReviewStatus.choices}
+            if review_status not in valid_choices:
+                return Response(
+                    {"detail": f"Invalid review_status. Must be one of: {', '.join(valid_choices)}"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            candidate.review_status = review_status
+            update_fields.append("review_status")
+
+        if reviewer_note is not None:
+            candidate.reviewer_note = reviewer_note
+            update_fields.append("reviewer_note")
+
+        if update_fields:
+            candidate.reviewed_by = request.user
+            candidate.reviewed_at = timezone.now()
+            update_fields += ["reviewed_by", "reviewed_at"]
+            candidate.save(update_fields=update_fields)
+
+        serializer = FoulCandidateSerializer(candidate)
+        return Response(serializer.data)

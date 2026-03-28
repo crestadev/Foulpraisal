@@ -2,6 +2,7 @@ import logging
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.mail import send_mail
 from django.db import models
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -10,7 +11,7 @@ from rest_framework.views import APIView
 from apps.roles_permissions.permissions import IsSystemOwner
 from apps.roles_permissions.utils import get_user_organization
 from apps.owner_portal.pagination import paginate_queryset
-from .models import ContactRequest, ContactReply
+from .models import ContactRequest
 from .serializers import (
     ContactRequestCreateSerializer,
     ContactRequestSerializer,
@@ -19,6 +20,7 @@ from .serializers import (
     ContactReplyCreateSerializer,
     ContactReplySerializer,
 )
+from apps.communications.models import EmailLog
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
@@ -93,7 +95,6 @@ class ContactInfoView(APIView):
                         "contact_phone": org.contact_phone or (org_admin.get("phone", "") if org_admin else ""),
                         "contact_address": org.contact_address or "",
                         "contact_role": "Organization Admin",
-                        "preferred_contact_method": org_admin.get("preferred_contact_method", "email") if org_admin else "email",
                     }
                     data["org_categories"] = ORG_CATEGORIES
 
@@ -210,6 +211,7 @@ class OrgContactRequestStatusView(APIView):
 
     def patch(self, request, pk):
         from apps.roles_permissions.utils import user_has_permission
+        from .services.status_service import is_status_transition_allowed
 
         if not user_has_permission(request.user, "members.view"):
             return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
@@ -229,7 +231,13 @@ class OrgContactRequestStatusView(APIView):
 
         ser = ContactRequestStatusSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        contact_req.status = ser.validated_data["status"]
+
+        new_status = ser.validated_data["status"]
+        allowed, reason = is_status_transition_allowed(contact_req.status, new_status)
+        if not allowed:
+            return Response({"detail": reason}, status=status.HTTP_400_BAD_REQUEST)
+
+        contact_req.status = new_status
         contact_req.save(update_fields=["status", "updated_at"])
         return Response(ContactRequestSerializer(contact_req).data)
 
@@ -284,6 +292,8 @@ class OwnerContactRequestStatusView(APIView):
     permission_classes = [IsSystemOwner]
 
     def patch(self, request, pk):
+        from .services.status_service import is_status_transition_allowed
+
         try:
             contact_req = ContactRequest.objects.get(pk=pk)
         except ContactRequest.DoesNotExist:
@@ -291,7 +301,13 @@ class OwnerContactRequestStatusView(APIView):
 
         ser = ContactRequestStatusSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
-        contact_req.status = ser.validated_data["status"]
+
+        new_status = ser.validated_data["status"]
+        allowed, reason = is_status_transition_allowed(contact_req.status, new_status)
+        if not allowed:
+            return Response({"detail": reason}, status=status.HTTP_400_BAD_REQUEST)
+
+        contact_req.status = new_status
         contact_req.save(update_fields=["status", "updated_at"])
         return Response(ContactRequestSerializer(contact_req).data)
 
@@ -302,8 +318,7 @@ class OwnerContactRequestStatusView(APIView):
 def _get_org_primary_contact(org):
     """
     Derive the primary Organization Admin for an org.
-    Returns dict with name/email/phone/preferred_contact_method or None.
-    Respects contact_phone_visible preference.
+    Returns dict with name/email/phone or None.
     """
     from apps.roles_permissions.models import UserRole
 
@@ -318,14 +333,11 @@ def _get_org_primary_contact(org):
     )
     if admin_assignment:
         u = admin_assignment.user
-        phone = ""
-        if getattr(u, "contact_phone_visible", True):
-            phone = getattr(u, "phone", "") or ""
+        phone = getattr(u, "phone", "") or ""
         return {
             "name": u.get_full_name() or u.username,
             "email": u.email,
             "phone": phone,
-            "preferred_contact_method": getattr(u, "preferred_contact_method", "email"),
         }
     return None
 
@@ -356,11 +368,7 @@ def _send_contact_notification(contact_req):
     For ORG_ADMIN targets: routes to org contact email (fallback: admin personal).
     For PRODUCT_SUPPORT targets: emails the support address.
     """
-    from django.conf import settings as django_settings
-    from django.core.mail import send_mail
-    from apps.communications.models import EmailLog
-
-    if not getattr(django_settings, "EMAIL_HOST_USER", ""):
+    if not getattr(settings, "EMAIL_HOST_USER", ""):
         logger.debug("Email not configured — skipping contact notification.")
         return
 
@@ -405,7 +413,7 @@ def _send_contact_notification(contact_req):
         send_mail(
             subject=subject,
             message=body,
-            from_email=getattr(django_settings, "DEFAULT_FROM_EMAIL", "noreply@foulpraisal.com"),
+            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@foulpraisal.com"),
             recipient_list=[recipient],
             fail_silently=False,
         )
@@ -446,9 +454,11 @@ class ContactRequestDeleteView(APIView):
     """
     DELETE /api/contact/requests/<pk>/
     Delete a contact request and all its replies.
-    - Sender can delete their own request (any status).
-    - Org admin can delete ORG_ADMIN-targeted requests in their org.
-    - System owner can delete any request.
+
+    Rules:
+    - Sender can only delete if no replies exist yet (draft-like).
+    - Org admin can delete org-targeted requests (for moderation).
+    - System owner can delete any request (spam/abuse/legal).
     """
     permission_classes = [permissions.IsAuthenticated]
 
@@ -459,8 +469,9 @@ class ContactRequestDeleteView(APIView):
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
         user = request.user
-        if not self._can_delete(user, contact_req):
-            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        can, reason = self._can_delete(user, contact_req)
+        if not can:
+            return Response({"detail": reason}, status=status.HTTP_403_FORBIDDEN)
 
         subject = contact_req.subject
         target_type = contact_req.target_type
@@ -481,10 +492,11 @@ class ContactRequestDeleteView(APIView):
         return Response({"detail": "Request deleted."}, status=status.HTTP_200_OK)
 
     def _can_delete(self, user, contact_req):
+        # System owner can always delete
         if getattr(user, "is_system_owner", False):
-            return True
-        if contact_req.sender_id == user.id:
-            return True
+            return True, ""
+
+        # Org admin can delete org-targeted requests in their org
         if contact_req.target_type == ContactRequest.TargetType.ORG_ADMIN:
             from apps.roles_permissions.utils import user_has_permission
             if (
@@ -492,8 +504,15 @@ class ContactRequestDeleteView(APIView):
                 and contact_req.sender_organization_id == user.organization_id
                 and user_has_permission(user, "members.view")
             ):
-                return True
-        return False
+                return True, ""
+
+        # Sender can delete only if no replies exist (no conversation started)
+        if contact_req.sender_id == user.id:
+            if contact_req.replies.exists():
+                return False, "Cannot delete a request that already has replies. Contact support if needed."
+            return True, ""
+
+        return False, "Permission denied."
 
 
 class ContactRequestDetailView(APIView):
@@ -535,156 +554,40 @@ class ContactRequestReplyView(APIView):
     """
     POST /api/contact/requests/<pk>/reply/
     Add a reply to a contact request.
+
+    Rules:
+    - OPEN / IN_PROGRESS / RESOLVED → reply allowed
+    - Requester reply on RESOLVED → auto-reopens to IN_PROGRESS
+    - Admin reply on RESOLVED → keeps RESOLVED
+    - CLOSED → reply blocked
     """
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
+        from .services.reply_service import create_reply
+        from .services.notification_service import send_reply_notification
+
         try:
             contact_req = ContactRequest.objects.get(pk=pk)
         except ContactRequest.DoesNotExist:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        user = request.user
-        author_role = self._get_author_role(user, contact_req)
-        if author_role is None:
-            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
-
         ser = ContactReplyCreateSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
 
-        reply = ContactReply.objects.create(
-            request=contact_req,
-            author=user,
-            author_name=user.get_full_name() or user.username,
-            author_role=author_role,
-            message=ser.validated_data["message"],
+        reply, error, status_changed = create_reply(
+            request.user, contact_req, ser.validated_data["message"]
         )
 
-        # Auto-update status to IN_PROGRESS if still OPEN
-        if contact_req.status == ContactRequest.Status.OPEN:
-            contact_req.status = ContactRequest.Status.IN_PROGRESS
-            contact_req.save(update_fields=["status", "updated_at"])
+        if reply is None:
+            # Permission denied or status-blocked
+            http_status = status.HTTP_403_FORBIDDEN if error == "Permission denied." else status.HTTP_400_BAD_REQUEST
+            return Response({"detail": error}, status=http_status)
 
-        # Audit log
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
-            actor=user,
-            action=f"Replied to support request '{contact_req.subject}'",
-            target_type="contact_request",
-            target_id=contact_req.pk,
-            details={"author_role": author_role, "reply_id": reply.pk},
-        )
+        # Send email notification (non-blocking)
+        send_reply_notification(contact_req, reply, request.user)
 
-        # Send email notification
-        _send_reply_notification(contact_req, reply, user)
-
-        return Response(
-            ContactReplySerializer(reply).data,
-            status=status.HTTP_201_CREATED,
-        )
-
-    def _get_author_role(self, user, contact_req):
-        if getattr(user, "is_system_owner", False):
-            return "Foulpraisal Support"
-        if contact_req.sender_id == user.id:
-            return contact_req.sender_role or "Member"
-        if contact_req.target_type == ContactRequest.TargetType.ORG_ADMIN:
-            from apps.roles_permissions.utils import user_has_permission
-            if (
-                user.organization_id
-                and contact_req.sender_organization_id == user.organization_id
-                and user_has_permission(user, "members.view")
-            ):
-                return "Organization Admin"
-        return None
-
-
-def _send_reply_notification(contact_req, reply, replier):
-    """Send email notification when a reply is posted."""
-    from django.conf import settings as django_settings
-    from django.core.mail import send_mail
-    from apps.communications.models import EmailLog
-
-    if not getattr(django_settings, "EMAIL_HOST_USER", ""):
-        logger.debug("Email not configured — skipping reply notification.")
-        return
-
-    # Determine recipient and subject
-    used_org_email = False
-    if replier.id == contact_req.sender_id:
-        if contact_req.target_type == ContactRequest.TargetType.PRODUCT_SUPPORT:
-            recipient_email = FOULPRAISAL_SUPPORT["email"]
-            subject = f"Reply to support message: {contact_req.subject}"
-        else:
-            org = contact_req.sender_organization
-            if not org:
-                return
-            recipient_email, used_org_email = resolve_org_contact_email(org)
-            if not recipient_email:
-                logger.error(
-                    "No contact email for org %s (id=%s) on reply to thread %s.",
-                    org.name, org.pk, contact_req.pk,
-                )
-                return
-            logger.info(
-                "Reply notification routed to %s (source=%s) for thread %s",
-                recipient_email,
-                "org_contact_email" if used_org_email else "admin_personal_email",
-                contact_req.pk,
-            )
-            subject = f"Reply from member: {contact_req.subject}"
-        body_prefix = f"New reply on: {contact_req.subject}"
-    else:
-        recipient_email = contact_req.sender_email
-        if contact_req.target_type == ContactRequest.TargetType.PRODUCT_SUPPORT:
-            subject = "Reply to your Foulpraisal support message"
-            body_prefix = "Foulpraisal Support has replied to your support message."
-        else:
-            subject = "Reply from your organization administrator"
-            body_prefix = "Your organization administrator has replied to your support message."
-
-    body = (
-        f"{body_prefix}\n\n"
-        f"Subject: {contact_req.subject}\n"
-        f"Reply from: {reply.author_name}\n\n"
-        f"{reply.message}\n\n"
-        f"Log in to Foulpraisal to view the full conversation."
-    )
-
-    try:
-        send_mail(
-            subject=subject,
-            message=body,
-            from_email=getattr(django_settings, "DEFAULT_FROM_EMAIL", "noreply@foulpraisal.com"),
-            recipient_list=[recipient_email],
-            fail_silently=False,
-        )
-        reply.email_sent = True
-        reply.save(update_fields=["email_sent"])
-
-        EmailLog.objects.create(
-            recipient_email=recipient_email,
-            subject=subject,
-            email_type="reply_notification",
-            status=EmailLog.Status.SENT,
-            related_object_type="contact_reply",
-            related_object_id=reply.pk,
-            sent_by=replier,
-            metadata=f"source={'org_contact_email' if used_org_email else 'admin_personal_email'}" if used_org_email else "",
-        )
-        logger.info("Reply notification sent to %s", recipient_email)
-    except Exception as exc:
-        logger.error("Failed to send reply notification: %s", exc)
-        try:
-            EmailLog.objects.create(
-                recipient_email=recipient_email,
-                subject=subject,
-                email_type="reply_notification",
-                status=EmailLog.Status.FAILED,
-                error_message=str(exc),
-                related_object_type="contact_reply",
-                related_object_id=reply.pk,
-                sent_by=replier,
-            )
-        except Exception:
-            pass
+        data = ContactReplySerializer(reply).data
+        data["status_changed"] = status_changed
+        data["new_status"] = contact_req.status
+        return Response(data, status=status.HTTP_201_CREATED)

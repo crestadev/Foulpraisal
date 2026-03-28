@@ -5,3 +5,6 @@ class AnalysisConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.analysis"
     verbose_name = "Analysis"
+
+    def ready(self):
+        import apps.analysis.signals  # noqa: F401
