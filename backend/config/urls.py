@@ -2,16 +2,57 @@
 Root URL configuration.
 """
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
+from django.db import connection
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from services.streaming import stream_media
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def health_db(request):
+    """Check MySQL connectivity and return status."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        db_settings = settings.DATABASES["default"]
+        return Response({
+            "status": "ok",
+            "database": db_settings["NAME"],
+            "engine": db_settings["ENGINE"],
+            "host": db_settings["HOST"],
+            "port": db_settings["PORT"],
+        })
+    except Exception as exc:
+        return Response(
+            {"status": "error", "detail": str(exc)},
+            status=503,
+        )
+
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/health/db/", health_db),
+    path("api/health/db", health_db),
     path("api/auth/", include("apps.accounts.urls")),
     path("api/matches/", include("apps.matches.urls")),
     path("api/analysis/", include("apps.analysis.urls")),
+    path("api/organizations/", include("apps.organizations.urls")),
+    path("api/contact/", include("apps.contact.urls")),
+    path("api/roles/", include("apps.roles_permissions.urls")),
+    path("api/subscriptions/", include("apps.subscriptions.urls")),
+    path("api/invitations/", include("apps.invitations.urls")),
+    path("api/owner/", include("apps.owner_portal.urls")),
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    # Byte-range streaming for video files (seeking support)
+    urlpatterns += [
+        re_path(r"^media/(?P<filepath>.+)$", stream_media),
+    ]
+    # Static files (non-media)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
