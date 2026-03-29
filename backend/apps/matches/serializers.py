@@ -11,6 +11,7 @@ from .models import (
     RosterPlayer,
     MatchTeamAssignment,
     MatchPlayerAssignment,
+    MatchEvent,
 )
 
 logger = logging.getLogger(__name__)
@@ -72,10 +73,11 @@ class TeamSerializer(serializers.ModelSerializer):
             "logo_url",
             "player_count",
             "roster_players",
+            "created_by",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at")
+        read_only_fields = ("id", "created_by", "created_at", "updated_at")
 
     def get_logo_url(self, obj):
         if obj.logo and obj.logo.name:
@@ -108,10 +110,11 @@ class TeamListSerializer(serializers.ModelSerializer):
             "latest_match_date",
             "completed_analysis_count",
             "recent_opponents",
+            "created_by",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at")
+        read_only_fields = ("id", "created_by", "created_at", "updated_at")
 
     def get_logo_url(self, obj):
         if obj.logo and obj.logo.name:
@@ -237,6 +240,7 @@ class MatchSerializer(serializers.ModelSerializer):
     player_labels = PlayerLabelSerializer(many=True, read_only=True)
     team_assignments = MatchTeamAssignmentSerializer(many=True, read_only=True)
     player_assignments = MatchPlayerAssignmentSerializer(many=True, read_only=True)
+    live_context = serializers.SerializerMethodField()
 
     class Meta:
         model = Match
@@ -246,6 +250,10 @@ class MatchSerializer(serializers.ModelSerializer):
             "description",
             "video",
             "status",
+            "source_type",
+            "visibility",
+            "is_archived",
+            "live_session",
             "uploaded_by",
             "uploaded_by_username",
             "team_1_name",
@@ -256,8 +264,36 @@ class MatchSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "latest_job",
+            "live_context",
+            # Live-import summary fields
+            "imported_from_live_at",
+            "goals_home",
+            "goals_away",
+            "yellow_cards_home",
+            "yellow_cards_away",
+            "red_cards_home",
+            "red_cards_away",
+            "substitutions_home",
+            "substitutions_away",
+            "foul_reviewed_count",
+            "no_foul_count",
+            "pending_incident_count",
+            # Live import sync state
+            "live_import_status",
+            "live_import_started_at",
+            "live_import_finished_at",
+            "live_import_error",
         )
-        read_only_fields = ("id", "status", "uploaded_by", "created_at", "updated_at")
+        read_only_fields = (
+            "id", "status", "source_type", "is_archived", "live_session", "created_at", "updated_at",
+            "imported_from_live_at",
+            "goals_home", "goals_away",
+            "yellow_cards_home", "yellow_cards_away",
+            "red_cards_home", "red_cards_away",
+            "substitutions_home", "substitutions_away",
+            "foul_reviewed_count", "no_foul_count", "pending_incident_count",
+            "live_import_status", "live_import_started_at", "live_import_finished_at", "live_import_error",
+        )
 
     def get_latest_job(self, obj):
         job = obj.analysis_jobs.order_by("-created_at").first()
@@ -290,6 +326,19 @@ class MatchSerializer(serializers.ModelSerializer):
         )
         return final_url
 
+    def get_live_context(self, obj):
+        if obj.source_type != "live":
+            return None
+        # Check both FK directions (Match.live_session or LiveSession.match)
+        has_session = obj.live_session_id or hasattr(obj, "live_session_obj")
+        if not has_session:
+            return None
+        if self.context.get("is_list"):
+            from services.live_match_context import get_match_event_summary
+            return {"event_summary": get_match_event_summary(obj)}
+        from services.live_match_context import get_live_context
+        return get_live_context(obj)
+
 
 class MatchUpdateSerializer(serializers.ModelSerializer):
     """For PATCH updates — team names, title, description."""
@@ -310,3 +359,80 @@ class MatchCreateSerializer(serializers.ModelSerializer):
         validated_data["uploaded_by"] = user
         validated_data["organization"] = getattr(user, "organization", None)
         return super().create(validated_data)
+
+
+class MatchEventSerializer(serializers.ModelSerializer):
+    """Serializer for the unified MatchEvent model."""
+    event_type_display = serializers.CharField(source="get_event_type_display", read_only=True)
+    team_name = serializers.CharField(source="team.name", read_only=True, default="")
+
+    class Meta:
+        model = MatchEvent
+        fields = (
+            "id", "match", "live_event", "event_type", "event_type_display",
+            "event_timestamp", "offset_seconds",
+            "team", "team_name",
+            "primary_player_name", "secondary_player_name",
+            "note", "source", "is_public",
+            "created_by", "created_at", "updated_at",
+        )
+        read_only_fields = (
+            "id", "live_event", "source", "created_by", "created_at", "updated_at",
+        )
+
+
+class PublicMatchSerializer(serializers.ModelSerializer):
+    """
+    Public-safe match serializer — no internal links, no admin data.
+    For unauthenticated public web pages.
+    """
+    home_team = serializers.SerializerMethodField()
+    away_team = serializers.SerializerMethodField()
+    organization_name = serializers.CharField(source="organization.name", read_only=True, default="")
+    events = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Match
+        fields = (
+            "id", "title", "description",
+            "status", "source_type", "visibility",
+            "home_team", "away_team", "organization_name",
+            "goals_home", "goals_away",
+            "yellow_cards_home", "yellow_cards_away",
+            "red_cards_home", "red_cards_away",
+            "substitutions_home", "substitutions_away",
+            "created_at", "updated_at",
+        )
+
+    def get_home_team(self, obj):
+        assignment = obj.team_assignments.filter(side="home").select_related("team").first()
+        if assignment and assignment.team:
+            return {"id": assignment.team.id, "name": assignment.team.name, "short_name": assignment.team.short_name, "color": assignment.team.color}
+        return {"name": obj.team_1_name or "Team 1"}
+
+    def get_away_team(self, obj):
+        assignment = obj.team_assignments.filter(side="away").select_related("team").first()
+        if assignment and assignment.team:
+            return {"id": assignment.team.id, "name": assignment.team.name, "short_name": assignment.team.short_name, "color": assignment.team.color}
+        return {"name": obj.team_2_name or "Team 2"}
+
+    def get_events(self, obj):
+        events = obj.events.filter(is_public=True).order_by("offset_seconds", "created_at")
+        return MatchEventSerializer(events, many=True).data
+
+
+class PublicTeamSerializer(serializers.ModelSerializer):
+    """Public-safe team serializer."""
+    logo_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Team
+        fields = ("id", "name", "short_name", "color", "logo_url", "created_at")
+
+    def get_logo_url(self, obj):
+        if obj.logo:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.logo.url)
+            return obj.logo.url
+        return None

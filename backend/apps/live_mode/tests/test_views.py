@@ -15,6 +15,7 @@ from apps.accounts.models import User
 from apps.organizations.models import Organization
 from apps.roles_permissions.models import Role, UserRole, Permission
 from apps.live_mode.models import LiveSession, LiveIncident, LiveTriggerLog
+from apps.matches.models import Team
 from apps.live_mode.utils.constants import PRE_TRIGGER_SECONDS, POST_TRIGGER_SECONDS, MIN_BUFFER_SECONDS
 from apps.live_mode.utils.ffmpeg_utils import (
     find_ffmpeg, find_ffprobe, require_ffmpeg, FFmpegNotFoundError,
@@ -85,6 +86,16 @@ class LiveModeTestBase(TestCase):
         )
         UserRole.objects.create(user=cls.other_admin, role=cls.admin_role)
 
+        # Default teams for session start gating
+        cls.home_team = Team.objects.create(
+            name="Home FC", short_name="HFC",
+            organization=cls.org, created_by=cls.admin_user,
+        )
+        cls.away_team = Team.objects.create(
+            name="Away FC", short_name="AFC",
+            organization=cls.org, created_by=cls.admin_user,
+        )
+
     def setUp(self):
         self.client = APIClient()
 
@@ -97,6 +108,11 @@ class LiveModeTestBase(TestCase):
     def auth_other(self):
         self.client.force_authenticate(user=self.other_admin)
 
+    def _assign_teams(self, session_id):
+        """Assign default home/away teams so session can be started."""
+        LiveSession.objects.filter(pk=session_id).update(
+            home_team=self.home_team, away_team=self.away_team,
+        )
 
 # ── Access Control ───────────────────────────────────────────────────────
 
@@ -161,6 +177,9 @@ class SessionLifecycleTests(LiveModeTestBase):
         sid = resp.data["id"]
         self.assertEqual(resp.data["status"], "created")
 
+        # Assign teams (required before start)
+        self._assign_teams(sid)
+
         # Start
         resp = self.client.post(f"/api/live/sessions/{sid}/start/")
         self.assertEqual(resp.status_code, 200)
@@ -177,6 +196,7 @@ class SessionLifecycleTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         resp = self.client.post(f"/api/live/sessions/{sid}/start/")
         self.assertEqual(resp.status_code, 400)
@@ -239,6 +259,7 @@ class ManualTriggerTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         return sid
 
@@ -333,6 +354,7 @@ class IncidentUploadTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         resp = self.client.post(f"/api/live/sessions/{sid}/manual-trigger/")
         iid = resp.data["id"]
@@ -352,6 +374,7 @@ class IncidentUploadTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         resp = self.client.post(f"/api/live/sessions/{sid}/manual-trigger/")
         iid = resp.data["id"]
@@ -651,6 +674,7 @@ class FullRecordingOnStopTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
 
         recording = SimpleUploadedFile(
@@ -871,6 +895,7 @@ class PostLiveReviewTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         self.client.post(f"/api/live/sessions/{sid}/stop/")
 
@@ -882,6 +907,7 @@ class PostLiveReviewTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         self.client.post(f"/api/live/sessions/{sid}/manual-trigger/")
         self.client.post(f"/api/live/sessions/{sid}/manual-trigger/")
@@ -929,6 +955,7 @@ class TriggerWindowTests(LiveModeTestBase):
         self.auth_admin()
         resp = self.client.post("/api/live/sessions/", {"source_type": "screen"})
         sid = resp.data["id"]
+        self._assign_teams(sid)
         self.client.post(f"/api/live/sessions/{sid}/start/")
         resp = self.client.post(f"/api/live/sessions/{sid}/manual-trigger/")
         self.assertEqual(resp.status_code, 201)

@@ -9,6 +9,12 @@ POST_TRIGGER_SECONDS = 2
 # Minimum rolling buffer the frontend should maintain (seconds)
 MIN_BUFFER_SECONDS = PRE_TRIGGER_SECONDS  # = 8
 
+# ── Trim Review constants ───────────────────────────────────────────────
+TRIM_MIN_SECONDS = 3
+TRIM_DEFAULT_SECONDS = 10
+TRIM_MAX_SECONDS = 20
+TRIM_CONTEXT_SECONDS = 60
+
 # ── Processing progress stage ranges (percent) ─────────────────────────
 STAGE_UPLOADING = (1, 20)       # locating / receiving recording
 STAGE_ASSEMBLING = (21, 40)     # extracting clip via ffmpeg

@@ -13,6 +13,11 @@ urlpatterns = [
     path("<int:pk>/", views.MatchDetailView.as_view(), name="detail"),
     path("<int:pk>/update/", views.MatchUpdateView.as_view(), name="update"),
     path("<int:pk>/delete/", views.MatchDeleteView.as_view(), name="delete"),
+    path("<int:pk>/import-live/", views.MatchImportLiveView.as_view(), name="import-live"),
+    path("<int:pk>/publish/", views.MatchPublishView.as_view(), name="publish"),
+    path("<int:pk>/archive/", views.MatchArchiveView.as_view(), name="archive"),
+    path("<int:pk>/restore/", views.MatchRestoreView.as_view(), name="restore"),
+    path("<int:pk>/events/", views.MatchEventListCreateView.as_view(), name="events"),
     path("<int:pk>/labels/", views.PlayerLabelListCreateView.as_view(), name="labels"),
     path("<int:pk>/assignments/", views.MatchAssignmentView.as_view(), name="assignments"),
 

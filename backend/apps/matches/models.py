@@ -83,6 +83,16 @@ class Match(models.Model):
         PROCESSING = "processing", "Processing"
         COMPLETED = "completed", "Completed"
         FAILED = "failed", "Failed"
+        LIVE = "live", "Live"
+
+    class SourceType(models.TextChoices):
+        UPLOAD = "upload", "Uploaded"
+        LIVE = "live", "Live Source"
+
+    class Visibility(models.TextChoices):
+        PRIVATE = "private", "Private"
+        ORG_ONLY = "org_only", "Organization Only"
+        PUBLIC = "public", "Public"
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True, default="")
@@ -91,6 +101,29 @@ class Match(models.Model):
         max_length=20,
         choices=Status.choices,
         default=Status.UPLOADED,
+    )
+    source_type = models.CharField(
+        max_length=20,
+        choices=SourceType.choices,
+        default=SourceType.UPLOAD,
+    )
+    visibility = models.CharField(
+        max_length=20,
+        choices=Visibility.choices,
+        default=Visibility.ORG_ONLY,
+        help_text="Controls who can see this match: private, org_only, public.",
+    )
+    is_archived = models.BooleanField(
+        default=False,
+        help_text="Soft-deleted / archived. Hidden from normal views but preserved.",
+    )
+    live_session = models.ForeignKey(
+        "live_mode.LiveSession",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="created_matches",
+        help_text="The live session this match was created from.",
     )
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -110,6 +143,29 @@ class Match(models.Model):
     # Post-analysis team naming
     team_1_name = models.CharField(max_length=100, blank=True, default="")
     team_2_name = models.CharField(max_length=100, blank=True, default="")
+
+    # Live-import summary fields (populated by import_post_live_to_match)
+    imported_from_live_at = models.DateTimeField(null=True, blank=True)
+    goals_home = models.PositiveSmallIntegerField(default=0)
+    goals_away = models.PositiveSmallIntegerField(default=0)
+    yellow_cards_home = models.PositiveSmallIntegerField(default=0)
+    yellow_cards_away = models.PositiveSmallIntegerField(default=0)
+    red_cards_home = models.PositiveSmallIntegerField(default=0)
+    red_cards_away = models.PositiveSmallIntegerField(default=0)
+    substitutions_home = models.PositiveSmallIntegerField(default=0)
+    substitutions_away = models.PositiveSmallIntegerField(default=0)
+    foul_reviewed_count = models.PositiveSmallIntegerField(default=0)
+    no_foul_count = models.PositiveSmallIntegerField(default=0)
+    pending_incident_count = models.PositiveSmallIntegerField(default=0)
+
+    # Live import sync state
+    live_import_status = models.CharField(
+        max_length=20, blank=True, default="idle",
+        help_text="idle | syncing | completed | failed",
+    )
+    live_import_started_at = models.DateTimeField(null=True, blank=True)
+    live_import_finished_at = models.DateTimeField(null=True, blank=True)
+    live_import_error = models.TextField(blank=True, default="")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -191,3 +247,77 @@ class MatchPlayerAssignment(models.Model):
 
     def __str__(self):
         return f"Match #{self.match_id} track {self.track_id} → {self.roster_player.name}"
+
+
+class MatchEvent(models.Model):
+    """
+    Unified match event model — feeds public timelines, match overview,
+    live mode, post-live review, foul review, and team stats.
+    Events can originate from live sessions or be created manually.
+    """
+
+    class EventType(models.TextChoices):
+        FOUL_REVIEW = "foul_review", "Foul Review"
+        GOAL = "goal", "Goal"
+        YELLOW_CARD = "yellow_card", "Yellow Card"
+        RED_CARD = "red_card", "Red Card"
+        SUBSTITUTION = "substitution", "Substitution"
+        KICK_OFF = "kick_off", "Kick Off"
+        HALF_TIME = "half_time", "Half Time"
+        FULL_TIME = "full_time", "Full Time"
+        NOTE = "note", "Note"
+
+    class Source(models.TextChoices):
+        LIVE = "live", "Live Session"
+        MANUAL = "manual", "Manual Entry"
+        SYSTEM = "system", "System Generated"
+
+    match = models.ForeignKey(
+        Match,
+        on_delete=models.CASCADE,
+        related_name="events",
+    )
+    live_event = models.ForeignKey(
+        "live_mode.LiveMatchEvent",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="match_events",
+        help_text="Link to original live event if imported from live session.",
+    )
+    event_type = models.CharField(max_length=30, choices=EventType.choices)
+    event_timestamp = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Wall-clock time when the event occurred.",
+    )
+    offset_seconds = models.FloatField(
+        null=True, blank=True,
+        help_text="Seconds from match start.",
+    )
+    team = models.ForeignKey(
+        Team,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="match_events",
+    )
+    primary_player_name = models.CharField(max_length=120, blank=True)
+    secondary_player_name = models.CharField(max_length=120, blank=True)
+    note = models.TextField(blank=True)
+    source = models.CharField(max_length=20, choices=Source.choices, default=Source.MANUAL)
+    is_public = models.BooleanField(
+        default=True,
+        help_text="If False, this event is hidden from public match timelines.",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="match_events",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["offset_seconds", "created_at"]
+
+    def __str__(self):
+        return f"{self.get_event_type_display()} @ {self.offset_seconds}s — Match #{self.match_id}"

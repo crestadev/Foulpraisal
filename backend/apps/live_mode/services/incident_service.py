@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 
 def create_incident(session, offset_seconds=None, trigger_reason=""):
     """Create a LiveIncident for a manual trigger."""
-    if session.status != LiveSession.Status.RUNNING:
+    if session.status not in (LiveSession.Status.RUNNING, LiveSession.Status.STREAM_READY):
         return None, f"Session is not running (status: {session.status})."
 
     now = timezone.now()
@@ -186,19 +186,58 @@ def process_incident_from_recording(incident, recording_path):
         )
         try:
             ai_result = _run_ai_inference(str(clip_path))
-            incident.ai_score = ai_result.get("probability")
-            incident.ai_label = ai_result.get("prediction", "")
-            incident.ai_explanation_type = "clip_level"
-            incident.ai_metadata = {
-                "logit": ai_result.get("logit"),
-                "threshold": ai_result.get("threshold"),
-                "num_views": ai_result.get("num_views"),
-            }
-            incident.ai_anchor_seconds = pre  # anchor at the trigger point
-            incident.save(update_fields=[
-                "ai_score", "ai_label", "ai_anchor_seconds",
-                "ai_explanation_type", "ai_metadata", "updated_at",
-            ])
+            prediction = ai_result.get("prediction", "")
+            scene_validation = ai_result.get("scene_validation")
+            confidence_flags = ai_result.get("confidence_flags", [])
+
+            if prediction == "invalid_scene":
+                # Clip failed football scene validation — do NOT store a foul probability
+                incident.ai_label = "invalid_scene"
+                incident.ai_score = None  # No probability — clip is out-of-domain
+                incident.ai_explanation_type = "scene_rejected"
+                incident.ai_metadata = {
+                    "scene_validation": scene_validation,
+                    "rejection_reason": scene_validation.get("reason", "Non-football content detected.") if scene_validation else "Non-football content detected.",
+                }
+                incident.processing_warning = (
+                    (incident.processing_warning or "")
+                    + " Clip failed football scene validation: AI foul analysis was not run."
+                ).strip()
+                incident.save(update_fields=[
+                    "ai_score", "ai_label", "ai_explanation_type",
+                    "ai_metadata", "processing_warning", "updated_at",
+                ])
+            else:
+                # Normal foul/no_foul or error result
+                incident.ai_score = ai_result.get("probability")
+                incident.ai_label = prediction
+                incident.ai_explanation_type = "clip_level"
+                incident.ai_metadata = {
+                    "logit": ai_result.get("logit"),
+                    "threshold": ai_result.get("threshold"),
+                    "num_views": ai_result.get("num_views"),
+                    "confidence_flags": confidence_flags,
+                    "scene_validation": scene_validation,
+                }
+                incident.ai_anchor_seconds = pre  # anchor at the trigger point
+
+                # Add warning for confidence issues
+                if confidence_flags:
+                    flag_msgs = []
+                    if "extreme_logit" in confidence_flags:
+                        flag_msgs.append("Model confidence may be unreliable (extreme logit).")
+                    if "low_confidence" in confidence_flags:
+                        flag_msgs.append("Low-confidence prediction — near decision boundary.")
+                    warning_text = " ".join(flag_msgs)
+                    incident.processing_warning = (
+                        (incident.processing_warning or "") + " " + warning_text
+                    ).strip()
+
+                incident.save(update_fields=[
+                    "ai_score", "ai_label", "ai_anchor_seconds",
+                    "ai_explanation_type", "ai_metadata",
+                    "processing_warning", "updated_at",
+                ])
         except Exception as exc:
             logger.error("AI inference failed for incident %s: %s", incident.pk, exc)
             incident.processing_warning = (

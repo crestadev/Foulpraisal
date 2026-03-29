@@ -7,6 +7,10 @@ from collections import defaultdict
 import os
 from apps.roles_permissions.permissions import OrgAccessActive
 from apps.roles_permissions.utils import user_has_permission, get_user_organization
+from apps.roles_permissions.permission_service import (
+    can_publish_match, can_hard_delete_temporary, can_hard_delete_any,
+    can_archive_match, is_system_owner as _is_sys_owner,
+)
 from services.storage import delete_file_field
 from .models import (
     Match,
@@ -15,6 +19,7 @@ from .models import (
     RosterPlayer,
     MatchTeamAssignment,
     MatchPlayerAssignment,
+    MatchEvent,
 )
 from .serializers import (
     MatchSerializer,
@@ -28,6 +33,7 @@ from .serializers import (
     RosterPlayerSerializer,
     MatchTeamAssignmentSerializer,
     MatchPlayerAssignmentSerializer,
+    MatchEventSerializer,
 )
 from . import services
 
@@ -50,7 +56,7 @@ def _org_match_queryset(user):
     # Further restrict to own uploads if user lacks matches.view
     if not user_has_permission(user, "matches.view"):
         qs = qs.filter(uploaded_by=user)
-    return qs
+    return qs.filter(is_archived=False)
 
 
 def _org_team_queryset(user):
@@ -77,6 +83,7 @@ class DashboardSummaryView(APIView):
             processing=Count("id", filter=Q(status="processing")),
             completed=Count("id", filter=Q(status="completed")),
             failed=Count("id", filter=Q(status="failed")),
+            live=Count("id", filter=Q(status="live")),
         )
         counts["teams"] = _org_team_queryset(user).count()
         return Response(counts)
@@ -89,6 +96,11 @@ class MatchListView(generics.ListAPIView):
 
     def get_queryset(self):
         return _org_match_queryset(self.request.user)
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["is_list"] = True
+        return ctx
 
 
 class MatchCreateView(generics.CreateAPIView):
@@ -158,7 +170,7 @@ class MatchUpdateView(APIView):
 
 
 class MatchDeleteView(APIView):
-    """DELETE /api/matches/<pk>/delete/ — requires matches.update permission."""
+    """DELETE /api/matches/<pk>/delete/ — enforces V1 delete policy."""
 
     def delete(self, request, pk):
         if not user_has_permission(request.user, "matches.update"):
@@ -168,14 +180,156 @@ class MatchDeleteView(APIView):
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        # Analysts (non-admin) can only delete matches they uploaded
+        from apps.roles_permissions.permission_service import is_org_admin
+        if not is_org_admin(request.user) and not _is_sys_owner(request.user):
+            if match.uploaded_by_id != request.user.pk:
+                return Response(
+                    {"detail": "You can only delete matches you uploaded."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         if match.analysis_jobs.filter(status__in=["pending", "running"]).exists():
             return Response(
                 {"detail": "Cannot delete while analysis is running."},
                 status=status.HTTP_409_CONFLICT,
             )
 
+        # Enforce V1 delete policy
+        if not can_hard_delete_temporary(request.user, match):
+            # Finalized records can only be archived (not hard-deleted) unless System Owner
+            if can_archive_match(request.user, match):
+                match.is_archived = True
+                match.save(update_fields=["is_archived"])
+                return Response({"detail": "Match archived (finalized records cannot be hard-deleted)."})
+            return Response(
+                {"detail": "This match cannot be deleted. Only temporary/unsynced matches can be removed."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # If this match has a linked live session, clean it up too
+        if match.source_type == "live":
+            session = getattr(match, "live_session_obj", None) or (
+                match.live_session if match.live_session_id else None
+            )
+            if session:
+                from apps.live_mode.services.storage_service import delete_session as svc_delete_session
+                session.match = None
+                session.save(update_fields=["match"])
+                svc_delete_session(session)
+
         services.delete_match(match)
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MatchImportLiveView(APIView):
+    """POST /api/matches/<pk>/import-live/ — import or re-sync live data."""
+
+    def post(self, request, pk):
+        if not user_has_permission(request.user, "matches.update"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            match = _org_match_queryset(request.user).get(pk=pk)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from services.post_live_import import import_post_live_to_match, ImportError as ImportErr
+
+        try:
+            match = import_post_live_to_match(match.pk, request.user)
+        except ImportErr as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(MatchSerializer(match, context={"request": request}).data)
+
+
+# ─── Match Visibility / Publication ──────────────────────────────────
+
+
+class MatchPublishView(APIView):
+    """PATCH /api/matches/<pk>/publish/ — change match visibility (private/org_only/public)."""
+
+    def patch(self, request, pk):
+        if not can_publish_match(request.user):
+            return Response({"detail": "Only Organization Admins can change match visibility."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            match = _org_match_queryset(request.user).get(pk=pk)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        visibility = request.data.get("visibility")
+        valid_choices = [c[0] for c in Match.Visibility.choices]
+        if visibility not in valid_choices:
+            return Response({"detail": f"Invalid visibility. Choose from: {valid_choices}"}, status=status.HTTP_400_BAD_REQUEST)
+
+        match.visibility = visibility
+        match.save(update_fields=["visibility"])
+        return Response(MatchSerializer(match, context={"request": request}).data)
+
+
+# ─── Match Archive / Restore ────────────────────────────────────────
+
+
+class MatchArchiveView(APIView):
+    """POST /api/matches/<pk>/archive/ — soft-archive a match."""
+
+    def post(self, request, pk):
+        try:
+            match = _org_match_queryset(request.user).get(pk=pk)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if not can_archive_match(request.user, match):
+            return Response({"detail": "You cannot archive this match."}, status=status.HTTP_403_FORBIDDEN)
+
+        match.is_archived = True
+        match.save(update_fields=["is_archived"])
+        return Response({"detail": "Match archived."})
+
+
+class MatchRestoreView(APIView):
+    """POST /api/matches/<pk>/restore/ — restore an archived match."""
+
+    def post(self, request, pk):
+        if not can_archive_match(request.user, Match.objects.get(pk=pk)):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            match = Match.objects.get(pk=pk, organization=get_user_organization(request.user))
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        match.is_archived = False
+        match.save(update_fields=["is_archived"])
+        return Response(MatchSerializer(match, context={"request": request}).data)
+
+
+# ─── Match Events (Unified) ─────────────────────────────────────────
+
+
+class MatchEventListCreateView(APIView):
+    """GET/POST /api/matches/<pk>/events/ — unified match event system."""
+
+    def get(self, request, pk):
+        try:
+            match = _org_match_queryset(request.user).get(pk=pk)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        events = match.events.select_related("team").order_by("offset_seconds", "created_at")
+        return Response(MatchEventSerializer(events, many=True).data)
+
+    def post(self, request, pk):
+        if not user_has_permission(request.user, "live.events") and not user_has_permission(request.user, "matches.update"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        try:
+            match = _org_match_queryset(request.user).get(pk=pk)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        serializer = MatchEventSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(match=match, created_by=request.user, source="manual")
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 # ─── Player Labels ──────────────────────────────────────────────────
@@ -370,6 +524,14 @@ class TeamDetailView(APIView):
         team = self._get_team(request, pk)
         if not team:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        # Ownership check: only admin or team creator can edit
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response(
+                    {"detail": "You can only edit teams you created."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         ser = TeamWriteSerializer(team, data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
         ser.save()
@@ -379,6 +541,14 @@ class TeamDetailView(APIView):
         team = self._get_team(request, pk)
         if not team:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        # Ownership check: only admin or team creator can delete
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response(
+                    {"detail": "You can only delete teams you created."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
         # Clean up logo file before deleting
         delete_file_field(team, "logo")
         team.delete()
@@ -391,7 +561,7 @@ class TeamDetailView(APIView):
 class TeamAnalyticsView(APIView):
     """
     GET /api/teams/<pk>/analytics/
-    Compute team stats from linked matches.
+    Compute team stats from all matches linked to this team (upload + live).
     """
 
     def get(self, request, pk):
@@ -400,104 +570,122 @@ class TeamAnalyticsView(APIView):
         except Team.DoesNotExist:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # ── Collect all match IDs for this team ──
-        assign_ids = set(
-            MatchTeamAssignment.objects
-            .filter(team=team)
-            .values_list("match_id", flat=True)
-        )
-        all_match_ids = assign_ids
-        if not all_match_ids:
-            return Response(self._empty_analytics(team))
+        from apps.analysis.models import AnalysisJob
+        from apps.live_mode.models import LiveSession, LiveMatchEvent, LiveIncident
 
-        # ── Determine home/away role per match ──
-        role_map = {}
-        for a in MatchTeamAssignment.objects.filter(match_id__in=all_match_ids, team=team):
-            role_map[a.match_id] = "home" if a.slot == 1 else "away"
+        entries = []
+        assign_qs = MatchTeamAssignment.objects.filter(team=team).select_related("match")
 
-        # ── Fetch matches ──
-        matches = (
-            Match.objects
-            .filter(pk__in=all_match_ids)
-            .prefetch_related("team_assignments__team")
-            .order_by("-created_at")
-        )
+        for a in assign_qs:
+            m = a.match
 
-        per_match = []
-        totals = {
-            "played": 0, "wins": 0, "draws": 0, "losses": 0,
-            "goals_scored": 0, "goals_conceded": 0,
-            "yellow_cards": 0, "red_cards": 0, "subs": 0,
-            "home_played": 0, "away_played": 0,
-            "home_goals_for": 0, "home_goals_against": 0,
-            "away_goals_for": 0, "away_goals_against": 0,
-        }
+            # Find opponent
+            opp_assign = MatchTeamAssignment.objects.filter(match=m).exclude(team=team).select_related("team").first()
+            opponent_name = opp_assign.team.name if opp_assign else (
+                m.team_2_name if a.slot == 1 else m.team_1_name
+            ) or "Unknown"
 
-        for m in matches:
-            role = role_map.get(m.pk)
-            opponent_name = None
-            for a in m.team_assignments.all():
-                if a.team_id != team.pk:
-                    opponent_name = a.team.name
-
-            per_match.append({
+            entry = {
                 "match_id": m.pk,
-                "title": m.title,
-                "opponent": opponent_name or "Unknown",
+                "live_session_id": None,
+                "title": m.title or f"vs {opponent_name}",
+                "opponent": opponent_name,
                 "date": m.created_at.isoformat(),
-                "role": role,
+                "role": "home" if a.slot == 1 else "away",
+                "source_type": m.source_type or "upload",
+                "status": m.status,
                 "goals_scored": 0,
                 "goals_conceded": 0,
                 "yellow_cards": 0,
                 "red_cards": 0,
-                "substitutions": 0,
                 "result": None,
                 "has_events": False,
-            })
-            totals["played"] += 1
+            }
 
-        recent_form = []
-        recent = []
+            # For live matches, pull real event data from the LiveSession
+            ls = getattr(m, "live_session_obj", None) or (
+                m.live_session if m.live_session_id else None
+            )
+            if ls:
+                entry["live_session_id"] = ls.pk
+                events = LiveMatchEvent.objects.filter(live_session=ls)
+                team_goals = events.filter(team=team, event_type="goal").count()
+                opp_goals = events.filter(event_type="goal").exclude(team=team).count()
+                team_yc = events.filter(team=team, event_type="yellow_card").count()
+                team_rc = events.filter(team=team, event_type="red_card").count()
+                has_ft = events.filter(event_type="full_time").exists()
+                has_events = events.exists()
+
+                entry["goals_scored"] = team_goals
+                entry["goals_conceded"] = opp_goals
+                entry["yellow_cards"] = team_yc
+                entry["red_cards"] = team_rc
+                entry["has_events"] = has_events
+
+                if has_ft and has_events:
+                    if team_goals > opp_goals:
+                        entry["result"] = "W"
+                    elif team_goals < opp_goals:
+                        entry["result"] = "L"
+                    else:
+                        entry["result"] = "D"
+
+            entries.append(entry)
+
+        entries.sort(key=lambda e: e["date"], reverse=True)
+
+        upload_count = sum(1 for e in entries if e["source_type"] == "upload")
+        live_count = sum(1 for e in entries if e["source_type"] == "live")
+
+        totals = {
+            "played": 0, "wins": 0, "draws": 0, "losses": 0,
+            "goals_scored": 0, "goals_conceded": 0,
+            "yellow_cards": 0, "red_cards": 0,
+            "upload_count": upload_count,
+            "live_count": live_count,
+        }
+
+        form = []
+        form_detail = []
+
+        for e in entries:
+            totals["played"] += 1
+            totals["goals_scored"] += e["goals_scored"]
+            totals["goals_conceded"] += e["goals_conceded"]
+            totals["yellow_cards"] += e["yellow_cards"]
+            totals["red_cards"] += e["red_cards"]
+
+            if e["result"] == "W":
+                totals["wins"] += 1
+            elif e["result"] == "L":
+                totals["losses"] += 1
+            elif e["result"] == "D":
+                totals["draws"] += 1
+
+            if e["result"] and len(form) < 5:
+                form.append(e["result"])
+                form_detail.append({
+                    "result": e["result"],
+                    "opponent": e["opponent"],
+                    "goals_scored": e["goals_scored"],
+                    "goals_conceded": e["goals_conceded"],
+                    "match_id": e.get("match_id"),
+                    "live_session_id": e.get("live_session_id"),
+                    "source_type": e["source_type"],
+                })
+
+        played = totals["played"] or 1
+        avg_cards = round((totals["yellow_cards"] + totals["red_cards"]) / played, 1)
 
         return Response({
             "team_id": team.pk,
             "team_name": team.name,
             "overview": totals,
-            "form": recent,
-            "form_detail": recent_form,
-            "avg_cards_per_match": 0,
-            "home_away": {
-                "home_played": totals["home_played"],
-                "away_played": totals["away_played"],
-                "home_goals_for": totals["home_goals_for"],
-                "home_goals_against": totals["home_goals_against"],
-                "away_goals_for": totals["away_goals_for"],
-                "away_goals_against": totals["away_goals_against"],
-            },
-            "matches": per_match,
+            "form": form,
+            "form_detail": form_detail,
+            "avg_cards_per_match": avg_cards,
+            "matches": entries,
         })
-
-    def _empty_analytics(self, team):
-        return {
-            "team_id": team.pk,
-            "team_name": team.name,
-            "overview": {
-                "played": 0, "wins": 0, "draws": 0, "losses": 0,
-                "goals_scored": 0, "goals_conceded": 0,
-                "yellow_cards": 0, "red_cards": 0, "subs": 0,
-                "home_played": 0, "away_played": 0,
-                "home_goals_for": 0, "home_goals_against": 0,
-                "away_goals_for": 0, "away_goals_against": 0,
-            },
-            "form": [],
-            "avg_cards_per_match": 0,
-            "home_away": {
-                "home_played": 0, "away_played": 0,
-                "home_goals_for": 0, "home_goals_against": 0,
-                "away_goals_for": 0, "away_goals_against": 0,
-            },
-            "matches": [],
-        }
 
 
 class TeamLogoView(APIView):
@@ -519,6 +707,11 @@ class TeamLogoView(APIView):
         team = self._get_team(request, pk)
         if not team:
             return Response({"detail": "Team not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response({"detail": "Only the team creator or an admin can modify this team."}, status=status.HTTP_403_FORBIDDEN)
 
         pic = request.FILES.get("logo")
         if not pic:
@@ -546,6 +739,12 @@ class TeamLogoView(APIView):
         team = self._get_team(request, pk)
         if not team:
             return Response({"detail": "Team not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response({"detail": "Only the team creator or an admin can modify this team."}, status=status.HTTP_403_FORBIDDEN)
+
         if team.logo and team.logo.name:
             delete_file_field(team, "logo")
             team.logo = None
@@ -579,6 +778,12 @@ class RosterPlayerListCreateView(APIView):
         team = self._get_team(request, team_pk)
         if not team:
             return Response({"detail": "Team not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response({"detail": "Only the team creator or an admin can modify this team."}, status=status.HTTP_403_FORBIDDEN)
+
         data = request.data.copy()
         data["team"] = team.pk
         ser = RosterPlayerSerializer(data=data)
@@ -607,6 +812,13 @@ class RosterPlayerDetailView(APIView):
         player = self._get_player(request, team_pk, pk)
         if not player:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        team = player.team
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response({"detail": "Only the team creator or an admin can modify this team."}, status=status.HTTP_403_FORBIDDEN)
+
         ser = RosterPlayerSerializer(player, data=request.data, partial=True)
         ser.is_valid(raise_exception=True)
         ser.save()
@@ -616,6 +828,13 @@ class RosterPlayerDetailView(APIView):
         player = self._get_player(request, team_pk, pk)
         if not player:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.roles_permissions.permission_service import is_org_admin, is_system_owner
+        team = player.team
+        if not is_system_owner(request.user) and not is_org_admin(request.user):
+            if team.created_by_id != request.user.pk:
+                return Response({"detail": "Only the team creator or an admin can modify this team."}, status=status.HTTP_403_FORBIDDEN)
+
         player.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

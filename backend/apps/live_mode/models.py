@@ -11,14 +11,38 @@ class LiveSession(models.Model):
     class Status(models.TextChoices):
         CREATED = "created"
         RUNNING = "running"
+        STREAM_READY = "stream_ready"
         STOPPING = "stopping"
         STOPPED = "stopped"
         FAILED = "failed"
+
+    class SourceType(models.TextChoices):
+        SCREEN = "screen", "Screen Share"
+        CAMERA = "camera", "Camera / Webcam"
+        VIRTUAL_CAMERA = "virtual_camera", "Virtual Camera (OBS / vMix)"
+        FILE_LIVE = "file_live", "File Playback (Simulated Live)"
+        RTSP = "rtsp", "RTSP Stream"
+
+    class SourceStatus(models.TextChoices):
+        INACTIVE = "inactive", "Inactive"
+        CONNECTING = "connecting", "Connecting"
+        ACTIVE = "active", "Active"
+        DEGRADED = "degraded", "Degraded"
+        RECONNECTING = "reconnecting", "Reconnecting"
+        FAILED = "failed", "Failed"
 
     organization = models.ForeignKey(
         "organizations.Organization",
         on_delete=models.CASCADE,
         related_name="live_sessions",
+    )
+    match = models.OneToOneField(
+        "matches.Match",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="live_session_obj",
+        help_text="Parent match record created when the session starts.",
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -27,8 +51,42 @@ class LiveSession(models.Model):
         related_name="live_sessions",
     )
     name = models.CharField(max_length=200, blank=True, help_text="Session/match name.")
-    source_type = models.CharField(max_length=30, default="screen")
+    home_team = models.ForeignKey(
+        "matches.Team",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="live_sessions_home",
+        help_text="Home team for this live session.",
+    )
+    away_team = models.ForeignKey(
+        "matches.Team",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="live_sessions_away",
+        help_text="Away team for this live session.",
+    )
+    source_type = models.CharField(
+        max_length=30,
+        choices=SourceType.choices,
+        default=SourceType.SCREEN,
+    )
     source_label = models.CharField(max_length=200, blank=True)
+    source_config = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text="Source-specific configuration (e.g. RTSP URL, device ID, file path).",
+    )
+    source_status = models.CharField(
+        max_length=20,
+        choices=SourceStatus.choices,
+        default=SourceStatus.INACTIVE,
+    )
+    source_status_message = models.CharField(
+        max_length=300, blank=True,
+        help_text="Human-readable source status detail.",
+    )
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.CREATED
     )
@@ -39,6 +97,18 @@ class LiveSession(models.Model):
     )
     full_recording_duration_seconds = models.FloatField(null=True, blank=True)
     recording_metadata = models.JSONField(default=dict, blank=True)
+    last_heartbeat_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Last time the operator's client sent a heartbeat.",
+    )
+    last_segment_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Last time a media segment was received from the operator.",
+    )
+    is_public = models.BooleanField(
+        default=False,
+        help_text="When True, all org members can watch this live session.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -87,6 +157,14 @@ class LiveIncident(models.Model):
     post_trigger_seconds = models.FloatField(default=2)
     trigger_type = models.CharField(max_length=30, default="manual")
     trigger_reason = models.CharField(max_length=200, blank=True)
+    trim_start_offset = models.FloatField(
+        null=True, blank=True,
+        help_text="Trim start offset in seconds from context start (manual_trim only).",
+    )
+    trim_end_offset = models.FloatField(
+        null=True, blank=True,
+        help_text="Trim end offset in seconds from context start (manual_trim only).",
+    )
     clip_file = models.FileField(
         upload_to="live_sessions/incidents/", null=True, blank=True
     )
@@ -142,3 +220,72 @@ class LiveTriggerLog(models.Model):
 
     def __str__(self):
         return f"TriggerLog for Incident {self.live_incident_id}"
+
+
+class LiveMatchEvent(models.Model):
+    """A match-level event (goal, card, substitution, phase marker) logged during a live session."""
+
+    class EventType(models.TextChoices):
+        GOAL = "goal", "Goal"
+        YELLOW_CARD = "yellow_card", "Yellow Card"
+        RED_CARD = "red_card", "Red Card"
+        SUBSTITUTION = "substitution", "Substitution"
+        KICK_OFF = "kick_off", "Kick Off"
+        HALF_TIME = "half_time", "Half Time"
+        FULL_TIME = "full_time", "Full Time"
+        PENALTY = "penalty", "Penalty"
+        CORNER = "corner", "Corner"
+        FREE_KICK = "free_kick", "Free Kick"
+        OFFSIDE = "offside", "Offside"
+        INJURY = "injury", "Injury / Stoppage"
+        VAR_CHECK = "var_check", "VAR Check"
+        RESUME_PLAY = "resume_play", "Resume Play"
+
+    class Source(models.TextChoices):
+        MANUAL = "manual", "Manual"
+        SYSTEM = "system", "System"
+
+    live_session = models.ForeignKey(
+        LiveSession, on_delete=models.CASCADE, related_name="match_events",
+    )
+    event_type = models.CharField(max_length=30, choices=EventType.choices)
+    event_timestamp = models.DateTimeField(
+        help_text="Wall-clock time when the event occurred.",
+    )
+    offset_seconds = models.FloatField(
+        null=True, blank=True,
+        help_text="Seconds from session start to this event.",
+    )
+    team = models.ForeignKey(
+        "matches.Team",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="live_match_events",
+        help_text="Team associated with this event (if applicable).",
+    )
+    primary_player_name = models.CharField(
+        max_length=120, blank=True,
+        help_text="e.g. goal scorer, booked player, player going off.",
+    )
+    secondary_player_name = models.CharField(
+        max_length=120, blank=True,
+        help_text="e.g. substitute coming on, assist provider.",
+    )
+    note = models.TextField(blank=True)
+    source = models.CharField(
+        max_length=20, choices=Source.choices, default=Source.MANUAL,
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="live_match_events",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["event_timestamp"]
+
+    def __str__(self):
+        return f"{self.get_event_type_display()} @ {self.offset_seconds}s"
