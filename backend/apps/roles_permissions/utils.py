@@ -16,13 +16,8 @@ def get_user_permissions(user):
         user_role = user.user_role
     except Exception:
         # Fallback for users that only have the legacy accounts.User.role value.
-        legacy_to_new_role = {
-            "admin": "org_admin",
-            "analyst": "analyst",
-            "referee": "referee",
-            "coach": "coach",
-        }
-        mapped_role_name = legacy_to_new_role.get(getattr(user, "role", ""), "")
+        from .role_constants import LEGACY_ROLE_MAP
+        mapped_role_name = LEGACY_ROLE_MAP.get(getattr(user, "role", ""), "")
         if not mapped_role_name:
             return set()
         from .models import Role

@@ -1,9 +1,15 @@
 """
-DRF permission classes for the new RBAC system.
-These replace the old hardcoded role checks in apps.accounts.permissions.
+DRF permission classes for the RBAC system.
+Uses the centralized permission_service for role checks.
 """
 from rest_framework import permissions
 from .utils import user_has_permission, user_has_plan_feature
+from .permission_service import (
+    get_role_name, can_operate_live, can_review_incidents, can_publish_match,
+    can_manage_members, can_archive_match, can_hard_delete_temporary,
+    can_hard_delete_any, is_system_owner as _is_sys_owner,
+)
+from .role_constants import ORG_ADMIN, REFEREE, ANALYST
 
 
 class OrgNotSuspended(permissions.BasePermission):
@@ -101,3 +107,67 @@ class IsOrgMember(permissions.BasePermission):
             request.user.is_authenticated
             and getattr(request.user, "organization_id", None) is not None
         )
+
+
+# ── V1 Role-based Permission Classes ─────────────────────────────────
+
+class IsReferee(permissions.BasePermission):
+    """Only allow referees."""
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return get_role_name(request.user) == REFEREE
+
+
+class IsAnalyst(permissions.BasePermission):
+    """Only allow analysts."""
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return get_role_name(request.user) == ANALYST
+
+
+class CanOperateLiveSession(permissions.BasePermission):
+    """Org Admin or Referee can operate live sessions."""
+    message = "Live Mode requires Org Admin or Referee role."
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        if _is_sys_owner(request.user):
+            return True
+        org = getattr(request.user, "organization", None)
+        if not org or not org.is_active or org.access_status != "active":
+            return False
+        return can_operate_live(request.user)
+
+
+class CanReviewIncidents(permissions.BasePermission):
+    """Org Admin, Referee, or Analyst can review incidents."""
+    message = "Incident review access required."
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return can_review_incidents(request.user)
+
+
+class CanPublishMatch(permissions.BasePermission):
+    """Only Org Admin can publish/unpublish matches."""
+    message = "Only Organization Admins can change match visibility."
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return can_publish_match(request.user)
+
+
+class CanManageMembers(permissions.BasePermission):
+    """Only Org Admin can manage members."""
+    message = "Only Organization Admins can manage members."
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return can_manage_members(request.user)
+

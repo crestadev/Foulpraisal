@@ -4,93 +4,25 @@ Run: python manage.py seed_rbac
 """
 from django.core.management.base import BaseCommand
 from apps.roles_permissions.models import Permission, Role, RolePermission
+from apps.roles_permissions.role_constants import (
+    ALL_PERMISSIONS, ROLE_PERMISSIONS, ROLE_DISPLAY, V1_ROLES, LEGACY_ROLE_MAP,
+)
 from apps.subscriptions.models import Plan, PlanFeature, PlanFeatureMapping
 
 
-# ─── Permission definitions ──────────────────────────────────────────
-PERMISSIONS = [
-    ("dashboard.view", "View Dashboard"),
-    ("matches.view", "View Matches"),
-    ("matches.create", "Create Matches"),
-    ("matches.update", "Update Matches"),
-    ("teams.view", "View Teams"),
-    ("teams.manage", "Manage Teams"),
-    ("analysis.run", "Run Analysis"),
-    ("analysis.view", "View Analysis Results"),
-    ("incidents.view", "View Incidents"),
-    ("incidents.review", "Review Incidents"),
-    ("incidents.override", "Override Incident Decisions"),
-    ("reports.view", "View Reports"),
-    ("reports.export", "Export Reports"),
-    ("members.view", "View Members"),
-    ("members.invite", "Invite Members"),
-    ("members.update_role", "Update Member Roles"),
-    ("subscription.view", "View Subscription"),
-    ("subscription.manage", "Manage Subscription"),
-    ("settings.manage", "Manage Organization Settings"),
-    ("owner.platform.view", "View Owner Platform"),
-    ("owner.billing.manage", "Manage Owner Billing"),
-]
+# ─── Permission definitions (from role_constants) ────────────────────
+PERMISSIONS = ALL_PERMISSIONS
 
-# ─── Role → Permission mappings ──────────────────────────────────────
-ROLE_DEFINITIONS = {
-    "system_owner": {
-        "display_name": "System Owner",
-        "description": "Global system administrator with full platform access.",
-        "is_system_role": True,
-        "permissions": [p[0] for p in PERMISSIONS],  # All permissions
-    },
-    "org_admin": {
-        "display_name": "Organization Admin",
-        "description": "Organization administrator with full org management access.",
-        "is_system_role": False,
-        "permissions": [
-            "dashboard.view", "matches.view", "matches.create", "matches.update",
-            "teams.view", "teams.manage",
-            "analysis.run", "analysis.view",
-            "incidents.view", "incidents.review", "incidents.override",
-            "reports.view", "reports.export",
-            "members.view", "members.invite", "members.update_role",
-            "subscription.view", "subscription.manage",
-            "settings.manage",
-        ],
-    },
-    "referee": {
-        "display_name": "Referee",
-        "description": "Match referee with review access.",
-        "is_system_role": False,
-        "permissions": [
-            "dashboard.view", "matches.view",
-            "analysis.view",
-            "incidents.view", "incidents.review",
-            "reports.view",
-        ],
-    },
-    "coach": {
-        "display_name": "Coach",
-        "description": "Team coach with viewing and basic analysis access.",
-        "is_system_role": False,
-        "permissions": [
-            "dashboard.view", "matches.view",
-            "teams.view",
-            "analysis.view",
-            "incidents.view",
-            "reports.view",
-        ],
-    },
-    "analyst": {
-        "display_name": "Analyst",
-        "description": "Match analyst with full analysis and reporting capabilities.",
-        "is_system_role": False,
-        "permissions": [
-            "dashboard.view", "matches.view", "matches.create", "matches.update",
-            "teams.view", "teams.manage",
-            "analysis.run", "analysis.view",
-            "incidents.view", "incidents.review",
-            "reports.view", "reports.export",
-        ],
-    },
-}
+# ─── Role definitions (built from role_constants) ────────────────────
+ROLE_DEFINITIONS = {}
+for role_name in V1_ROLES:
+    meta = ROLE_DISPLAY[role_name]
+    ROLE_DEFINITIONS[role_name] = {
+        "display_name": meta["display_name"],
+        "description": meta["description"],
+        "is_system_role": meta["is_system_role"],
+        "permissions": ROLE_PERMISSIONS[role_name],
+    }
 
 # ─── Plan feature definitions ────────────────────────────────────────
 PLAN_FEATURES = [
@@ -134,6 +66,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self._seed_permissions()
+        self._migrate_legacy_roles()
         self._seed_roles()
         self._seed_plan_features()
         self._seed_plans()
@@ -141,15 +74,44 @@ class Command(BaseCommand):
 
     def _seed_permissions(self):
         for codename, name in PERMISSIONS:
-            Permission.objects.get_or_create(
+            perm, created = Permission.objects.get_or_create(
                 codename=codename,
                 defaults={"name": name},
             )
+            if not created:
+                perm.name = name
+                perm.save(update_fields=["name"])
         self.stdout.write(f"  Permissions: {len(PERMISSIONS)} ensured.")
+
+    def _migrate_legacy_roles(self):
+        """Restore match_official back to referee and reassign coach→analyst."""
+        # Rename match_official back to referee if it exists
+        mo_role = Role.objects.filter(name="match_official").first()
+        referee_role = Role.objects.filter(name="referee").first()
+
+        if mo_role and not referee_role:
+            mo_role.name = "referee"
+            mo_role.display_name = "Referee"
+            mo_role.description = "Operational live match user — runs live sessions, flags incidents, adds events."
+            mo_role.save()
+            self.stdout.write("  Renamed role 'match_official' → 'referee'.")
+
+        # Reassign coach users to analyst
+        coach_role = Role.objects.filter(name="coach").first()
+        analyst_role = Role.objects.filter(name="analyst").first()
+        if coach_role and analyst_role:
+            from apps.roles_permissions.models import UserRole
+            migrated = UserRole.objects.filter(role=coach_role).update(role=analyst_role)
+            if migrated:
+                self.stdout.write(f"  Migrated {migrated} coach user(s) → analyst.")
+            # Clean up old coach role permissions and delete role
+            coach_role.role_permissions.all().delete()
+            coach_role.delete()
+            self.stdout.write("  Removed legacy 'coach' role.")
 
     def _seed_roles(self):
         for role_name, defn in ROLE_DEFINITIONS.items():
-            role, _ = Role.objects.get_or_create(
+            role, created = Role.objects.get_or_create(
                 name=role_name,
                 defaults={
                     "display_name": defn["display_name"],
@@ -157,11 +119,28 @@ class Command(BaseCommand):
                     "is_system_role": defn["is_system_role"],
                 },
             )
-            # Sync permissions
-            for perm_codename in defn["permissions"]:
+            if not created:
+                # Update metadata in case it changed
+                role.display_name = defn["display_name"]
+                role.description = defn["description"]
+                role.is_system_role = defn["is_system_role"]
+                role.save()
+
+            # Sync permissions: remove stale, add new
+            current_perms = set(role.role_permissions.values_list("permission__codename", flat=True))
+            desired_perms = set(defn["permissions"])
+
+            # Remove permissions no longer in the role
+            stale = current_perms - desired_perms
+            if stale:
+                RolePermission.objects.filter(role=role, permission__codename__in=stale).delete()
+
+            # Add missing permissions
+            for perm_codename in desired_perms - current_perms:
                 perm = Permission.objects.filter(codename=perm_codename).first()
                 if perm:
                     RolePermission.objects.get_or_create(role=role, permission=perm)
+
             self.stdout.write(f"  Role '{role_name}': {len(defn['permissions'])} permissions.")
 
     def _seed_plan_features(self):
