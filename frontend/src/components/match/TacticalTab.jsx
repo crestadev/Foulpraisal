@@ -67,10 +67,10 @@ export default function TacticalTab({ analytics, teamNames }) {
 
 function EmptyTactical({ message, hint }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center">
-      <Crosshair size={32} className="text-slate-300" />
-      <p className="text-sm font-semibold text-slate-600">{message}</p>
-      {hint && <p className="text-xs text-slate-400 max-w-sm">{hint}</p>}
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-20 text-center shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+      <Crosshair size={32} className="text-slate-300 dark:text-slate-600" />
+      <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">{message}</p>
+      {hint && <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm">{hint}</p>}
     </div>
   );
 }

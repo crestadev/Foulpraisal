@@ -20,15 +20,15 @@ export default function IncidentMiniPitch({ analytics, candidate, compact = fals
   if (!localization) {
     return (
       <div
-        className={`rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 px-4 text-center ${
+        className={`rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 text-center ${
           compact ? "py-4" : "py-6"
         }`}
       >
-        <MapPin size={compact ? 18 : 24} className="mx-auto text-slate-300 mb-2" />
-        <p className={`${compact ? "text-[10px]" : "text-xs"} font-medium text-slate-500`}>
+        <MapPin size={compact ? 18 : 24} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+        <p className={`${compact ? "text-[10px]" : "text-xs"} font-medium text-slate-500 dark:text-slate-400`}>
           Estimated Incident Location Unavailable
         </p>
-        <p className={`${compact ? "text-[9px]" : "text-[11px]"} text-slate-400 mt-0.5`}>
+        <p className={`${compact ? "text-[9px]" : "text-[11px]"} text-slate-400 dark:text-slate-500 mt-0.5`}>
           Requires valid calibration and projected tracking data
         </p>
       </div>
@@ -71,7 +71,7 @@ export default function IncidentMiniPitch({ analytics, candidate, compact = fals
       {!compact && (
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h4 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2">
               <MapPin size={14} className="text-amber-500" />
               Estimated Incident Location
             </h4>
@@ -79,7 +79,7 @@ export default function IncidentMiniPitch({ analytics, candidate, compact = fals
               Calibrated tracking estimate · Nearest frame {snapshotFrame}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 px-2.5 py-1 text-[11px] font-semibold">
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 text-amber-700 dark:text-amber-300 px-2.5 py-1 text-[11px] font-semibold">
             <MapPin size={10} />
             {zoneLabel}
           </span>

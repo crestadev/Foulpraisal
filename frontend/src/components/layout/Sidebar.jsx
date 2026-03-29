@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Upload, LogOut, Shield, Users, Eye, Film, Settings,
   UsersRound, Mail, UserPlus, CreditCard, Crown, Building2, ShieldCheck,
-  Radio,
+  Radio, MonitorPlay,
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import useAccess from "../../hooks/useAccess";
@@ -12,33 +12,32 @@ import AppLogo from "../ui/AppLogo";
 /* Organisation-role badge config (no system_owner here — owner has its own layout). */
 const ORG_ROLE_LABELS = {
   org_admin: "Organization Admin",
-  analyst: "Analyst",
   referee: "Referee",
-  coach: "Coach",
+  analyst: "Analyst",
   admin: "Administrator",
 };
 
 const ORG_ROLE_COLORS = {
   org_admin: "bg-purple-500/20 text-purple-300",
-  analyst: "bg-blue-500/20 text-blue-300",
   referee: "bg-emerald-500/20 text-emerald-300",
-  coach: "bg-orange-500/20 text-orange-300",
+  analyst: "bg-blue-500/20 text-blue-300",
   admin: "bg-purple-500/20 text-purple-300",
 };
 
 const ORG_ROLE_ICONS = {
   org_admin: Shield,
-  analyst: Users,
   referee: Eye,
-  coach: UsersRound,
+  analyst: Users,
   admin: Shield,
 };
 
 /** Organization-scoped navigation items — workspace section. */
 const orgWorkspaceItems = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
-  { to: "/matches", label: "Matches", icon: Film, permission: "matches.view" },
+  { to: "/matches", label: "Matches", icon: Film, permission: "matches.view", hideRoles: ["referee"] },
   { to: "/upload", label: "Upload / Analyze", icon: Upload, permission: "matches.create" },
+  { to: "/live-mode", label: "Live Mode", icon: Radio, roles: ["org_admin", "referee"] },
+  { to: "/watch-live", label: "Watch Live", icon: MonitorPlay },
   { to: "/teams", label: "Teams", icon: UsersRound, permission: "teams.view" },
   { to: "/contact", label: "Contact Us", icon: Mail },
   { to: "/settings", label: "Settings", icon: Settings },
@@ -46,10 +45,9 @@ const orgWorkspaceItems = [
 
 /** Organization admin-only items. */
 const orgAdminItems = [
-  { to: "/live-mode", label: "Live Mode", icon: Radio, role: "org_admin" },
   { to: "/members", label: "Members", icon: UserPlus, permission: "members.view", feature: "member_management" },
   { to: "/support-inbox", label: "Support Inbox", icon: Mail, permission: "members.view" },
-  { to: "/subscription", label: "Subscription", icon: CreditCard, permission: "subscription.view" },
+  { to: "/subscription", label: "Subscription", icon: CreditCard, permission: "subscription.view", roles: ["org_admin"] },
 ];
 
 function NavItem({ to, label, icon: Icon }) {
@@ -93,6 +91,9 @@ export default function Sidebar() {
   const visibleWorkspaceItems = orgWorkspaceItems.filter((item) => {
     if (item.permission && !hasPermission(item.permission)) return false;
     if (item.feature && !hasPlanFeature(item.feature)) return false;
+    if (item.role && orgRoleName !== item.role && !isSystemOwner) return false;
+    if (item.roles && !item.roles.includes(orgRoleName) && !isSystemOwner) return false;
+    if (item.hideRoles && item.hideRoles.includes(orgRoleName) && !isSystemOwner) return false;
     if (restricted && restrictedPaths.includes(item.to)) return false;
     return true;
   });
@@ -101,6 +102,7 @@ export default function Sidebar() {
     if (item.permission && !hasPermission(item.permission)) return false;
     if (item.feature && !hasPlanFeature(item.feature)) return false;
     if (item.role && orgRoleName !== item.role && !isSystemOwner) return false;
+    if (item.roles && !item.roles.includes(orgRoleName) && !isSystemOwner) return false;
     if (restricted && restrictedPaths.includes(item.to)) return false;
     return true;
   });

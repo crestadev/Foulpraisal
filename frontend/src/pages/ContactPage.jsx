@@ -1,18 +1,15 @@
 import { Link } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
-import useAccess from "../hooks/useAccess";
-import Sidebar from "../components/layout/Sidebar";
-import OwnerSidebar from "../components/layout/OwnerSidebar";
 import Contact from "./Contact";
 import { Loader2 } from "lucide-react";
 
 /**
- * Smart wrapper: renders Contact inside the app shell (with Sidebar)
- * for authenticated users, or inside a minimal public layout for guests.
+ * Smart wrapper: renders Contact directly for authenticated users
+ * (AppLayout already provides the sidebar), or inside a minimal
+ * public layout for guests.
  */
 export default function ContactPage() {
   const { user, loading } = useAuth();
-  const { isSystemOwner } = useAccess();
 
   if (loading) {
     return (
@@ -22,17 +19,9 @@ export default function ContactPage() {
     );
   }
 
-  // Authenticated → app shell with sidebar (owner sees OwnerSidebar)
+  // Authenticated → rendered inside AppLayout which provides sidebar
   if (user) {
-    const SidebarComponent = isSystemOwner ? OwnerSidebar : Sidebar;
-    return (
-      <div className="flex h-screen overflow-hidden bg-slate-100 dark:bg-slate-900">
-        <SidebarComponent />
-        <main className="flex-1 overflow-y-auto bg-[radial-gradient(circle_at_top,rgba(59,130,246,0.06),transparent_28%),radial-gradient(circle_at_bottom_right,rgba(14,165,233,0.08),transparent_30%)]">
-          <Contact />
-        </main>
-      </div>
-    );
+    return <Contact />;
   }
 
   // Guest → minimal public layout

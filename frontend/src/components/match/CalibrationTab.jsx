@@ -34,10 +34,10 @@ export default function CalibrationTab({ matchId, onCalibrationSaved }) {
       {calData ? (
         <CalibrationSummary cal={calData} />
       ) : (
-        <div className="rounded-xl border border-dashed border-slate-200 bg-white p-6 text-center">
-          <Crosshair size={28} className="mx-auto text-slate-300 mb-3" />
-          <p className="text-sm font-semibold text-slate-600">No calibration set up yet</p>
-          <p className="text-xs text-slate-400 mt-1">
+        <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 p-6 text-center shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+          <Crosshair size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-3" />
+          <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">No calibration set up yet</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
             Use the calibration tool below to map video coordinates to real pitch positions.
           </p>
         </div>
@@ -72,23 +72,23 @@ export default function CalibrationTab({ matchId, onCalibrationSaved }) {
 function CalibrationSummary({ cal }) {
   const q = cal.quality || "unknown";
   const qColors = {
-    excellent: "border-green-200 bg-green-50",
-    good: "border-green-200 bg-green-50",
-    weak: "border-amber-200 bg-amber-50",
-    invalid: "border-red-200 bg-red-50",
+    excellent: "border-green-200 dark:border-green-800/50 bg-green-50 dark:bg-green-900/20",
+    good: "border-green-200 dark:border-green-800/50 bg-green-50 dark:bg-green-900/20",
+    weak: "border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-900/20",
+    invalid: "border-red-200 dark:border-red-800/50 bg-red-50 dark:bg-red-900/20",
   };
   const qBadge = {
-    excellent: "bg-green-100 text-green-800",
-    good: "bg-green-100 text-green-800",
-    weak: "bg-amber-100 text-amber-800",
-    invalid: "bg-red-100 text-red-800",
+    excellent: "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300",
+    good: "bg-green-100 dark:bg-green-900/40 text-green-800 dark:text-green-300",
+    weak: "bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300",
+    invalid: "bg-red-100 dark:bg-red-900/40 text-red-800 dark:text-red-300",
   };
 
   const pointCount = cal.image_points?.length || 0;
   const warnings = cal.quality_details?.warnings || [];
 
   return (
-    <div className={`rounded-xl border p-5 ${qColors[q] || "border-slate-200 bg-white"}`}>
+    <div className={`rounded-xl border p-5 shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 ${qColors[q] || "border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800"}`}>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
           {q === "excellent" || q === "good" ? (
@@ -98,9 +98,9 @@ function CalibrationSummary({ cal }) {
           ) : (
             <AlertTriangle size={18} className="text-red-600" />
           )}
-          <h3 className="text-sm font-semibold text-slate-800">Calibration Status</h3>
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Calibration Status</h3>
         </div>
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${qBadge[q] || "bg-slate-100 text-slate-600"}`}>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${qBadge[q] || "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300"}`}>
           {q.charAt(0).toUpperCase() + q.slice(1)}
         </span>
       </div>
@@ -115,7 +115,7 @@ function CalibrationSummary({ cal }) {
       {warnings.length > 0 && (
         <div className="mt-4 space-y-1.5">
           {warnings.map((w, i) => (
-            <div key={i} className="flex items-start gap-1.5 text-xs text-amber-700">
+            <div key={i} className="flex items-start gap-1.5 text-xs text-amber-700 dark:text-amber-400">
               <AlertTriangle size={12} className="mt-0.5 shrink-0" />
               <span>{w}</span>
             </div>
@@ -129,8 +129,8 @@ function CalibrationSummary({ cal }) {
 function StatItem({ label, value }) {
   return (
     <div>
-      <div className="text-xs text-slate-500">{label}</div>
-      <div className="text-sm font-semibold text-slate-800">{value}</div>
+      <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
+      <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{value}</div>
     </div>
   );
 }

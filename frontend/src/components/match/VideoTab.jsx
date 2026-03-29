@@ -14,12 +14,12 @@ export default function VideoTab({ job, match, seekTo, analytics, foulReviewCont
 
   if (!activeUrl) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center">
-        <AlertTriangle size={32} className="text-slate-300" />
-        <h3 className="text-sm font-semibold text-slate-600">
+      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-20 text-center shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+        <AlertTriangle size={32} className="text-slate-300 dark:text-slate-600" />
+        <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300">
           Video not available
         </h3>
-        <p className="text-xs text-slate-400 max-w-sm">
+        <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm">
           No video is available for this match yet.
         </p>
       </div>
@@ -107,8 +107,8 @@ function VideoPlayer({ videoUrl, posterUrl, seekTo, label = "Annotated Video", f
     return (
       <div className="app-section-card p-6 text-center">
         <XCircle size={32} className="mx-auto text-slate-400 mb-3" />
-        <p className="text-sm font-medium text-slate-600">Video preview could not be played.</p>
-        <p className="text-xs text-slate-400 mt-1">The file may be missing or use an unsupported format.</p>
+        <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Video preview could not be played.</p>
+        <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">The file may be missing or use an unsupported format.</p>
       </div>
     );
   }
@@ -116,8 +116,8 @@ function VideoPlayer({ videoUrl, posterUrl, seekTo, label = "Annotated Video", f
   return (
     <>
       <div className="app-section-card overflow-hidden">
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 px-5 py-3">
+          <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
             <Play size={16} />
             {label}
           </h3>
@@ -125,7 +125,7 @@ function VideoPlayer({ videoUrl, posterUrl, seekTo, label = "Annotated Video", f
             {foulReviewContext && (
               <button
                 onClick={handleReplayIncident}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-100 transition"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/30 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition"
               >
                 <RotateCcw size={12} />
                 Replay Incident
@@ -191,14 +191,14 @@ function VideoPlayer({ videoUrl, posterUrl, seekTo, label = "Annotated Video", f
 
 function FoulReviewBanner({ candidate, onBack }) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+    <div className="flex items-center justify-between rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-900/20 px-4 py-3 shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
       <div className="flex items-center gap-3">
-        <Shield size={18} className="text-amber-600 shrink-0" />
+        <Shield size={18} className="text-amber-600 dark:text-amber-400 shrink-0" />
         <div>
-          <p className="text-sm font-semibold text-amber-800">
+          <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">
             Reviewing AI foul candidate: {candidate.incident_id || "Unknown"}
           </p>
-          <p className="text-xs text-amber-600">
+          <p className="text-xs text-amber-600 dark:text-amber-400">
             Match time: {formatTime(candidate.start_time_s)} – {formatTime(candidate.end_time_s)}
             {candidate.prob_foul != null && ` · Foul score: ${(candidate.prob_foul * 100).toFixed(1)}%`}
           </p>
@@ -207,7 +207,7 @@ function FoulReviewBanner({ candidate, onBack }) {
       {onBack && (
         <button
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 transition shrink-0"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/30 transition shrink-0"
         >
           <ArrowLeft size={12} />
           Back to Foul Review
@@ -245,11 +245,11 @@ function IncidentTimeStrip({ candidate, analytics }) {
   const widthPct = Math.max(0.5, endPct - startPct);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
-      <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wide mb-2">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 px-4 py-3 shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
         Incident Position in Match Timeline
       </p>
-      <div className="relative h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+      <div className="relative h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
         <div
           className="absolute top-0 h-full rounded-full bg-amber-400"
           style={{ left: `${startPct}%`, width: `${widthPct}%` }}
@@ -271,8 +271,8 @@ function IncidentContextCard({ candidate }) {
   const isFoul = candidate.predicted_label === "foul";
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3.5">
-      <h4 className="text-[11px] font-semibold text-slate-500 uppercase tracking-wide mb-2">
+    <div className="rounded-xl border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 p-3.5 shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+      <h4 className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-2">
         Review Context
       </h4>
       <div className="space-y-1.5">
@@ -300,10 +300,10 @@ function IncidentContextCard({ candidate }) {
   );
 }
 
-function CtxRow({ label, value, valueClass = "text-slate-700", mono = false }) {
+function CtxRow({ label, value, valueClass = "text-slate-700 dark:text-slate-200", mono = false }) {
   return (
     <div className="flex justify-between text-[11px]">
-      <span className="text-slate-400">{label}</span>
+      <span className="text-slate-400 dark:text-slate-500">{label}</span>
       <span className={`font-medium ${mono ? "font-mono" : ""} ${valueClass}`}>{value}</span>
     </div>
   );

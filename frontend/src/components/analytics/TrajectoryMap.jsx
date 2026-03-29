@@ -59,7 +59,7 @@ export default function TrajectoryMap({
   if (!trajectories || playerIds.length === 0) {
     if (calibrationStatus !== "calibrated") {
       return (
-        <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-6 px-4 text-sm text-slate-500">
+        <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 py-6 px-4 text-sm text-slate-500 dark:text-slate-400">
           <AlertTriangle size={16} className="text-amber-500 shrink-0" />
           Trajectory data requires pitch calibration.
         </div>
@@ -82,7 +82,7 @@ export default function TrajectoryMap({
       <div className="mb-3 flex flex-wrap items-center gap-4">
         {/* Trail length */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500">Trail:</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Trail:</span>
           {TRAIL_OPTIONS.map((opt) => (
             <button
               key={opt.label}
@@ -90,7 +90,7 @@ export default function TrajectoryMap({
               className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
                 trailLen === opt.value
                   ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  : "bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
               }`}
             >
               {opt.label}
@@ -100,7 +100,7 @@ export default function TrajectoryMap({
 
         {/* Player selector */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500">Player:</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Player:</span>
           <select
             value={selectedPlayer}
             onChange={(e) => setSelectedPlayer(e.target.value)}

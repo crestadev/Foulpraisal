@@ -91,12 +91,12 @@ function SortableTeamTable({ label, list, accent, playerLabels }) {
                         <td className="py-2 pr-3 tabular-nums">
                           {p.total_distance > 0
                             ? p.total_distance.toFixed(0)
-                            : <span className="text-slate-300" title="Insufficient calibrated samples">N/A</span>}
+                            : <span className="text-slate-300 dark:text-slate-600" title="Insufficient calibrated samples">N/A</span>}
                         </td>
                         <td className="py-2 pr-3 tabular-nums">
                           {p.avg_speed > 0
                             ? `${p.avg_speed.toFixed(1)} km/h`
-                            : <span className="text-slate-300" title="Insufficient calibrated samples">N/A</span>}
+                            : <span className="text-slate-300 dark:text-slate-600" title="Insufficient calibrated samples">N/A</span>}
                         </td>
                         <td className="py-2 pr-3 tabular-nums">
                           {p.max_speed > 0

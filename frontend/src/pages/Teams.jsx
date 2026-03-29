@@ -28,6 +28,8 @@ import {
 } from "../api/teams";
 import Header from "../components/layout/Header";
 import { PageContainer, Pagination } from "../components/ui";
+import useAuth from "../hooks/useAuth";
+import useAccess from "../hooks/useAccess";
 
 // ── Colour presets ──────────────────────────────────────────────────
 
@@ -49,6 +51,9 @@ const SORT_OPTIONS = [
 
 export default function Teams() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { isSystemOwner, roleName } = useAccess();
+  const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -60,6 +65,7 @@ export default function Teams() {
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("most-matches");
   const [page, setPage] = useState(1);
+  const [viewFilter, setViewFilter] = useState("all"); // "all" | "mine"
 
   const load = useCallback(() => {
     listTeams()
@@ -95,6 +101,11 @@ export default function Teams() {
   const filteredTeams = useMemo(() => {
     let list = teams;
 
+    // ownership filter
+    if (viewFilter === "mine" && user?.id) {
+      list = list.filter((t) => t.created_by === user.id);
+    }
+
     if (search.trim()) {
       const q = search.trim().toLowerCase();
       list = list.filter((t) =>
@@ -123,9 +134,9 @@ export default function Teams() {
     }
 
     return list;
-  }, [teams, search, sortBy]);
+  }, [teams, search, sortBy, viewFilter, user?.id]);
 
-  useEffect(() => { setPage(1); }, [search, sortBy]);
+  useEffect(() => { setPage(1); }, [search, sortBy, viewFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredTeams.length / TEAMS_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -142,6 +153,26 @@ export default function Teams() {
             {teams.length} team{teams.length !== 1 && "s"}
             {search.trim() && ` · ${filteredTeams.length} shown`}
           </p>
+
+          {/* View filter chips */}
+          {!isAdmin && (
+            <div className="flex gap-1.5">
+              {[{ value: "all", label: "All Teams" }, { value: "mine", label: "My Created Teams" }].map((f) => (
+                <button
+                  key={f.value}
+                  onClick={() => setViewFilter(f.value)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                    viewFilter === f.value
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
+
           <button onClick={() => setShowCreate(true)} className="btn-primary shrink-0">
             <Plus size={16} /> Create Team
           </button>
@@ -196,6 +227,8 @@ export default function Teams() {
                 <TeamCard
                   key={t.id}
                   team={t}
+                  currentUserId={user?.id}
+                  isAdmin={isAdmin}
                   onOpen={() => navigate(`/teams/${t.id}`)}
                   onEdit={() => setEditingTeam(t)}
                   onDelete={() => setDeleteTarget(t)}
@@ -281,7 +314,8 @@ function TeamLogo({ team, size = "md" }) {
 
 // ── Team Card ───────────────────────────────────────────────────────
 
-function TeamCard({ team, onOpen, onEdit, onDelete }) {
+function TeamCard({ team, currentUserId, isAdmin, onOpen, onEdit, onDelete }) {
+  const canModify = isAdmin || team.created_by === currentUserId;
   const matchCount = team.match_count || 0;
   const latestDate = team.latest_match_date
     ? new Date(team.latest_match_date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
@@ -292,7 +326,7 @@ function TeamCard({ team, onOpen, onEdit, onDelete }) {
 
   return (
     <div
-      className="group flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
+      className="group flex flex-col rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
       onClick={onOpen}
     >
       <div className="flex-1 p-5">
@@ -356,15 +390,19 @@ function TeamCard({ team, onOpen, onEdit, onDelete }) {
         <button onClick={onOpen} className="btn-secondary px-3 py-1.5 text-xs">
           <Eye size={13} /> View
         </button>
-        <button onClick={onEdit} className="btn-secondary px-3 py-1.5 text-xs">
-          <Pencil size={13} /> Edit
-        </button>
-        <button
-          onClick={onDelete}
-          className="btn-secondary ml-auto border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
-        >
-          <Trash2 size={13} />
-        </button>
+        {canModify && (
+          <button onClick={onEdit} className="btn-secondary px-3 py-1.5 text-xs">
+            <Pencil size={13} /> Edit
+          </button>
+        )}
+        {canModify && (
+          <button
+            onClick={onDelete}
+            className="btn-secondary ml-auto border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
+          >
+            <Trash2 size={13} />
+          </button>
+        )}
       </div>
     </div>
   );

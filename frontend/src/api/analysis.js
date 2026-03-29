@@ -56,3 +56,8 @@ export const getFoulCandidates = (matchId) =>
 
 export const updateCandidateReview = (candidateId, data) =>
   http.patch(`/analysis/foul-candidates/${candidateId}/review/`, data);
+
+// ─── Match Foul Incidents (imported from live) ──────────────────
+
+export const getMatchFoulIncidents = (matchId) =>
+  http.get(`/analysis/match-foul-incidents/${matchId}/`);

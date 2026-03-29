@@ -38,6 +38,17 @@ const OwnerSupportMessages = lazy(() => import("../pages/owner/OwnerSupportMessa
 const OwnerVerificationQueue = lazy(() => import("../pages/owner/OwnerVerificationQueue"));
 const LiveModePage = lazy(() => import("../pages/live/LiveModePage"));
 const LiveSessionPage = lazy(() => import("../pages/live/LiveSessionPage"));
+const IncidentReviewPage = lazy(() => import("../pages/live/IncidentReviewPage"));
+const WatchLivePage = lazy(() => import("../pages/live/WatchLivePage"));
+const WatchSessionPage = lazy(() => import("../pages/live/WatchSessionPage"));
+
+/* Public web pages (unauthenticated) */
+const PublicLayout = lazy(() => import("../components/layout/PublicLayout"));
+const PublicHome = lazy(() => import("../pages/public/PublicHome"));
+const PublicMatches = lazy(() => import("../pages/public/PublicMatches"));
+const PublicMatchDetail = lazy(() => import("../pages/public/PublicMatchDetail"));
+const PublicTeams = lazy(() => import("../pages/public/PublicTeams"));
+const PublicTeamDetail = lazy(() => import("../pages/public/PublicTeamDetail"));
 
 const ChartLoader = (
   <div className="flex justify-center py-20">
@@ -91,12 +102,18 @@ export default function AppRoutes() {
         }
       >
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/matches" element={<MatchList />} />
+        <Route path="/matches" element={
+          <ProtectedRoute hideRoles={["referee"]}>
+            <MatchList />
+          </ProtectedRoute>
+        } />
         <Route
           path="/matches/:id"
           element={
             <Suspense fallback={ChartLoader}>
-              <MatchDetail />
+              <ProtectedRoute hideRoles={["referee"]}>
+                <MatchDetail />
+              </ProtectedRoute>
             </Suspense>
           }
         />
@@ -143,8 +160,8 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
-        <Route path="/subscription" element={<Subscription />} />
-        <Route path="/subscription/payment-return" element={<PaymentReturn />} />
+        <Route path="/subscription" element={<ProtectedRoute roles={["org_admin"]}><Subscription /></ProtectedRoute>} />
+        <Route path="/subscription/payment-return" element={<ProtectedRoute roles={["org_admin"]}><PaymentReturn /></ProtectedRoute>} />
         <Route
           path="/support-inbox"
           element={
@@ -157,7 +174,7 @@ export default function AppRoutes() {
           path="/live-mode"
           element={
             <Suspense fallback={ChartLoader}>
-              <ProtectedRoute roles={["org_admin"]}>
+              <ProtectedRoute roles={["org_admin", "referee"]}>
                 <LiveModePage />
               </ProtectedRoute>
             </Suspense>
@@ -167,12 +184,53 @@ export default function AppRoutes() {
           path="/live-mode/session/:id"
           element={
             <Suspense fallback={ChartLoader}>
-              <ProtectedRoute roles={["org_admin"]}>
+              <ProtectedRoute roles={["org_admin", "referee"]}>
                 <LiveSessionPage />
               </ProtectedRoute>
             </Suspense>
           }
         />
+        <Route
+          path="/live-mode/session/:sessionId/incident/:incidentId"
+          element={
+            <Suspense fallback={ChartLoader}>
+              <ProtectedRoute roles={["org_admin", "referee"]}>
+                <IncidentReviewPage />
+              </ProtectedRoute>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/watch-live"
+          element={
+            <Suspense fallback={ChartLoader}>
+              <WatchLivePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/watch-live/:id"
+          element={
+            <Suspense fallback={ChartLoader}>
+              <WatchSessionPage />
+            </Suspense>
+          }
+        />
+      </Route>
+
+      {/* ── Public Web Pages (no auth required) ── */}
+      <Route
+        element={
+          <Suspense fallback={ChartLoader}>
+            <PublicLayout />
+          </Suspense>
+        }
+      >
+        <Route path="/public" element={<PublicHome />} />
+        <Route path="/public/matches" element={<PublicMatches />} />
+        <Route path="/public/matches/:id" element={<PublicMatchDetail />} />
+        <Route path="/public/teams" element={<PublicTeams />} />
+        <Route path="/public/teams/:id" element={<PublicTeamDetail />} />
       </Route>
 
       {/* Fallback */}

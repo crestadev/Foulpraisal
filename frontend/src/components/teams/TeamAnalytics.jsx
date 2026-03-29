@@ -9,16 +9,16 @@ import {
   Trophy,
   Target,
   ShieldAlert,
-  ArrowRightLeft,
   BarChart3,
   Swords,
-  Home,
-  Plane,
   ExternalLink,
   AlertTriangle,
   Search,
   ChevronLeft,
   ChevronRight,
+  Upload,
+  Radio,
+  Minus,
 } from "lucide-react";
 import MatchSourceBadge from "../shared/MatchSourceBadge";
 import { getTeamAnalytics } from "../../api/teams";
@@ -146,7 +146,6 @@ export default function TeamAnalytics({ teamId }) {
   }
 
   const ov = data.overview;
-  const ha = data.home_away;
   const matches = data.matches || [];
 
   return (
@@ -158,11 +157,21 @@ export default function TeamAnalytics({ teamId }) {
           Overview
         </h3>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          <Stat icon={Swords} label="Played" value={ov.played} />
+          <Stat icon={Swords} label="Played" value={ov.played} sub={`${ov.wins}W ${ov.draws}D ${ov.losses}L`} />
           <Stat icon={Trophy} label="Wins" value={ov.wins} accent="bg-green-100 dark:bg-green-900/30" />
           <Stat icon={Target} label="Goals" value={`${ov.goals_scored} / ${ov.goals_conceded}`} sub="Scored / Conceded" />
           <Stat icon={ShieldAlert} label="Cards" value={`${ov.yellow_cards}Y ${ov.red_cards}R`} sub={`Avg ${data.avg_cards_per_match}/match`} />
-          <Stat icon={ArrowRightLeft} label="Subs" value={ov.subs} />
+          <Stat icon={Minus} label="Draws / Losses" value={`${ov.draws}D ${ov.losses}L`} />
+        </div>
+
+        {/* Source breakdown */}
+        <div className="mt-3 flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300">
+            <Upload size={12} /> {ov.upload_count} Uploaded
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+            <Radio size={12} /> {ov.live_count} Live
+          </span>
         </div>
       </div>
 
@@ -175,7 +184,9 @@ export default function TeamAnalytics({ teamId }) {
           {data.form_detail?.length > 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               {data.form_detail.map((entry, i) => (
-                <FormEntry key={i} entry={entry} onClick={(id) => navigate(`/matches/${id}`)} />
+                <FormEntry key={i} entry={entry} onClick={(id) => {
+                    if (id) navigate(`/matches/${id}`);
+                  }} />
               ))}
               <FormSummaryText form={data.form} />
             </div>
@@ -187,21 +198,6 @@ export default function TeamAnalytics({ teamId }) {
               <FormSummaryText form={data.form} />
             </div>
           )}
-        </div>
-      )}
-
-      {/* ── Home / Away Split ── */}
-      {(ha.home_played > 0 || ha.away_played > 0) && (
-        <div>
-          <h3 className="mb-3 text-xs font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-            Home / Away Split
-          </h3>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <Stat icon={Home} label="Home Matches" value={ha.home_played} />
-            <Stat icon={Plane} label="Away Matches" value={ha.away_played} />
-            <Stat icon={Target} label="Home Goals" value={`${ha.home_goals_for} / ${ha.home_goals_against}`} sub="For / Against" />
-            <Stat icon={Target} label="Away Goals" value={`${ha.away_goals_for} / ${ha.away_goals_against}`} sub="For / Against" />
-          </div>
         </div>
       )}
 
@@ -294,8 +290,10 @@ function MatchHistorySection({ matches, navigate }) {
           <div className="divide-y divide-slate-100 dark:divide-slate-700">
             {paged.map((m) => (
               <button
-                key={m.match_id}
-                onClick={() => navigate(`/matches/${m.match_id}`)}
+                key={m.match_id || m.live_session_id}
+                onClick={() => {
+                  if (m.match_id) navigate(`/matches/${m.match_id}`);
+                }}
                 className="w-full flex items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-700/50"
               >
                 {m.result ? (

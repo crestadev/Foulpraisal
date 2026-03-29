@@ -10,7 +10,7 @@ import useAccess from "../hooks/useAccess";
  *   - feature: plan feature codename
  *   - ownerOnly: restrict to system owners
  */
-export default function ProtectedRoute({ children, roles, permission, feature, ownerOnly }) {
+export default function ProtectedRoute({ children, roles, hideRoles, permission, feature, ownerOnly }) {
   const { user, loading } = useAuth();
   const { hasPermission, hasPlanFeature, isSystemOwner } = useAccess();
   const location = useLocation();
@@ -70,6 +70,11 @@ export default function ProtectedRoute({ children, roles, permission, feature, o
 
   // Legacy role check (backward compat)
   if (roles && !roles.includes(user.role_name || user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  // Block specific roles
+  if (hideRoles && hideRoles.includes(user.role_name || user.role)) {
     return <Navigate to="/dashboard" replace />;
   }
 

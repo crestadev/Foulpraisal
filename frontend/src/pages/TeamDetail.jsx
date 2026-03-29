@@ -28,10 +28,15 @@ import {
 import Header from "../components/layout/Header";
 import { PageContainer } from "../components/ui";
 import TeamAnalytics from "../components/teams/TeamAnalytics";
+import useAuth from "../hooks/useAuth";
+import useAccess from "../hooks/useAccess";
 
 export default function TeamDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { isSystemOwner, roleName } = useAccess();
+  const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
   const [team, setTeam] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -86,6 +91,8 @@ export default function TeamDetail() {
     );
   }
 
+  const canModify = isAdmin || team.created_by === user?.id;
+
   const matches = team.matches || [];
   const matchCount = team.match_count || matches.length;
   const analysisCount = team.completed_analysis_count || 0;
@@ -109,7 +116,7 @@ export default function TeamDetail() {
         {/* ── Team Header ── */}
         <div className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800 sm:flex-row sm:items-start">
           {/* Logo + upload */}
-          <TeamLogoSection team={team} onUpdate={handleTeamUpdate} />
+          <TeamLogoSection team={team} onUpdate={handleTeamUpdate} canModify={canModify} />
 
           {/* Info */}
           <div className="flex-1 min-w-0">
@@ -128,12 +135,14 @@ export default function TeamDetail() {
                   />
                 </div>
               </div>
-              <button
-                onClick={handleDelete}
-                className="btn-secondary border-red-200 text-red-600 px-3 py-1.5 text-xs hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
-              >
-                <Trash2 size={13} /> Delete
-              </button>
+              {canModify && (
+                <button
+                  onClick={handleDelete}
+                  className="btn-secondary border-red-200 text-red-600 px-3 py-1.5 text-xs hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
+                >
+                  <Trash2 size={13} /> Delete
+                </button>
+              )}
             </div>
 
             {/* Stats row */}
@@ -159,7 +168,7 @@ export default function TeamDetail() {
         </div>
 
         {/* ── Roster Section ── */}
-        <RosterSection team={team} onUpdate={handleTeamUpdate} />
+        <RosterSection team={team} onUpdate={handleTeamUpdate} canModify={canModify} />
       </PageContainer>
     </>
   );
@@ -167,7 +176,7 @@ export default function TeamDetail() {
 
 // ── Team Logo Section ───────────────────────────────────────────────
 
-function TeamLogoSection({ team, onUpdate }) {
+function TeamLogoSection({ team, onUpdate, canModify }) {
   const fileRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [logoError, setLogoError] = useState("");
@@ -214,17 +223,19 @@ function TeamLogoSection({ team, onUpdate }) {
           </div>
         )}
         {/* Overlay */}
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/40 opacity-0 group-hover:opacity-100 transition"
-        >
-          {uploading ? (
-            <Loader2 size={20} className="animate-spin text-white" />
-          ) : (
-            <ImagePlus size={20} className="text-white" />
-          )}
-        </button>
+        {canModify && (
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/40 opacity-0 group-hover:opacity-100 transition"
+          >
+            {uploading ? (
+              <Loader2 size={20} className="animate-spin text-white" />
+            ) : (
+              <ImagePlus size={20} className="text-white" />
+            )}
+          </button>
+        )}
       </div>
       <input
         ref={fileRef}
@@ -233,27 +244,29 @@ function TeamLogoSection({ team, onUpdate }) {
         className="hidden"
         onChange={handleFileChange}
       />
-      <div className="flex gap-1">
-        <button
-          onClick={() => fileRef.current?.click()}
-          disabled={uploading}
-          className="text-[10px] text-blue-600 hover:underline dark:text-blue-400"
-        >
-          {team.logo_url ? "Change" : "Upload"} logo
-        </button>
-        {team.logo_url && (
-          <>
-            <span className="text-[10px] text-slate-300 dark:text-slate-600">|</span>
-            <button
-              onClick={handleRemove}
-              disabled={uploading}
-              className="text-[10px] text-red-500 hover:underline dark:text-red-400"
-            >
-              Remove
-            </button>
-          </>
-        )}
-      </div>
+      {canModify && (
+        <div className="flex gap-1">
+          <button
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading}
+            className="text-[10px] text-blue-600 hover:underline dark:text-blue-400"
+          >
+            {team.logo_url ? "Change" : "Upload"} logo
+          </button>
+          {team.logo_url && (
+            <>
+              <span className="text-[10px] text-slate-300 dark:text-slate-600">|</span>
+              <button
+                onClick={handleRemove}
+                disabled={uploading}
+                className="text-[10px] text-red-500 hover:underline dark:text-red-400"
+              >
+                Remove
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {logoError && <p className="text-[10px] text-red-500 max-w-[120px] text-center">{logoError}</p>}
     </div>
   );
@@ -277,7 +290,7 @@ function StatCard({ icon: Icon, label, value, isText }) {
 
 // ── Roster Section ──────────────────────────────────────────────────
 
-function RosterSection({ team, onUpdate }) {
+function RosterSection({ team, onUpdate, canModify }) {
   const [roster, setRoster] = useState(team.roster_players || []);
   const [newName, setNewName] = useState("");
   const [newJersey, setNewJersey] = useState("");
@@ -328,11 +341,11 @@ function RosterSection({ team, onUpdate }) {
         )}
 
         {roster.map((p) => (
-          <RosterDetailRow key={p.id} player={p} onEdit={handleEdit} onDelete={() => handleDelete(p.id)} />
+          <RosterDetailRow key={p.id} player={p} onEdit={handleEdit} onDelete={() => handleDelete(p.id)} canModify={canModify} />
         ))}
 
         {/* Add player */}
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+        {canModify && <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
           <input
             className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm placeholder:text-slate-300 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:placeholder:text-slate-500"
             placeholder="Player name"
@@ -351,13 +364,13 @@ function RosterSection({ team, onUpdate }) {
             {adding ? <Loader2 size={14} className="animate-spin" /> : <UserPlus size={14} />}
             Add
           </button>
-        </div>
+        </div>}
       </div>
     </div>
   );
 }
 
-function RosterDetailRow({ player, onEdit, onDelete }) {
+function RosterDetailRow({ player, onEdit, onDelete, canModify }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(player.name);
   const [jersey, setJersey] = useState(player.jersey_number || "");
@@ -405,18 +418,22 @@ function RosterDetailRow({ player, onEdit, onDelete }) {
         <span className="w-8 text-center text-xs font-semibold text-slate-500 dark:text-slate-400">#{player.jersey_number}</span>
       )}
       <span className="flex-1 text-sm text-slate-700 dark:text-slate-300">{player.name}</span>
-      <button
-        onClick={() => setEditing(true)}
-        className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-slate-100 hover:text-slate-600 transition dark:hover:bg-slate-600 dark:hover:text-slate-200"
-      >
-        <Pencil size={13} />
-      </button>
-      <button
-        onClick={onDelete}
-        className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 transition dark:hover:bg-red-900/20 dark:hover:text-red-400"
-      >
-        <Trash2 size={13} />
-      </button>
+      {canModify && (
+        <button
+          onClick={() => setEditing(true)}
+          className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-slate-100 hover:text-slate-600 transition dark:hover:bg-slate-600 dark:hover:text-slate-200"
+        >
+          <Pencil size={13} />
+        </button>
+      )}
+      {canModify && (
+        <button
+          onClick={onDelete}
+          className="rounded p-1 text-slate-300 opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-500 transition dark:hover:bg-red-900/20 dark:hover:text-red-400"
+        >
+          <Trash2 size={13} />
+        </button>
+      )}
     </div>
   );
 }

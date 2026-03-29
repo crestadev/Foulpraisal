@@ -2,12 +2,16 @@
  * LiveSessionPage — handles the full session lifecycle.
  *
  * Phase from session status:
- *   created  → source selection (screen share button)
+ *   created  → source selection (multi-source picker)
  *   running  → live capture view
  *   stopped  → post-live review
+ *
+ * Supports all source types: screen, camera, virtual_camera, file_live, rtsp.
+ * Browser sources use MediaStream + recording. Server sources (RTSP) are managed backend-side.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import TeamSetupStep from "../../components/live/TeamSetupStep";
 import LiveSourceSelector from "../../components/live/LiveSourceSelector";
 import LiveCaptureView from "../../components/live/LiveCaptureView";
 import PostLiveReviewView from "../../components/live/PostLiveReviewView";
@@ -15,17 +19,21 @@ import useLiveSource from "../../hooks/useLiveSource";
 import useLiveRecorder from "../../hooks/useLiveRecorder";
 import useRollingBuffer from "../../hooks/useRollingBuffer";
 import useManualTrigger from "../../hooks/useManualTrigger";
+import useTrimReview from "../../hooks/useTrimReview";
+import useAuth from "../../hooks/useAuth";
+import { isBrowserSource, isServerSource } from "../../utils/live/sourceConfig";
 import * as liveApi from "../../api/live";
 
 export default function LiveSessionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [session, setSession] = useState(null);
   const [config, setConfig] = useState(null);
+  const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  // Override phase when transitioning from running → review in same page visit
   const [forcePhase, setForcePhase] = useState(null);
 
   const source = useLiveSource();
@@ -38,8 +46,26 @@ export default function LiveSessionPage() {
     config,
   });
 
+  const handleTrimIncidentCreated = useCallback((incident) => {
+    manualTrigger.setIncidents((prev) => [...prev, incident]);
+  }, [manualTrigger]);
+
+  const trimReview = useTrimReview({
+    sessionId: id,
+    config,
+    masterRecorder,
+    onIncidentCreated: handleTrimIncidentCreated,
+  });
+
   const stoppingRef = useRef(false);
   const initRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  // Track mount/unmount to prevent auto-stop on navigation
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   // ── Load config + session + incidents on mount ────────────────────
   useEffect(() => {
@@ -54,10 +80,12 @@ export default function LiveSessionPage() {
       try {
         const { data: sess } = await liveApi.getSession(id);
         setSession(sess);
-
-        // Always load incidents for this session
         const { data: incs } = await liveApi.getSessionIncidents(id);
         manualTrigger.setIncidents(incs);
+        try {
+          const { data: evts } = await liveApi.getSessionEvents(id);
+          setEvents(evts);
+        } catch {}
       } catch (err) {
         setError(err.response?.data?.detail || "Session not found.");
       } finally {
@@ -68,42 +96,279 @@ export default function LiveSessionPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  // ── Team setup gate ────────────────────────────────────────────────
+  const teamsReady = !!(session?.home_team && session?.away_team);
+
+  const handleTeamsReady = useCallback(async (updatedSession) => {
+    if (updatedSession) {
+      setSession(updatedSession);
+    } else {
+      try {
+        const { data } = await liveApi.getSession(id);
+        setSession(data);
+      } catch {}
+    }
+  }, [id]);
+
   // ── Determine phase from session status or override ───────────────
+  const isActive = session?.status === "running" || session?.status === "stream_ready";
   const phase = forcePhase
-    || (session?.status === "running" ? "running"
+    || (isActive ? "running"
     : session?.status === "stopped" || session?.status === "failed" ? "review"
     : "select");
 
-  // ── Detect external screen share stop → force session stop ────────
+  // ── Viewer mode: user is NOT the session creator ──────────────────
+  // Use loose equality (==) to handle string/number type mismatch from API
+  const isViewer = !!(session && user && String(session.created_by) !== String(user.id));
+
+  // ── Navigation guard: warn operator before leaving during live session ──
+  const isOperatorLive = isActive && !isViewer;
+
+  const [showLeaveWarning, setShowLeaveWarning] = useState(false);
+  const pendingNavRef = useRef(null);
+
+  // Browser tab close / refresh warning
   useEffect(() => {
-    if (phase === "running" && !source.active && !stoppingRef.current && session?.status === "running") {
+    if (!isOperatorLive) return;
+    const handler = (e) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isOperatorLive]);
+
+  // In-app link click guard — intercepts all <a>/<Link> clicks in capture phase
+  useEffect(() => {
+    if (!isOperatorLive) return;
+    const handler = (e) => {
+      const anchor = e.target.closest("a[href]");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      // Skip external links, hash-only, and javascript: links
+      if (!href || href.startsWith("#") || href.startsWith("javascript:")) return;
+      // Skip links pointing to the current page
+      if (href === window.location.pathname) return;
+      // Block the navigation
+      e.preventDefault();
+      e.stopPropagation();
+      pendingNavRef.current = href;
+      setShowLeaveWarning(true);
+    };
+    document.addEventListener("click", handler, true); // capture phase
+    return () => document.removeEventListener("click", handler, true);
+  }, [isOperatorLive]);
+
+  // In-app back/forward button guard (popstate)
+  useEffect(() => {
+    if (!isOperatorLive) return;
+    window.history.pushState({ liveGuard: true }, "");
+    const handler = () => {
+      window.history.pushState({ liveGuard: true }, "");
+      pendingNavRef.current = null; // back button, not a link
+      setShowLeaveWarning(true);
+    };
+    window.addEventListener("popstate", handler);
+    return () => {
+      window.removeEventListener("popstate", handler);
+      if (window.history.state?.liveGuard) window.history.back();
+    };
+  }, [isOperatorLive]);
+
+  // ── Heartbeat + preview segment: operator sends while session is active ──
+  const previewVideoRef = useRef(null);
+
+  // ── Heartbeat: operator sends every 5s ─────────────────────────────
+  useEffect(() => {
+    if (!isActive || isViewer) return;
+    const interval = setInterval(() => {
+      liveApi.sendHeartbeat(id, true).catch(() => {});
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [id, isActive, isViewer]);
+
+  // ── Preview segment recorder: captures 5-second WebM clips for viewers ──
+  useEffect(() => {
+    if (!isActive || isViewer) return;
+
+    let stopped = false;
+    let currentRecorder = null;
+
+    const startSegment = () => {
+      const v = previewVideoRef.current;
+      if (!v || !v.srcObject || stopped) return;
+
+      const stream = v.srcObject;
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+        ? "video/webm;codecs=vp9"
+        : "video/webm";
+
+      try {
+        const recorder = new MediaRecorder(stream, {
+          mimeType,
+          videoBitsPerSecond: 800_000, // 800kbps — good quality, small files
+        });
+        const chunks = [];
+
+        recorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          if (chunks.length > 0 && !stopped) {
+            const blob = new Blob(chunks, { type: mimeType });
+            liveApi.uploadPreviewSegment(id, blob).catch(() => {});
+          }
+          // Start next segment immediately
+          if (!stopped) {
+            setTimeout(startSegment, 100);
+          }
+        };
+
+        recorder.start();
+        currentRecorder = recorder;
+
+        // Stop after 5 seconds to produce a self-contained, playable file
+        setTimeout(() => {
+          if (recorder.state === "recording") {
+            recorder.stop();
+          }
+        }, 5000);
+      } catch {
+        // MediaRecorder not supported / stream ended — retry in 2s
+        if (!stopped) setTimeout(startSegment, 2000);
+      }
+    };
+
+    // Wait 1s for the video to be playing before starting segments
+    const startDelay = setTimeout(startSegment, 1000);
+
+    return () => {
+      stopped = true;
+      clearTimeout(startDelay);
+      if (currentRecorder && currentRecorder.state === "recording") {
+        try { currentRecorder.stop(); } catch {}
+      }
+    };
+  }, [id, isActive, isViewer]);
+
+  // ── Viewer: poll session + incidents while watching ────────────────
+  useEffect(() => {
+    if (!isViewer || !isActive) return;
+    const interval = setInterval(async () => {
+      try {
+        const { data: sess } = await liveApi.getSession(id);
+        setSession(sess);
+        const { data: incs } = await liveApi.getSessionIncidents(id);
+        manualTrigger.setIncidents(incs);
+        try {
+          const { data: evts } = await liveApi.getSessionEvents(id);
+          setEvents(evts);
+        } catch {}
+        // If session ended, jump to review
+        if (sess.status === "stopped" || sess.status === "failed") {
+          setForcePhase("review");
+        }
+      } catch {}
+    }, 3000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, isViewer, isActive]);
+
+  // ── Detect external source stop → force session stop (browser sources only) ──
+  // Guard: skip if component unmounted (e.g. user navigated away)
+  useEffect(() => {
+    if (
+      phase === "running" &&
+      !isViewer &&
+      !source.active &&
+      !stoppingRef.current &&
+      isActive &&
+      mountedRef.current &&
+      isBrowserSource(session?.source_type)
+    ) {
       handleStopSession();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source.active, phase]);
 
+  // ── Poll source status for server sources ─────────────────────────
+  useEffect(() => {
+    if (phase !== "running" || !session || !isServerSource(session.source_type)) return;
+
+    const interval = setInterval(async () => {
+      try {
+        const { data } = await liveApi.getSourceStatus(id);
+        // Update session source_status locally
+        setSession((prev) => prev ? {
+          ...prev,
+          source_status: data.source_status,
+          source_status_message: data.source_status_message,
+        } : prev);
+
+        // If source failed and session is still running, auto-stop
+        if (data.source_status === "failed" && !stoppingRef.current) {
+          handleStopSession();
+        }
+      } catch {}
+    }, 3000);
+
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, session?.source_type, id]);
+
   // ── Handlers ──────────────────────────────────────────────────────
 
-  const handleStartScreenShare = useCallback(async () => {
+  /**
+   * Unified start handler — works for all source types.
+   */
+  const handleStartSource = useCallback(async (sourceType, options = {}) => {
     setError(null);
 
-    // 1. Start screen share
-    const stream = await source.startScreenShare();
-    if (!stream) return;
-
-    // 2. Start session on backend
-    try {
-      const { data } = await liveApi.startSession(id);
-      setSession(data);
-    } catch (err) {
-      source.stopScreenShare();
-      setError(err.response?.data?.detail || "Failed to start session.");
-      return;
+    // Build source_config for backend
+    const sourceConfig = {};
+    if (sourceType === "rtsp" && options.rtsp_url) {
+      sourceConfig.rtsp_url = options.rtsp_url;
+      if (options.transport) sourceConfig.transport = options.transport;
     }
 
-    // 3. Start recording & buffering
-    masterRecorder.startRecording(stream);
-    rollingBuffer.startBuffering(stream);
+    if (isBrowserSource(sourceType)) {
+      // Browser-captured source: get MediaStream first
+      const stream = await source.startSource(sourceType, options);
+      if (!stream) return;
+
+      // Start session on backend (with source_type + config)
+      try {
+        const { data } = await liveApi.startSession(id, {
+          source_type: sourceType,
+          source_config: Object.keys(sourceConfig).length ? sourceConfig : undefined,
+        });
+        setSession(data);
+      } catch (err) {
+        source.stopSource();
+        setError(err.response?.data?.detail || "Failed to start session.");
+        return;
+      }
+
+      // Start recording & buffering
+      masterRecorder.startRecording(stream);
+      rollingBuffer.startBuffering(stream);
+    } else {
+      // Server-captured source (RTSP): backend handles everything
+      try {
+        const { data } = await liveApi.startSession(id, {
+          source_type: sourceType,
+          source_config: Object.keys(sourceConfig).length ? sourceConfig : undefined,
+        });
+        setSession(data);
+        // Mark source active locally
+        source.startRTSP(id);
+      } catch (err) {
+        setError(err.response?.data?.detail || "Failed to start session.");
+        return;
+      }
+    }
+
     setForcePhase("running");
   }, [id, source, masterRecorder, rollingBuffer]);
 
@@ -112,14 +377,17 @@ export default function LiveSessionPage() {
     stoppingRef.current = true;
 
     try {
-      // Stop buffering & recording — but DO NOT stop polling yet
-      // (incidents may still be processing from segments)
-      rollingBuffer.stopBuffering();
-      const fullBlob = await masterRecorder.stopRecording();
-      source.stopScreenShare();
-
-      // Stop session on backend + upload full recording
-      await liveApi.stopSession(id, fullBlob);
+      if (isBrowserSource(session?.source_type)) {
+        // Browser source: stop recording, upload blob
+        rollingBuffer.stopBuffering();
+        const fullBlob = await masterRecorder.stopRecording();
+        source.stopSource();
+        await liveApi.stopSession(id, fullBlob);
+      } else {
+        // Server source: just tell backend to stop
+        source.stopSource();
+        await liveApi.stopSession(id);
+      }
 
       // Refresh session and incidents
       const { data: freshSession } = await liveApi.getSession(id);
@@ -127,16 +395,14 @@ export default function LiveSessionPage() {
       const { data: incs } = await liveApi.getSessionIncidents(id);
       manualTrigger.setIncidents(incs);
 
-      // Restart polling for any incidents still processing
       manualTrigger.resumePollingForActive(incs);
-
       setForcePhase("review");
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to stop session.");
     } finally {
       stoppingRef.current = false;
     }
-  }, [id, masterRecorder, rollingBuffer, source, manualTrigger]);
+  }, [id, masterRecorder, rollingBuffer, source, manualTrigger, session?.source_type]);
 
   const handleTrigger = useCallback(() => {
     manualTrigger.trigger();
@@ -157,11 +423,66 @@ export default function LiveSessionPage() {
       setSession(sess);
       const { data: incs } = await liveApi.getSessionIncidents(id);
       manualTrigger.setIncidents(incs);
+      try {
+        const { data: evts } = await liveApi.getSessionEvents(id);
+        setEvents(evts);
+      } catch {}
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
+  const handleEventCreated = useCallback(async () => {
+    try {
+      const { data: evts } = await liveApi.getSessionEvents(id);
+      setEvents(evts);
+    } catch {}
+  }, [id]);
+
   // ── Render ────────────────────────────────────────────────────────
+
+  // Leave-warning dialog for in-app navigation
+  const leaveDialog = showLeaveWarning && (
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm">
+      <div className="mx-4 w-full max-w-md rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" x2="12" y1="9" y2="13"/><line x1="12" x2="12.01" y1="17" y2="17"/></svg>
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">Leave live session?</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Your live session is still running</p>
+          </div>
+        </div>
+        <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
+          Navigating away will <strong>end your live session</strong> and stop the recording. The session cannot be resumed once stopped.
+        </p>
+        <div className="flex gap-3 justify-end">
+          <button
+            onClick={() => setShowLeaveWarning(false)}
+            className="rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+          >
+            Stay in Session
+          </button>
+          <button
+            onClick={() => {
+              setShowLeaveWarning(false);
+              const dest = pendingNavRef.current;
+              pendingNavRef.current = null;
+              if (dest) {
+                navigate(dest);
+              } else {
+                // Back button was pressed — go back past the guard entry
+                navigate(-2);
+              }
+            }}
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 transition"
+          >
+            Leave &amp; End Session
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -174,7 +495,7 @@ export default function LiveSessionPage() {
   if (error && !session) {
     return (
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-sm text-red-400">{error}</p>
+        <p className="text-sm text-red-500 dark:text-red-400">{error}</p>
       </div>
     );
   }
@@ -186,8 +507,10 @@ export default function LiveSessionPage() {
         <PostLiveReviewView
           session={session}
           incidents={manualTrigger.incidents}
+          events={events}
           onRefresh={handleRefresh}
           onDeleteSession={handleDeleteSession}
+          onEventCreated={handleEventCreated}
         />
       </div>
     );
@@ -196,33 +519,52 @@ export default function LiveSessionPage() {
   // LIVE CAPTURE
   if (phase === "running" && session) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-6">
-        <LiveCaptureView
+      <>
+        {leaveDialog}
+        <div className="mx-auto max-w-7xl px-4 py-6">
+          <LiveCaptureView
           session={session}
           stream={source.stream}
           sourceType={session.source_type}
           incidents={manualTrigger.incidents}
+          events={events}
           triggering={manualTrigger.triggering}
           triggerError={manualTrigger.triggerError}
           onTrigger={handleTrigger}
           onStop={handleStopSession}
+          onRefresh={handleRefresh}
+          onEventCreated={handleEventCreated}
           bufferedSeconds={rollingBuffer.bufferedSeconds}
           config={config}
+          trimReview={trimReview}
+          sourceStatus={session.source_status}
+          isViewer={isViewer}
+          videoRef={previewVideoRef}
         />
+        </div>
+      </>
+    );
+  }
+
+  // TEAM SETUP GATE → SOURCE SELECTION (session is "created")
+  if (!teamsReady) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <TeamSetupStep session={session} onTeamsReady={handleTeamsReady} />
       </div>
     );
   }
 
-  // SOURCE SELECTION (session is "created")
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
       {session?.name && (
-        <h2 className="text-lg font-bold text-slate-200 mb-4 text-center">
+        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-4 text-center">
           {session.name}
         </h2>
       )}
       <LiveSourceSelector
-        onStartScreen={handleStartScreenShare}
+        onStartSource={handleStartSource}
+        enumerateVideoDevices={source.enumerateVideoDevices}
         error={error || source.error}
         loading={false}
       />

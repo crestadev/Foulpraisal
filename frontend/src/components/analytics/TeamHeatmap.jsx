@@ -136,13 +136,13 @@ function HeatmapCard({ label, grid, gridRows, gridCols, rgb, pitchDimensions }) 
   }, [grid, gridRows, gridCols, rgb, cW, cH, cellW, cellH]);
 
   return (
-    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+    <div className="rounded-lg border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/50 p-3">
       <div className="mb-2 flex items-center gap-2">
         <span
           className="inline-block h-3 w-3 rounded-full"
           style={{ background: `rgb(${rgb[0]},${rgb[1]},${rgb[2]})` }}
         />
-        <span className="text-xs font-semibold text-slate-700">{label}</span>
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{label}</span>
       </div>
       <div className="overflow-hidden rounded-md">
         <canvas
@@ -152,7 +152,7 @@ function HeatmapCard({ label, grid, gridRows, gridCols, rgb, pitchDimensions }) 
         />
       </div>
       {/* Intensity legend */}
-      <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-400">
+      <div className="mt-2 flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500">
         <span>Low</span>
         <div
           className="h-1.5 flex-1 rounded-full"

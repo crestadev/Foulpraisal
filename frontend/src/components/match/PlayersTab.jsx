@@ -167,7 +167,7 @@ export default function PlayersTab({ match, analytics, teamNames, onMatchUpdate 
         }
       >
         {error && (
-          <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-200 dark:border-red-800/50 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-xs text-red-700 dark:text-red-400">
             <AlertTriangle size={14} /> {error}
           </div>
         )}
@@ -249,10 +249,10 @@ export default function PlayersTab({ match, analytics, teamNames, onMatchUpdate 
 
       {/* Empty state */}
       {players.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-16 text-center">
-          <Users size={32} className="text-slate-300" />
-          <p className="text-sm font-medium text-slate-500">No tracked players available</p>
-          <p className="text-xs text-slate-400">Run an analysis first to see player data.</p>
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-16 text-center shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+          <Users size={32} className="text-slate-300 dark:text-slate-600" />
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">No tracked players available</p>
+          <p className="text-xs text-slate-400 dark:text-slate-500">Run an analysis first to see player data.</p>
         </div>
       )}
 
@@ -315,33 +315,33 @@ function TeamSlotSelector({ label, dotColor, teams, loading, selectedId, onChang
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm transition hover:border-slate-300 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
+        className="flex w-full items-center justify-between rounded-lg border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 px-3 py-2 text-left text-sm transition hover:border-blue-300 dark:hover:border-blue-700 focus:border-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-100"
       >
         {loading ? (
-          <span className="text-slate-400">Loading teams…</span>
+          <span className="text-slate-400 dark:text-slate-500">Loading teams…</span>
         ) : selected ? (
           <span className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: selected.color }} />
-            <span className="font-medium text-slate-700">{selected.name}</span>
+            <span className="font-medium text-slate-700 dark:text-slate-200">{selected.name}</span>
             {selected.player_count > 0 && (
-              <span className="text-xs text-slate-400">({selected.player_count} players)</span>
+              <span className="text-xs text-slate-400 dark:text-slate-500">({selected.player_count} players)</span>
             )}
           </span>
         ) : (
-          <span className="text-slate-400">Select a team…</span>
+          <span className="text-slate-400 dark:text-slate-500">Select a team…</span>
         )}
         <ChevronDown size={16} className={`text-slate-400 transition ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute z-30 mt-1 w-full rounded-xl border border-slate-200 bg-white py-1 shadow-lg max-h-64 overflow-y-auto">
+        <div className="absolute z-30 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-1 shadow-lg max-h-64 overflow-y-auto">
           {/* Search */}
           {teams.length > 3 && (
             <div className="px-2 py-1.5">
               <div className="relative">
                 <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
-                  className="w-full rounded-md border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-sm placeholder:text-slate-300 focus:border-blue-400 focus:outline-none"
+                  className="w-full rounded-md border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 py-1.5 pl-8 pr-3 text-sm text-slate-700 dark:text-slate-200 placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:border-blue-400 focus:outline-none"
                   placeholder="Search teams…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -353,14 +353,14 @@ function TeamSlotSelector({ label, dotColor, teams, loading, selectedId, onChang
 
           {/* Empty */}
           {teams.length === 0 && (
-            <p className="px-3 py-3 text-xs text-slate-400 text-center">No teams created yet</p>
+            <p className="px-3 py-3 text-xs text-slate-400 dark:text-slate-500 text-center">No teams created yet</p>
           )}
 
           {/* Unassign */}
           {selectedId && (
             <button
               onClick={() => { onChange(null); setOpen(false); setSearch(""); }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-400 hover:bg-slate-50"
+              className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               <X size={14} /> Clear assignment
             </button>
@@ -371,8 +371,8 @@ function TeamSlotSelector({ label, dotColor, teams, loading, selectedId, onChang
             <button
               key={t.id}
               onClick={() => { onChange(t.id); setOpen(false); setSearch(""); }}
-              className={`flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 ${
-                t.id === selectedId ? "bg-blue-50 text-blue-700" : "text-slate-700"
+              className={`flex w-full items-center gap-2 px-3 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-700 ${
+                t.id === selectedId ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300" : "text-slate-700 dark:text-slate-200"
               }`}
             >
               <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: t.color }} />
@@ -385,7 +385,7 @@ function TeamSlotSelector({ label, dotColor, teams, loading, selectedId, onChang
           <div className="border-t border-slate-100 mt-1 pt-1">
             <button
               onClick={() => { setOpen(false); setSearch(""); onCreateNew(); }}
-              className="flex w-full items-center gap-2 px-3 py-2 text-sm text-blue-600 hover:bg-blue-50"
+              className="flex w-full items-center gap-2 px-3 py-2 text-sm text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30"
             >
               <Plus size={14} /> Create new team
             </button>
@@ -415,14 +415,14 @@ function PlayerAssignmentGroup({
         style={{ backgroundColor: teamColor + "14" }}
       >
         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: teamColor }} />
-        <span className="text-sm font-semibold text-slate-700">{teamLabel}</span>
-        <span className="text-xs text-slate-400">
+        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{teamLabel}</span>
+        <span className="text-xs text-slate-400 dark:text-slate-500">
           ({trackedPlayers.length} tracked player{trackedPlayers.length !== 1 && "s"})
         </span>
       </div>
 
       {roster.length === 0 && (
-        <p className="mb-3 text-xs text-slate-400 italic pl-3">
+        <p className="mb-3 text-xs text-slate-400 dark:text-slate-500 italic pl-3">
           No players in this team&apos;s roster yet. Add players from the Teams page or use the &quot;+ Add to roster&quot; option below.
         </p>
       )}
@@ -486,7 +486,7 @@ function PlayerAssignmentCard({ trackId, teamId, teamColor, roster, assignedRpId
   };
 
   return (
-    <div ref={ref} className="relative flex items-center gap-2 rounded-lg border border-slate-150 bg-slate-50/50 px-3 py-2">
+    <div ref={ref} className="relative flex items-center gap-2 rounded-lg border border-slate-150 dark:border-slate-600/60 bg-slate-50/50 dark:bg-slate-800/50 px-3 py-2 transition hover:border-blue-300 dark:hover:border-blue-700">
       <span
         className="shrink-0 w-8 text-center text-xs font-bold rounded px-1 py-0.5"
         style={{ color: teamColor, backgroundColor: teamColor + "18" }}
@@ -497,25 +497,25 @@ function PlayerAssignmentCard({ trackId, teamId, teamColor, roster, assignedRpId
       <button
         type="button"
         onClick={() => { setOpen(!open); setShowAddNew(false); }}
-        className="flex-1 flex items-center justify-between rounded-md border border-slate-200 bg-white px-2 py-1 text-sm hover:border-slate-300 min-w-0"
+        className="flex-1 flex items-center justify-between rounded-md border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-sm hover:border-slate-300 dark:hover:border-blue-700 min-w-0"
       >
         {assigned ? (
-          <span className="truncate text-slate-700">
+          <span className="truncate text-slate-700 dark:text-slate-200">
             {assigned.jersey_number && <span className="font-semibold">#{assigned.jersey_number} </span>}
             {assigned.name}
           </span>
         ) : (
-          <span className="text-slate-400">Select player…</span>
+          <span className="text-slate-400 dark:text-slate-500">Select player…</span>
         )}
         <ChevronDown size={14} className="text-slate-400 shrink-0 ml-1" />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-lg border border-slate-200 bg-white py-1 shadow-lg max-h-52 overflow-y-auto">
+        <div className="absolute left-0 top-full z-30 mt-1 w-full rounded-lg border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-1 shadow-lg max-h-52 overflow-y-auto">
           {roster.length > 4 && (
             <div className="px-2 py-1">
               <input
-                className="w-full rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs placeholder:text-slate-300 focus:outline-none focus:border-blue-400"
+                className="w-full rounded border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-300 dark:placeholder:text-slate-500 focus:outline-none focus:border-blue-400"
                 placeholder="Search roster…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -527,7 +527,7 @@ function PlayerAssignmentCard({ trackId, teamId, teamColor, roster, assignedRpId
           {assignedRpId && (
             <button
               onClick={() => { onAssign(null); setOpen(false); setSearch(""); }}
-              className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 hover:bg-slate-50"
+              className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs text-slate-400 dark:text-slate-500 hover:bg-slate-50 dark:hover:bg-slate-700"
             >
               <X size={12} /> Clear
             </button>
@@ -537,8 +537,8 @@ function PlayerAssignmentCard({ trackId, teamId, teamColor, roster, assignedRpId
             <button
               key={rp.id}
               onClick={() => { onAssign(rp.id); setOpen(false); setSearch(""); }}
-              className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs hover:bg-slate-50 ${
-                rp.id === assignedRpId ? "bg-blue-50 text-blue-700 font-medium" : "text-slate-700"
+              className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-700 ${
+                rp.id === assignedRpId ? "bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 font-medium" : "text-slate-700 dark:text-slate-200"
               }`}
             >
               {rp.jersey_number && <span className="font-semibold text-slate-500">#{rp.jersey_number}</span>}
@@ -580,7 +580,7 @@ function PlayerAssignmentCard({ trackId, teamId, teamColor, roster, assignedRpId
             ) : (
               <button
                 onClick={() => setShowAddNew(true)}
-                className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs text-blue-600 hover:bg-blue-50"
+                className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-xs text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30"
               >
                 <UserPlus size={12} /> Add to roster
               </button>
@@ -632,8 +632,8 @@ function InlineCreateTeamModal({ existingNames, onSave, onClose }) {
       onClick={(e) => e.target === backdropRef.current && onClose()}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <form onSubmit={handleSubmit} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-        <h2 className="mb-4 text-lg font-semibold text-slate-800">Create Team</h2>
+      <form onSubmit={handleSubmit} className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-xl">
+        <h2 className="mb-4 text-lg font-semibold text-slate-800 dark:text-slate-100">Create Team</h2>
         <div className="space-y-4">
           <div>
             <label className="app-label">Team Name *</label>

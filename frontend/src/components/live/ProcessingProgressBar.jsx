@@ -12,7 +12,7 @@ export default function ProcessingProgressBar({ incident }) {
 
   if (status === "failed") {
     return (
-      <div className="rounded-lg border border-red-800/50 bg-red-900/20 px-3 py-2 text-xs text-red-400">
+      <div className="rounded-lg border border-red-300 dark:border-red-800/50 bg-red-50 dark:bg-red-900/20 px-3 py-2 text-xs text-red-500 dark:text-red-400">
         Failed: {processing_error || "Unknown error"}
       </div>
     );
@@ -32,11 +32,11 @@ export default function ProcessingProgressBar({ incident }) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs text-slate-400">
+      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <span>{label}</span>
         <span>{pct}%</span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-700">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
         <div
           className="h-full rounded-full bg-blue-500 transition-all duration-300"
           style={{ width: `${pct}%` }}

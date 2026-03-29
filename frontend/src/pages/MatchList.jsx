@@ -32,7 +32,7 @@ const SOURCE_FILTERS = [
 
 export default function MatchList() {
   const { user } = useAuth();
-  const { hasPermission } = useAccess();
+  const { hasPermission, isSystemOwner, roleName } = useAccess();
   const [searchParams, setSearchParams] = useSearchParams();
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +49,20 @@ export default function MatchList() {
 
   const pollRef = useRef(null);
   const canWrite = hasPermission("matches.create");
+  const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
+  const isAnalyst = roleName === "analyst";
+  const isReferee = roleName === "referee";
+
+  /* Build source filters dynamically based on role */
+  const sourceFilters = useMemo(() => {
+    const base = [
+      { key: "all", label: "All Sources" },
+      { key: "upload", label: "Uploaded" },
+      { key: "live", label: "Live Source" },
+    ];
+    if (isAnalyst) base.push({ key: "my_uploads", label: "My Uploads" });
+    return base;
+  }, [isAnalyst]);
 
   const fetchMatches = useCallback(() => {
     return listMatches()
@@ -61,7 +75,7 @@ export default function MatchList() {
   }, [fetchMatches]);
 
   useEffect(() => {
-    const hasActive = matches.some((m) => m.status === "processing");
+    const hasActive = matches.some((m) => m.status === "processing" || m.status === "live");
     if (hasActive) {
       pollRef.current = setInterval(fetchMatches, 5000);
     }
@@ -102,7 +116,9 @@ export default function MatchList() {
 
   const filteredMatches = useMemo(() => {
     let list = matches;
-    if (sourceFilter !== "all") list = list.filter((m) => (m.source_type || "upload") === sourceFilter);
+    if (sourceFilter === "my_uploads") list = list.filter((m) => m.uploaded_by === user?.id && (m.source_type || "upload") === "upload");
+    else if (sourceFilter === "my_live") list = list.filter((m) => m.source_type === "live");
+    else if (sourceFilter !== "all") list = list.filter((m) => (m.source_type || "upload") === sourceFilter);
     if (statusFilter !== "all") list = list.filter((m) => m.status === statusFilter);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -151,67 +167,75 @@ export default function MatchList() {
           )}
         </div>
 
-        {/* ── Controls row ── */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Search */}
-          <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search title or teams…"
-              className="rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 w-64 dark:border-slate-600/60 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
-            />
+        {/* ── Controls ── */}
+        <div className="space-y-3">
+          {/* Row 1: Search + Sort */}
+          <div className="flex items-center gap-3">
+            <div className="relative flex-1 max-w-xs">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search title or teams…"
+                className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-600/60 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
+              />
+            </div>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="ml-auto rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-600/60 dark:bg-slate-800 dark:text-slate-300"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="status">By status</option>
+            </select>
           </div>
 
-          {/* Filter chips */}
-          <div className="flex gap-1.5">
-            {STATUS_FILTERS.map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setStatusFilter(key)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  statusFilter === key
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
-                }`}
-              >
-                {label}
-                {key !== "all" && counts[key] > 0 && (
-                  <span className="ml-1 opacity-70">{counts[key]}</span>
-                )}
-              </button>
-            ))}
-          </div>
+          {/* Row 2: Filter chips */}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {/* Status group */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Status</span>
+              {STATUS_FILTERS.map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => setStatusFilter(key)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    statusFilter === key
+                      ? "bg-blue-600 text-white shadow-sm shadow-blue-200 dark:shadow-blue-900/40"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {label}
+                  {key !== "all" && counts[key] > 0 && (
+                    <span className={`ml-1 ${statusFilter === key ? "opacity-80" : "text-slate-400 dark:text-slate-500"}`}>{counts[key]}</span>
+                  )}
+                </button>
+              ))}
+            </div>
 
-          {/* Source filter */}
-          <div className="flex gap-1.5 border-l border-slate-200 dark:border-slate-600 pl-2.5">
-            {SOURCE_FILTERS.map(({ key, label }) => (
-              <button
-                key={key}
-                onClick={() => setSourceFilter(key)}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  sourceFilter === key
-                    ? "bg-indigo-600 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+            {/* Divider */}
+            <div className="hidden sm:block h-5 w-px bg-slate-200 dark:bg-slate-600" />
 
-          {/* Sort */}
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="ml-auto rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-600/60 dark:bg-slate-800 dark:text-slate-300"
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="status">By status</option>
-          </select>
+            {/* Source group */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1">Source</span>
+              {sourceFilters.map(({ key, label }) => (
+                <button
+                  key={key}
+                  onClick={() => setSourceFilter(key)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                    sourceFilter === key
+                      ? "bg-indigo-600 text-white shadow-sm shadow-indigo-200 dark:shadow-indigo-900/40"
+                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-700 dark:bg-slate-700 dark:text-slate-400 dark:hover:bg-slate-600 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* ── Grid ── */}
@@ -242,6 +266,8 @@ export default function MatchList() {
                   key={match.id}
                   match={match}
                   canWrite={canWrite}
+                  currentUserId={user?.id}
+                  isAdmin={isAdmin}
                   onDelete={setDeleteTarget}
                   onRetry={handleRetry}
                   retrying={retryingId === match.id}

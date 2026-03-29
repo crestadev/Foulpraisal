@@ -7,9 +7,9 @@ export default function QualityTab({ analytics, job }) {
 
   if (!a) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center">
-        <Shield size={32} className="text-slate-300" />
-        <p className="text-sm font-medium text-slate-500">No analysis data available</p>
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-20 text-center shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+        <Shield size={32} className="text-slate-300 dark:text-slate-600" />
+        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">No analysis data available</p>
       </div>
     );
   }
@@ -63,7 +63,7 @@ export default function QualityTab({ analytics, job }) {
         <SectionCard title="Warnings">
           <div className="space-y-2">
             {a.calibration_warnings.map((w, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm text-amber-700">
+              <div key={i} className="flex items-start gap-2 text-sm text-amber-700 dark:text-amber-400">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 <span>{w}</span>
               </div>
@@ -97,11 +97,11 @@ export default function QualityTab({ analytics, job }) {
 
 function QItem({ label, value, ok }) {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-slate-100 bg-slate-50/50 p-3">
-      <span className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${ok ? "bg-green-500" : "bg-slate-300"}`} />
+    <div className="flex items-start gap-2 rounded-lg border border-slate-100 dark:border-slate-600/60 bg-slate-50/50 dark:bg-slate-800/50 p-3 transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
+      <span className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${ok ? "bg-green-500" : "bg-slate-300 dark:bg-slate-600"}`} />
       <div>
-        <div className="text-xs text-slate-500">{label}</div>
-        <div className="text-sm font-semibold text-slate-800">{value}</div>
+        <div className="text-xs text-slate-500 dark:text-slate-400">{label}</div>
+        <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{value}</div>
       </div>
     </div>
   );

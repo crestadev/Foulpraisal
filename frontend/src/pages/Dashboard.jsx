@@ -25,6 +25,7 @@ import {
   EmptyState,
   DeleteConfirmModal,
 } from "../components/dashboard";
+import RefereeDashboard from "../components/dashboard/RefereeDashboard";
 
 const STATUS_COLORS = {
   uploaded: "#f59e0b",
@@ -37,7 +38,20 @@ const RECENT_LIMIT = 6;
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { hasPermission } = useAccess();
+  const { hasPermission, isSystemOwner, roleName } = useAccess();
+
+  /* Referee gets a dedicated live-focused dashboard */
+  if (roleName === "referee" && !isSystemOwner) {
+    return (
+      <>
+        <Header title="Dashboard" />
+        <PageContainer className="space-y-5">
+          <RefereeDashboard />
+        </PageContainer>
+      </>
+    );
+  }
+
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -47,6 +61,7 @@ export default function Dashboard() {
   const pollRef = useRef(null);
 
   const canWrite = hasPermission("matches.create");
+  const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
 
   const fetchMatches = useCallback(() => {
     return listMatches()
@@ -348,6 +363,8 @@ export default function Dashboard() {
                   key={match.id}
                   match={match}
                   canWrite={canWrite}
+                  currentUserId={user?.id}
+                  isAdmin={isAdmin}
                   onDelete={setDeleteTarget}
                   onRetry={handleRetry}
                   retrying={retryingId === match.id}

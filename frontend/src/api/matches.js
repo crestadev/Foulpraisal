@@ -19,3 +19,6 @@ export const getPlayerLabels = (matchId) => http.get(`/matches/${matchId}/labels
 
 export const savePlayerLabels = (matchId, labels) =>
   http.post(`/matches/${matchId}/labels/`, labels);
+
+export const importLiveData = (matchId) =>
+  http.post(`/matches/${matchId}/import-live/`);

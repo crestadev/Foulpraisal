@@ -29,8 +29,8 @@ export default function TeamComparison({ teamComparison, hasMovementData, teamNa
 
       {/* team name legend */}
       <div className="mb-3 flex items-center justify-between text-xs font-medium">
-        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-blue-600">{teamNames?.team_1 || "Team 1"}</span>
-        <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-red-600">{teamNames?.team_2 || "Team 2"}</span>
+        <span className="rounded-full bg-blue-50 dark:bg-blue-900/30 px-2.5 py-0.5 text-blue-600 dark:text-blue-400">{teamNames?.team_1 || "Team 1"}</span>
+        <span className="rounded-full bg-red-50 dark:bg-red-900/30 px-2.5 py-0.5 text-red-600 dark:text-red-400">{teamNames?.team_2 || "Team 2"}</span>
       </div>
 
       <div className="space-y-3">
@@ -51,13 +51,13 @@ export default function TeamComparison({ teamComparison, hasMovementData, teamNa
                 </span>
               </div>
               <div className="flex gap-1">
-                <div className="flex h-2.5 flex-1 justify-end overflow-hidden rounded-l-full bg-gray-100">
+                <div className="flex h-2.5 flex-1 justify-end overflow-hidden rounded-l-full bg-gray-100 dark:bg-slate-700">
                   <div
                     className="h-full rounded-l-full bg-blue-400 transition-all"
                     style={{ width: `${(v1 / max) * 100}%` }}
                   />
                 </div>
-                <div className="flex h-2.5 flex-1 overflow-hidden rounded-r-full bg-gray-100">
+                <div className="flex h-2.5 flex-1 overflow-hidden rounded-r-full bg-gray-100 dark:bg-slate-700">
                   <div
                     className="h-full rounded-r-full bg-red-400 transition-all"
                     style={{ width: `${(v2 / max) * 100}%` }}

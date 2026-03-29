@@ -36,7 +36,7 @@ export default function IncidentMiniPlayer({
   if (!clipUrl) return null;
 
   return (
-    <div className="rounded-lg overflow-hidden bg-black border border-slate-700">
+    <div className="rounded-lg overflow-hidden bg-black border border-slate-200 dark:border-slate-700">
       {/* Video */}
       <video
         ref={videoRef}
@@ -44,30 +44,30 @@ export default function IncidentMiniPlayer({
         controls
         playsInline
         preload="auto"
-        className="w-full max-h-48 object-contain"
+        className="w-full max-h-80 object-contain bg-black"
         onError={() => setError("Clip failed to load")}
       />
 
       {/* Error banner */}
       {error && (
-        <div className="flex items-center gap-2 px-2.5 py-1.5 bg-red-900/30 border-t border-red-800/50">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 bg-red-50 dark:bg-red-900/30 border-t border-red-200 dark:border-red-800/50">
           <AlertTriangle size={12} className="text-red-400 shrink-0" />
-          <span className="text-[11px] text-red-300">{error}</span>
+          <span className="text-[11px] text-red-600 dark:text-red-300">{error}</span>
         </div>
       )}
 
       {/* Anchor seek bar */}
       {anchorSeconds != null && (
-        <div className="flex items-center gap-2 px-2.5 py-1.5 bg-slate-800/80 border-t border-slate-700/60">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700/60">
           <button
             onClick={seekToAnchor}
-            className="flex items-center gap-1 text-[11px] text-purple-400 hover:text-purple-300 transition"
+            className="flex items-center gap-1 text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 transition"
           >
             <SkipForward size={11} />
             Jump to anchor ({Math.floor(anchorSeconds / 60)}:
             {String(Math.floor(anchorSeconds % 60)).padStart(2, "0")})
           </button>
-          <span className="text-[10px] text-slate-600 ml-auto">Incident clip</span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-600 ml-auto">Incident clip</span>
         </div>
       )}
     </div>

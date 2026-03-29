@@ -24,6 +24,9 @@ import CalibrationTab from "../components/match/CalibrationTab";
 import QualityTab from "../components/match/QualityTab";
 import FoulReviewTab from "../components/match/FoulReviewTab";
 
+import MatchSourceBadge from "../components/shared/MatchSourceBadge";
+import useAuth from "../hooks/useAuth";
+
 const TABS = [
   { key: "overview", label: "Overview" },
   { key: "video", label: "Video" },
@@ -37,6 +40,7 @@ const TABS = [
 export default function MatchDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchParams] = useSearchParams();
   const [match, setMatch] = useState(null);
   const [job, setJob] = useState(null);
@@ -178,6 +182,7 @@ export default function MatchDetail() {
             </div>
             <div className="flex items-center gap-2">
               <StatusChip status={match.status} />
+              <MatchSourceBadge sourceType={match.source_type || "upload"} size="xs" />
               <CalibrationChip analytics={analytics} match={match} />
               {(teamNames.team_1 !== "Team 1" || teamNames.team_2 !== "Team 2") && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -188,14 +193,16 @@ export default function MatchDetail() {
                   {teamNames.team_2}
                 </span>
               )}
-              <button
-                onClick={() => setShowDeleteConfirm(true)}
-                disabled={isRunning}
-                className="ml-2 rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-40 dark:border-red-700 dark:hover:bg-red-900/30"
-                title="Delete match"
-              >
-                <Trash2 size={14} />
-              </button>
+              {(user?.role_name === "org_admin" || user?.role_name === "system_owner" || String(match?.uploaded_by) === String(user?.id)) && (
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  disabled={isRunning}
+                  className="ml-2 rounded-lg border border-red-200 p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-40 dark:border-red-700 dark:hover:bg-red-900/30"
+                  title="Delete match"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -324,12 +331,14 @@ function StatusChip({ status }) {
     processing: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
     completed: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
     failed: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+    live: "bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300",
   };
   const labels = {
     uploaded: "Saved",
     processing: "Processing",
     completed: "Completed",
     failed: "Failed",
+    live: "Live",
   };
   return (
     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${map[status] || "bg-slate-100 dark:bg-slate-700"}`}>

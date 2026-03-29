@@ -20,7 +20,7 @@ const FullSessionPlayer = forwardRef(function FullSessionPlayer({ src }, ref) {
 
   if (!src) {
     return (
-      <div className="flex items-center justify-center h-full min-h-[300px] rounded-xl bg-black text-slate-500 text-sm">
+      <div className="flex items-center justify-center h-full min-h-[300px] rounded-xl bg-black text-slate-400 dark:text-slate-500 text-sm">
         No recording available.
       </div>
     );
