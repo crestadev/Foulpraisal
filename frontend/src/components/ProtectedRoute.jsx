@@ -40,42 +40,42 @@ export default function ProtectedRoute({ children, roles, hideRoles, permission,
     !isSystemOwner &&
     user.organization_access_status === "restricted"
   ) {
-    const allowedPaths = ["/verification", "/settings", "/contact", "/request-history"];
+    const allowedPaths = ["/app/verification", "/app/settings", "/app/contact", "/app/request-history"];
     const currentPath = location.pathname;
     const isAllowed = allowedPaths.some((p) => currentPath.startsWith(p));
     if (!isAllowed) {
-      return <Navigate to="/verification" replace />;
+      return <Navigate to="/app/verification" replace />;
     }
   }
 
   // Owner-only routes
   if (ownerOnly && !isSystemOwner) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/app/dashboard" replace />;
   }
 
-  // System owners should not see the org workspace shell — redirect to owner portal
+  // System owners are not org members — redirect to owner portal
   if (!ownerOnly && isSystemOwner) {
     return <Navigate to="/owner" replace />;
   }
 
   // Permission check
   if (permission && !hasPermission(permission)) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/app/dashboard" replace />;
   }
 
   // Plan feature check — redirect to subscription page with context
   if (feature && !hasPlanFeature(feature)) {
-    return <Navigate to="/subscription" replace state={{ lockedFeature: feature }} />;
+    return <Navigate to="/app/subscription" replace state={{ lockedFeature: feature }} />;
   }
 
-  // Legacy role check (backward compat)
-  if (roles && !roles.includes(user.role_name || user.role)) {
-    return <Navigate to="/dashboard" replace />;
+  // Legacy role check (backward compat) — system owners bypass
+  if (roles && !isSystemOwner && !roles.includes(user.role_name || user.role)) {
+    return <Navigate to="/app/dashboard" replace />;
   }
 
-  // Block specific roles
-  if (hideRoles && hideRoles.includes(user.role_name || user.role)) {
-    return <Navigate to="/dashboard" replace />;
+  // Block specific roles — system owners bypass
+  if (hideRoles && !isSystemOwner && hideRoles.includes(user.role_name || user.role)) {
+    return <Navigate to="/app/dashboard" replace />;
   }
 
   return children;

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Permission, Role, RolePermission, UserRole
+from .models import Permission, Role, RolePermission, UserRole, TeamManagerAssignment
 
 
 class PermissionSerializer(serializers.ModelSerializer):
@@ -34,3 +34,13 @@ class UserRoleSerializer(serializers.ModelSerializer):
         model = UserRole
         fields = ("id", "user", "role", "role_name", "role_display_name")
         read_only_fields = ("id",)
+
+
+class TeamManagerAssignmentSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    team_name = serializers.CharField(source="team.name", read_only=True)
+
+    class Meta:
+        model = TeamManagerAssignment
+        fields = ("id", "user", "team", "organization", "username", "team_name", "assigned_at")
+        read_only_fields = ("id", "organization", "assigned_at")

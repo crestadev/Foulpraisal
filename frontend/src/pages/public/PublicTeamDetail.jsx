@@ -1,10 +1,13 @@
 /**
- * PublicTeamDetail — View a single team and its public matches (unauthenticated).
+ * PublicTeamDetail — Team profile with stats, form, and recent public matches.
  */
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Film, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Trophy } from "lucide-react";
 import { getPublicTeam } from "../../api/publicApi";
+import { PublicTeamLogo, PublicMatchCard } from "../../components/public";
+
+const FORM_COLOR = { W: "bg-green-500", D: "bg-yellow-500", L: "bg-red-500" };
 
 export default function PublicTeamDetail() {
   const { id } = useParams();
@@ -13,100 +16,66 @@ export default function PublicTeamDetail() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const { data } = await getPublicTeam(id);
-        setTeam(data);
-      } catch {
-        setError("Team not found.");
-      } finally {
-        setLoading(false);
-      }
-    })();
+    getPublicTeam(id).then((r) => setTeam(r.data)).catch(() => setError("Team not found.")).finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-      </div>
-    );
-  }
+  if (loading) return <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-slate-400">{error}</p><Link to="/teams" className="mt-4 inline-block text-blue-400 hover:underline">← Teams</Link></div>;
 
-  if (error || !team) {
-    return (
-      <div className="py-16 text-center">
-        <AlertTriangle size={40} className="mx-auto text-slate-600" />
-        <p className="mt-3 text-slate-400">{error || "Team not found."}</p>
-        <Link to="/public/teams" className="mt-4 inline-block text-sm text-blue-400 hover:text-blue-300">
-          ← Back to teams
-        </Link>
-      </div>
-    );
-  }
-
+  const stats = team.stats || {};
+  const form = team.form || [];
   const matches = team.matches || [];
 
   return (
-    <div className="space-y-8">
-      <Link to="/public/teams" className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white">
-        <ArrowLeft size={16} /> Back to teams
-      </Link>
+    <div className="space-y-6">
+      <Link to="/teams" className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white"><ArrowLeft size={16} /> Teams</Link>
 
-      {/* Team header */}
-      <div className="flex items-center gap-5 rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-        {team.logo_url ? (
-          <img src={team.logo_url} alt={team.name} className="h-16 w-16 rounded-xl object-cover" />
-        ) : (
-          <div
-            className="flex h-16 w-16 items-center justify-center rounded-xl text-2xl font-bold text-white"
-            style={{ backgroundColor: team.color || "#3b82f6" }}
-          >
-            {(team.short_name || team.name || "?")[0]}
-          </div>
-        )}
+      {/* ── Profile ── */}
+      <div className="flex items-center gap-5 rounded-2xl border border-slate-800 bg-gradient-to-r from-slate-900 to-slate-950 px-6 py-6">
+        <PublicTeamLogo team={team} size={72} />
         <div>
           <h1 className="text-2xl font-bold text-white">{team.name}</h1>
-          {team.short_name && <span className="text-sm text-slate-400">{team.short_name}</span>}
+          {team.short_name && <p className="text-sm text-slate-400">{team.short_name}</p>}
+          {form.length > 0 && (
+            <div className="mt-2 flex gap-1">
+              {form.map((f, i) => (
+                <span key={i} className={`flex h-6 w-6 items-center justify-center rounded text-[10px] font-bold text-white ${FORM_COLOR[f] || "bg-slate-700"}`}>{f}</span>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Public matches */}
-      <div>
-        <h2 className="mb-4 text-lg font-semibold text-white">
-          Published Matches ({matches.length})
-        </h2>
-        {matches.length === 0 ? (
-          <p className="text-sm text-slate-500">No published matches for this team yet.</p>
-        ) : (
-          <div className="space-y-3">
-            {matches.map((m) => (
-              <Link
-                key={m.id}
-                to={`/public/matches/${m.id}`}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/40 px-5 py-4 transition hover:border-slate-700 hover:bg-slate-900"
-              >
-                <div className="flex items-center gap-3">
-                  <Film size={16} className="text-slate-500" />
-                  <span className="font-medium text-white">
-                    {m.title || `${m.home_team?.name || "Home"} vs ${m.away_team?.name || "Away"}`}
-                  </span>
-                </div>
-                <div className="flex items-center gap-4 text-sm">
-                  {(m.goals_home != null || m.goals_away != null) && (
-                    <span className="font-semibold text-slate-300">
-                      {m.goals_home ?? "-"} — {m.goals_away ?? "-"}
-                    </span>
-                  )}
-                  <span className="text-xs text-slate-600">
-                    {new Date(m.created_at).toLocaleDateString()}
-                  </span>
-                </div>
-              </Link>
-            ))}
+      {/* ── Stats Grid ── */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+        {[
+          { label: "Matches", value: stats.total_matches },
+          { label: "Wins", value: stats.wins, color: "text-green-400" },
+          { label: "Draws", value: stats.draws, color: "text-yellow-400" },
+          { label: "Losses", value: stats.losses, color: "text-red-400" },
+          { label: "GF", value: stats.goals_for },
+          { label: "GA", value: stats.goals_against },
+          { label: "Yellows", value: stats.yellow_cards, emoji: "🟨" },
+          { label: "Reds", value: stats.red_cards, emoji: "🟥" },
+        ].map((s) => (
+          <div key={s.label} className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-center">
+            <p className={`text-xl font-bold tabular-nums ${s.color || "text-white"}`}>{s.emoji || ""}{s.value ?? 0}</p>
+            <p className="mt-0.5 text-[10px] text-slate-500 uppercase">{s.label}</p>
           </div>
-        )}
+        ))}
       </div>
+
+      {/* ── Matches ── */}
+      {matches.length > 0 && (
+        <div>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-white">
+            <Trophy size={16} className="text-blue-400" /> Public Matches
+          </h2>
+          <div className="space-y-2">
+            {matches.map((m) => <PublicMatchCard key={m.id} match={m} showDate showStatus />)}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

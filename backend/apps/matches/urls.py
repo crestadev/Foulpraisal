@@ -10,9 +10,12 @@ urlpatterns = [
     # ── Matches ──────────────────────────────────────────────────
     path("", views.MatchListView.as_view(), name="list"),
     path("create/", views.MatchCreateView.as_view(), name="create"),
+    path("manual-create/", views.MatchManualCreateView.as_view(), name="manual-create"),
+    path("available/", views.MatchListDraftView.as_view(), name="available"),
     path("<int:pk>/", views.MatchDetailView.as_view(), name="detail"),
     path("<int:pk>/update/", views.MatchUpdateView.as_view(), name="update"),
     path("<int:pk>/delete/", views.MatchDeleteView.as_view(), name="delete"),
+    path("<int:pk>/attach-upload/", views.MatchAttachUploadView.as_view(), name="attach-upload"),
     path("<int:pk>/import-live/", views.MatchImportLiveView.as_view(), name="import-live"),
     path("<int:pk>/publish/", views.MatchPublishView.as_view(), name="publish"),
     path("<int:pk>/archive/", views.MatchArchiveView.as_view(), name="archive"),

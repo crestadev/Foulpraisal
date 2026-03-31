@@ -1,22 +1,30 @@
 """
 V1 Role Constants — single source of truth for role names and permission mappings.
-Do NOT add roles beyond V1 here. V2 roles (team_manager, coach, scout, viewer, etc.)
-will be added in a separate migration later.
+
+Final V1 roles:
+  1. Public User      — no login, read-only public web
+  2. System Owner     — full platform admin
+  3. Org Admin        — full org management
+  4. Team Manager     — assigned-team administration only
+  5. Match Official   — live session operator (DB name: referee)
+  6. Analyst          — post-match review + AI analysis
 """
 
 # ── V1 Role Names ─────────────────────────────────────────────────────
 SYSTEM_OWNER = "system_owner"
 ORG_ADMIN = "org_admin"
-REFEREE = "referee"
+TEAM_MANAGER = "team_manager"
+MATCH_OFFICIAL = "referee"       # DB name stays "referee" for migration safety
+REFEREE = MATCH_OFFICIAL         # Legacy alias — use MATCH_OFFICIAL in new code
 ANALYST = "analyst"
 
-V1_ROLES = {SYSTEM_OWNER, ORG_ADMIN, REFEREE, ANALYST}
+V1_ROLES = {SYSTEM_OWNER, ORG_ADMIN, TEAM_MANAGER, MATCH_OFFICIAL, ANALYST}
 
 # Legacy name mapping (old names → new names)
 LEGACY_ROLE_MAP = {
     "admin": ORG_ADMIN,
-    "referee": REFEREE,
-    "coach": ANALYST,       # coach demoted to analyst in V1
+    "referee": MATCH_OFFICIAL,
+    "coach": ANALYST,            # coach demoted to analyst in V1
     "analyst": ANALYST,
 }
 
@@ -31,9 +39,12 @@ ALL_PERMISSIONS = [
     ("matches.update", "Update Matches"),
     ("matches.publish", "Publish / Unpublish Matches"),
     ("matches.archive", "Archive Matches"),
+    ("matches.delete", "Delete Matches"),
     # Teams
     ("teams.view", "View Teams"),
-    ("teams.manage", "Manage Teams"),
+    ("teams.manage", "Manage Teams (all in org)"),
+    ("teams.manage_assigned", "Manage Assigned Teams Only"),
+    ("teams.delete", "Delete Teams"),
     # Analysis / AI
     ("analysis.run", "Run Analysis"),
     ("analysis.view", "View Analysis Results"),
@@ -71,8 +82,9 @@ ROLE_PERMISSIONS = {
 
     ORG_ADMIN: [
         "dashboard.view",
-        "matches.view", "matches.create", "matches.update", "matches.publish", "matches.archive",
-        "teams.view", "teams.manage",
+        "matches.view", "matches.create", "matches.update", "matches.publish",
+        "matches.archive", "matches.delete",
+        "teams.view", "teams.manage", "teams.delete",
         "analysis.run", "analysis.view",
         "incidents.view", "incidents.review", "incidents.override",
         "live.view", "live.operate", "live.manage", "live.events", "live.review",
@@ -82,10 +94,17 @@ ROLE_PERMISSIONS = {
         "settings.manage",
     ],
 
-    REFEREE: [
+    TEAM_MANAGER: [
         "dashboard.view",
         "matches.view",
-        "teams.view", "teams.manage",
+        "teams.view", "teams.manage_assigned",
+        "reports.view",
+    ],
+
+    MATCH_OFFICIAL: [
+        "dashboard.view",
+        "matches.view",
+        "teams.view",
         "incidents.view", "incidents.review",
         "live.view", "live.operate", "live.events", "live.review",
         "reports.view",
@@ -93,10 +112,11 @@ ROLE_PERMISSIONS = {
 
     ANALYST: [
         "dashboard.view",
-        "matches.view", "matches.create", "matches.update",
-        "teams.view", "teams.manage",
+        "matches.view",
+        "teams.view",
         "analysis.run", "analysis.view",
         "incidents.view", "incidents.review",
+        "live.view", "live.review",
         "reports.view", "reports.export",
         "subscription.view",
     ],
@@ -115,17 +135,22 @@ ROLE_DISPLAY = {
         "description": "Organization administrator with full org and live management access.",
         "is_system_role": False,
     },
-    REFEREE: {
-        "display_name": "Referee",
-        "description": "Operational live match user — runs live sessions, flags incidents, adds events.",
+    TEAM_MANAGER: {
+        "display_name": "Team Manager",
+        "description": "Manages assigned teams — profile, logo, roster, and views team-related matches.",
+        "is_system_role": False,
+    },
+    MATCH_OFFICIAL: {
+        "display_name": "Match Official",
+        "description": "Operational live match user — runs live sessions, flags incidents, adds official match events.",
         "is_system_role": False,
     },
     ANALYST: {
         "display_name": "Analyst",
-        "description": "Post-match review and AI-assisted analysis user.",
+        "description": "Post-match review & AI-assisted analysis — foul review, trim review, post-live review.",
         "is_system_role": False,
     },
 }
 
 # ── Roles that can be assigned by Org Admin ───────────────────────────
-ASSIGNABLE_ROLES = [ORG_ADMIN, REFEREE, ANALYST]
+ASSIGNABLE_ROLES = [ORG_ADMIN, TEAM_MANAGER, MATCH_OFFICIAL, ANALYST]

@@ -79,15 +79,19 @@ class Match(models.Model):
     """A football/futsal match uploaded by a user."""
 
     class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SCHEDULED = "scheduled", "Scheduled"
         UPLOADED = "uploaded", "Uploaded"
         PROCESSING = "processing", "Processing"
         COMPLETED = "completed", "Completed"
         FAILED = "failed", "Failed"
         LIVE = "live", "Live"
+        ARCHIVED = "archived", "Archived"
 
     class SourceType(models.TextChoices):
         UPLOAD = "upload", "Uploaded"
         LIVE = "live", "Live Source"
+        UNDECIDED = "undecided", "Undecided"
 
     class Visibility(models.TextChoices):
         PRIVATE = "private", "Private"
@@ -100,13 +104,25 @@ class Match(models.Model):
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
-        default=Status.UPLOADED,
+        default=Status.DRAFT,
     )
     source_type = models.CharField(
         max_length=20,
         choices=SourceType.choices,
-        default=SourceType.UPLOAD,
+        default=SourceType.UNDECIDED,
     )
+    planned_source = models.CharField(
+        max_length=20,
+        choices=SourceType.choices,
+        default=SourceType.UNDECIDED,
+        help_text="Planned source mode at match creation: upload, live, or undecided.",
+    )
+    competition = models.CharField(max_length=200, blank=True, default="")
+    stage = models.CharField(
+        max_length=100, blank=True, default="",
+        help_text="E.g. Group Stage, Semi Final, Final.",
+    )
+    notes = models.TextField(blank=True, default="")
     visibility = models.CharField(
         max_length=20,
         choices=Visibility.choices,
@@ -166,6 +182,37 @@ class Match(models.Model):
     live_import_started_at = models.DateTimeField(null=True, blank=True)
     live_import_finished_at = models.DateTimeField(null=True, blank=True)
     live_import_error = models.TextField(blank=True, default="")
+
+    # Public scheduling & video publishing
+    scheduled_kickoff = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Scheduled kick-off time. Used for fixtures on the public surface.",
+    )
+    video_is_public = models.BooleanField(
+        default=False,
+        help_text="If True, the match video is shown on the public match detail page.",
+    )
+
+    # Post-live publication tracking
+    was_live_public = models.BooleanField(
+        default=False,
+        help_text="Whether the originating live session had public visibility.",
+    )
+    public_publish_confirmed_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When an admin confirmed publishing this match to public after live ended.",
+    )
+    public_publish_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="published_matches",
+        help_text="Who confirmed public publication after the live session.",
+    )
+    publish_after_live_prompt_shown = models.BooleanField(
+        default=False,
+        help_text="Whether the post-live publication prompt has been shown/handled.",
+    )
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

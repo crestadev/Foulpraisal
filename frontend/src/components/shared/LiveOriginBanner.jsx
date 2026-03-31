@@ -35,7 +35,7 @@ export default function LiveOriginBanner({ match, liveContext, onMatchReload }) 
         </div>
       </div>
       <button
-        onClick={() => navigate(`/live-mode/session/${liveContext.session_id}`)}
+        onClick={() => navigate(`/app/live-mode/session/${liveContext.session_id}`)}
         className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition ${
           isRunning ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"
         }`}

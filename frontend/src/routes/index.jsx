@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import ProtectedRoute from "../components/ProtectedRoute";
 import AppLayout from "../components/layout/AppLayout";
 import OwnerLayout from "../components/layout/OwnerLayout";
@@ -45,10 +45,13 @@ const WatchSessionPage = lazy(() => import("../pages/live/WatchSessionPage"));
 /* Public web pages (unauthenticated) */
 const PublicLayout = lazy(() => import("../components/layout/PublicLayout"));
 const PublicHome = lazy(() => import("../pages/public/PublicHome"));
-const PublicMatches = lazy(() => import("../pages/public/PublicMatches"));
+const PublicLive = lazy(() => import("../pages/public/PublicLive"));
+const PublicResults = lazy(() => import("../pages/public/PublicResults"));
+const PublicFixtures = lazy(() => import("../pages/public/PublicFixtures"));
 const PublicMatchDetail = lazy(() => import("../pages/public/PublicMatchDetail"));
 const PublicTeams = lazy(() => import("../pages/public/PublicTeams"));
 const PublicTeamDetail = lazy(() => import("../pages/public/PublicTeamDetail"));
+const PublicSearch = lazy(() => import("../pages/public/PublicSearch"));
 
 const ChartLoader = (
   <div className="flex justify-center py-20">
@@ -56,16 +59,46 @@ const ChartLoader = (
   </div>
 );
 
-/** Redirect fallback — system owners go to /owner, everyone else to /dashboard */
+/** Redirect fallback — system owners go to /owner, everyone else to /app/dashboard */
 function DefaultRedirect() {
-  const { user } = useAuth();
-  return <Navigate to={user?.is_system_owner ? "/owner" : "/dashboard"} replace />;
+  const { user, loading } = useAuth();
+  if (loading) return ChartLoader;
+  if (!user) return <Navigate to="/" replace />;
+  return <Navigate to={user?.is_system_owner ? "/owner" : "/app/dashboard"} replace />;
+}
+
+/** Param-aware redirect helpers for legacy /public/* routes */
+function RedirectPublicMatch() {
+  const { id } = useParams();
+  return <Navigate to={`/matches/${id}`} replace />;
+}
+function RedirectPublicTeam() {
+  const { id } = useParams();
+  return <Navigate to={`/teams/${id}`} replace />;
 }
 
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Public routes */}
+      {/* ── Public Web Pages (root, no auth) ── */}
+      <Route
+        element={
+          <Suspense fallback={ChartLoader}>
+            <PublicLayout />
+          </Suspense>
+        }
+      >
+        <Route index element={<PublicHome />} />
+        <Route path="/live" element={<PublicLive />} />
+        <Route path="/results" element={<PublicResults />} />
+        <Route path="/fixtures" element={<PublicFixtures />} />
+        <Route path="/matches/:id" element={<PublicMatchDetail />} />
+        <Route path="/teams" element={<PublicTeams />} />
+        <Route path="/teams/:id" element={<PublicTeamDetail />} />
+        <Route path="/search" element={<PublicSearch />} />
+      </Route>
+
+      {/* Auth routes */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/invite/accept/:token" element={<AcceptInvitation />} />
@@ -93,36 +126,37 @@ export default function AppRoutes() {
         <Route path="/owner/verifications" element={<Suspense fallback={ChartLoader}><OwnerVerificationQueue /></Suspense>} />
       </Route>
 
-      {/* ── Organization workspace ── */}
+      {/* ── Organization workspace (under /app) ── */}
       <Route
+        path="/app"
         element={
           <ProtectedRoute>
             <AppLayout />
           </ProtectedRoute>
         }
       >
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/matches" element={
-          <ProtectedRoute hideRoles={["referee"]}>
+        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="matches" element={
+          <ProtectedRoute hideRoles={["referee", "team_manager"]}>
             <MatchList />
           </ProtectedRoute>
         } />
         <Route
-          path="/matches/:id"
+          path="matches/:id"
           element={
             <Suspense fallback={ChartLoader}>
-              <ProtectedRoute hideRoles={["referee"]}>
+              <ProtectedRoute hideRoles={["referee", "team_manager"]}>
                 <MatchDetail />
               </ProtectedRoute>
             </Suspense>
           }
         />
         <Route
-          path="/matches/:id/analytics"
+          path="matches/:id/analytics"
           element={<Navigate to=".." replace />}
         />
         <Route
-          path="/matches/:id/calibrate"
+          path="matches/:id/calibrate"
           element={
             <Suspense fallback={ChartLoader}>
               <ProtectedRoute permission="matches.update">
@@ -132,38 +166,38 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/upload"
+          path="upload"
           element={
             <ProtectedRoute permission="matches.create">
               <UploadMatch />
             </ProtectedRoute>
           }
         />
-        <Route path="/teams" element={<Teams />} />
+        <Route path="teams" element={<Teams />} />
         <Route
-          path="/teams/:id"
+          path="teams/:id"
           element={
             <Suspense fallback={ChartLoader}>
               <TeamDetail />
             </Suspense>
           }
         />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/request-history" element={<RequestHistory />} />
-        <Route path="/verification" element={<Verification />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="contact" element={<ContactPage />} />
+        <Route path="request-history" element={<RequestHistory />} />
+        <Route path="verification" element={<Verification />} />
         <Route
-          path="/members"
+          path="members"
           element={
             <ProtectedRoute permission="members.view" feature="member_management">
               <Members />
             </ProtectedRoute>
           }
         />
-        <Route path="/subscription" element={<ProtectedRoute roles={["org_admin"]}><Subscription /></ProtectedRoute>} />
-        <Route path="/subscription/payment-return" element={<ProtectedRoute roles={["org_admin"]}><PaymentReturn /></ProtectedRoute>} />
+        <Route path="subscription" element={<ProtectedRoute roles={["org_admin"]}><Subscription /></ProtectedRoute>} />
+        <Route path="subscription/payment-return" element={<ProtectedRoute roles={["org_admin"]}><PaymentReturn /></ProtectedRoute>} />
         <Route
-          path="/support-inbox"
+          path="support-inbox"
           element={
             <ProtectedRoute permission="members.view">
               <AdminSupportInbox />
@@ -171,7 +205,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/live-mode"
+          path="live-mode"
           element={
             <Suspense fallback={ChartLoader}>
               <ProtectedRoute roles={["org_admin", "referee"]}>
@@ -181,7 +215,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/live-mode/session/:id"
+          path="live-mode/session/:id"
           element={
             <Suspense fallback={ChartLoader}>
               <ProtectedRoute roles={["org_admin", "referee"]}>
@@ -191,7 +225,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/live-mode/session/:sessionId/incident/:incidentId"
+          path="live-mode/session/:sessionId/incident/:incidentId"
           element={
             <Suspense fallback={ChartLoader}>
               <ProtectedRoute roles={["org_admin", "referee"]}>
@@ -201,7 +235,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/watch-live"
+          path="watch-live"
           element={
             <Suspense fallback={ChartLoader}>
               <WatchLivePage />
@@ -209,7 +243,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/watch-live/:id"
+          path="watch-live/:id"
           element={
             <Suspense fallback={ChartLoader}>
               <WatchSessionPage />
@@ -218,20 +252,22 @@ export default function AppRoutes() {
         />
       </Route>
 
-      {/* ── Public Web Pages (no auth required) ── */}
-      <Route
-        element={
-          <Suspense fallback={ChartLoader}>
-            <PublicLayout />
-          </Suspense>
-        }
-      >
-        <Route path="/public" element={<PublicHome />} />
-        <Route path="/public/matches" element={<PublicMatches />} />
-        <Route path="/public/matches/:id" element={<PublicMatchDetail />} />
-        <Route path="/public/teams" element={<PublicTeams />} />
-        <Route path="/public/teams/:id" element={<PublicTeamDetail />} />
-      </Route>
+      {/* Legacy redirects — old workspace routes without /app prefix */}
+      <Route path="/dashboard" element={<Navigate to="/app/dashboard" replace />} />
+      <Route path="/upload" element={<Navigate to="/app/upload" replace />} />
+      <Route path="/settings" element={<Navigate to="/app/settings" replace />} />
+      <Route path="/members" element={<Navigate to="/app/members" replace />} />
+      <Route path="/subscription" element={<Navigate to="/app/subscription" replace />} />
+      <Route path="/live-mode" element={<Navigate to="/app/live-mode" replace />} />
+      <Route path="/watch-live" element={<Navigate to="/app/watch-live" replace />} />
+      <Route path="/contact" element={<Navigate to="/app/contact" replace />} />
+
+      {/* Old public routes redirect */}
+      <Route path="/public" element={<Navigate to="/" replace />} />
+      <Route path="/public/matches" element={<Navigate to="/results" replace />} />
+      <Route path="/public/matches/:id" element={<RedirectPublicMatch />} />
+      <Route path="/public/teams" element={<Navigate to="/teams" replace />} />
+      <Route path="/public/teams/:id" element={<RedirectPublicTeam />} />
 
       {/* Fallback */}
       <Route path="*" element={<DefaultRedirect />} />

@@ -46,6 +46,13 @@ export const resendInvitationOTP = (token) =>
 // ── Roles ─────────────────────────────────────────────────────
 export const listRoles = () => http.get("/roles/");
 
+// ── Team Manager Assignments ──────────────────────────────────
+export const listTeamAssignments = () => http.get("/roles/team-assignments/");
+export const createTeamAssignment = (data) => http.post("/roles/team-assignments/", data);
+export const deleteTeamAssignment = (id) => http.delete(`/roles/team-assignments/${id}/`);
+export const getTeamAssignmentsByTeam = (teamId) => http.get(`/roles/team-assignments/by-team/${teamId}/`);
+export const getMyManagedTeams = () => http.get("/roles/my-teams/");
+
 // ── Subscriptions ─────────────────────────────────────────────
 export const listPlans = () => http.get("/subscriptions/plans/");
 export const getMySubscription = () => http.get("/subscriptions/me/");

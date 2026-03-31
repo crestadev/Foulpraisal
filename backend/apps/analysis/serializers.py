@@ -2,7 +2,7 @@ import os
 
 from django.conf import settings as django_settings
 from rest_framework import serializers
-from .models import AnalysisJob, FoulCandidate, FoulReviewJob, PitchCalibration
+from .models import AnalysisJob, FoulCandidate, FoulReviewJob, MatchFoulIncident, PitchCalibration
 
 
 class AnalysisJobSerializer(serializers.ModelSerializer):
@@ -237,3 +237,46 @@ class FoulCandidateSerializer(serializers.ModelSerializer):
 
     def get_review_clip_url(self, obj):
         return self._path_to_url(obj.review_clip_path)
+
+
+class MatchFoulIncidentSerializer(serializers.ModelSerializer):
+    clip_url = serializers.SerializerMethodField()
+    source_type_display = serializers.CharField(source="get_source_type_display", read_only=True)
+    decision_display = serializers.CharField(source="get_review_decision_display", read_only=True)
+
+    class Meta:
+        model = MatchFoulIncident
+        fields = (
+            "id",
+            "match",
+            "source_live_incident",
+            "source_type",
+            "source_type_display",
+            "offset_seconds",
+            "incident_timestamp",
+            "clip_url",
+            "clip_duration_seconds",
+            "trim_start_offset",
+            "trim_end_offset",
+            "ai_score",
+            "ai_label",
+            "ai_anchor_seconds",
+            "ai_explanation_type",
+            "ai_metadata",
+            "review_decision",
+            "decision_display",
+            "review_note",
+            "trigger_type",
+            "imported_at",
+            "synced_at",
+        )
+        read_only_fields = fields
+
+    def get_clip_url(self, obj):
+        if obj.clip_file and obj.clip_file.name:
+            request = self.context.get("request")
+            url = obj.clip_file.url
+            if request:
+                return request.build_absolute_uri(url)
+            return url
+        return None

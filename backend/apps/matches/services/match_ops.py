@@ -1,6 +1,5 @@
 """
-Service layer for match operations.
-Keeps file-cleanup and cascade logic out of views.
+Match operational services — file cleanup and cascade logic.
 """
 import logging
 

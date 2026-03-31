@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
-import { getMatch, deleteMatch, updateMatch } from "../api/matches";
+import { getMatch, deleteMatch, updateMatch, publishMatch } from "../api/matches";
 import {
   startAnalysis,
   getAnalysisStatus,
@@ -14,6 +14,12 @@ import {
   AlertTriangle,
   ChevronRight,
   Lock,
+  Globe,
+  Eye,
+  Calendar,
+  Video,
+  ChevronDown,
+  ExternalLink,
 } from "lucide-react";
 import { PageContainer } from "../components/ui";
 import OverviewTab from "../components/match/OverviewTab";
@@ -26,6 +32,7 @@ import FoulReviewTab from "../components/match/FoulReviewTab";
 
 import MatchSourceBadge from "../components/shared/MatchSourceBadge";
 import useAuth from "../hooks/useAuth";
+import useAccess from "../hooks/useAccess";
 
 const TABS = [
   { key: "overview", label: "Overview" },
@@ -41,6 +48,7 @@ export default function MatchDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { hasPermission, isSystemOwner } = useAccess();
   const [searchParams] = useSearchParams();
   const [match, setMatch] = useState(null);
   const [job, setJob] = useState(null);
@@ -56,6 +64,8 @@ export default function MatchDetail() {
   const [videoSeekTo, setVideoSeekTo] = useState(null);
   const seekNonceRef = useRef(0);
   const [foulReviewContext, setFoulReviewContext] = useState(null);
+  const [showPublish, setShowPublish] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -127,7 +137,7 @@ export default function MatchDetail() {
     setDeleting(true);
     try {
       await deleteMatch(id);
-      navigate("/matches", { replace: true });
+      navigate("/app/matches", { replace: true });
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to delete match.");
       setDeleting(false);
@@ -143,6 +153,20 @@ export default function MatchDetail() {
       setError("Failed to save changes.");
     }
   };
+
+  const handlePublish = async (payload) => {
+    setPublishing(true);
+    try {
+      const { data } = await publishMatch(id, payload);
+      setMatch(data);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to update publication settings.");
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const canPublish = hasPermission("matches.publish") || isSystemOwner;
 
   if (!match) {
     return (
@@ -174,9 +198,9 @@ export default function MatchDetail() {
           {/* Breadcrumb + actions */}
           <div className="flex items-center justify-between py-3">
             <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-              <Link to="/dashboard" className="hover:text-blue-600">Dashboard</Link>
+              <Link to="/app/dashboard" className="hover:text-blue-600">Dashboard</Link>
               <ChevronRight size={14} />
-              <Link to="/matches" className="hover:text-blue-600">Matches</Link>
+              <Link to="/app/matches" className="hover:text-blue-600">Matches</Link>
               <ChevronRight size={14} />
               <span className="font-medium text-slate-800 dark:text-slate-100 truncate max-w-[200px]">{match.title}</span>
             </div>
@@ -205,6 +229,116 @@ export default function MatchDetail() {
               )}
             </div>
           </div>
+
+          {/* ── Publish / Visibility Controls (org_admin only) ── */}
+          {canPublish && (
+            <div className="border-t border-slate-100 dark:border-slate-700/60">
+              <button
+                onClick={() => setShowPublish((v) => !v)}
+                className="flex w-full items-center gap-2 px-1 py-2 text-xs font-medium text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition"
+              >
+                <Globe size={13} />
+                <span>
+                  Visibility: <span className="font-semibold capitalize">{(match.visibility || "org_only").replace("_", " ")}</span>
+                </span>
+                {match.visibility === "public" && (
+                  <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                    Public
+                  </span>
+                )}
+                <ChevronDown size={13} className={`ml-auto transition ${showPublish ? "rotate-180" : ""}`} />
+              </button>
+
+              {showPublish && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 mb-2 dark:border-slate-700 dark:bg-slate-800/60 space-y-3">
+                  {/* Visibility selector */}
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Visibility</label>
+                    <div className="flex gap-1.5">
+                      {[
+                        { value: "private", label: "Private", icon: Lock, desc: "You only" },
+                        { value: "org_only", label: "Org Only", icon: Eye, desc: "Your org" },
+                        { value: "public", label: "Public", icon: Globe, desc: "Everyone" },
+                      ].map(({ value, label, icon: Icon, desc }) => (
+                        <button
+                          key={value}
+                          onClick={() => handlePublish({ visibility: value })}
+                          disabled={publishing}
+                          className={`flex flex-1 flex-col items-center gap-1 rounded-lg border px-2 py-2 text-xs transition ${
+                            match.visibility === value
+                              ? "border-blue-500 bg-blue-50 text-blue-700 dark:border-blue-400 dark:bg-blue-900/30 dark:text-blue-300"
+                              : "border-slate-200 text-slate-500 hover:border-slate-300 hover:bg-white dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-700"
+                          } disabled:opacity-50`}
+                        >
+                          <Icon size={14} />
+                          <span className="font-semibold">{label}</span>
+                          <span className="text-[10px] opacity-70">{desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Scheduled Kickoff */}
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">
+                      <Calendar size={11} className="inline mr-1" />Scheduled Kickoff
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="datetime-local"
+                        value={match.scheduled_kickoff ? match.scheduled_kickoff.slice(0, 16) : ""}
+                        onChange={(e) => handlePublish({ scheduled_kickoff: e.target.value || null })}
+                        disabled={publishing}
+                        className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 disabled:opacity-50"
+                      />
+                      {match.scheduled_kickoff && (
+                        <button
+                          onClick={() => handlePublish({ scheduled_kickoff: null })}
+                          disabled={publishing}
+                          className="text-[10px] text-red-500 hover:text-red-700 disabled:opacity-50"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-[10px] text-slate-400">Shows in public Fixtures when set + visibility is Public</p>
+                  </div>
+
+                  {/* Video Public Toggle */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <Video size={11} className="inline mr-1" />Public Video
+                      </label>
+                      <p className="text-[10px] text-slate-400">Allow video playback on the public page</p>
+                    </div>
+                    <button
+                      onClick={() => handlePublish({ video_is_public: !match.video_is_public })}
+                      disabled={publishing}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
+                        match.video_is_public ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
+                      } disabled:opacity-50`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition ${match.video_is_public ? "translate-x-4" : "translate-x-0.5"}`} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Public page link */}
+          {match.visibility === "public" && (
+            <a
+              href={`/matches/${match.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 py-1 text-xs text-blue-500 hover:text-blue-400 transition"
+            >
+              <ExternalLink size={12} />
+              View on public site
+            </a>
+          )}
 
           {/* Tab bar */}
           <nav className="-mb-px flex gap-1 overflow-x-auto">

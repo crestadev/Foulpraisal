@@ -27,7 +27,7 @@ export default function OrganizationSuspended() {
 
           <div className="mt-6 w-full space-y-3">
             <Link
-              to="/contact"
+              to="/app/contact"
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition"
             >
               <Mail size={16} />

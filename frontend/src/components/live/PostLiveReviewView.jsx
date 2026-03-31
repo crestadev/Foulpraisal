@@ -11,17 +11,18 @@ import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Monitor, Camera, Video, FileVideo, Wifi, Trash2,
-  Eye, Flag, Clock, Calendar, AlertTriangle, Plus,
+  Eye, Flag, Clock, Calendar, AlertTriangle,
 } from "lucide-react";
 import FullSessionPlayer from "./FullSessionPlayer";
 import IncidentList from "./IncidentList";
 import IncidentReviewModal from "./IncidentReviewModal";
 import EventActionModal from "./EventActionModal";
+import EventTimelineBar from "./EventTimelineBar";
 import MatchEventsList from "./MatchEventsList";
 import DeleteSessionDialog from "./DeleteSessionDialog";
 
 import { SOURCE_TYPES, getSourceLabel } from "../../utils/live/sourceConfig";
-import { getEventConfig, formatOffset } from "../../utils/live/eventConfig";
+import { formatDuration, formatDateShort as formatDate } from "../../utils/live/formatters";
 import * as liveApi from "../../api/live";
 import useAuth from "../../hooks/useAuth";
 
@@ -35,26 +36,12 @@ const SOURCE_ICONS = {
 
 /* ── Helpers ──────────────────────────────────────────────────────────── */
 
-function formatDuration(seconds) {
-  if (!seconds) return "—";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}m ${s}s`;
-}
-
 function sessionDuration(session) {
   if (session?.full_recording_duration_seconds) return session.full_recording_duration_seconds;
   if (session?.started_at && session?.ended_at) {
     return (new Date(session.ended_at) - new Date(session.started_at)) / 1000;
   }
   return null;
-}
-
-function formatDate(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-US", {
-    month: "short", day: "numeric", hour: "2-digit", minute: "2-digit",
-  });
 }
 
 /* ── Match Record Card ────────────────────────────────────────────────── */
@@ -152,27 +139,6 @@ function MatchRecordCard({ session, events }) {
 
       {/* Stat grid */}
       <div className="grid grid-cols-[1fr_auto_1fr] gap-x-6 gap-y-2 px-5 pb-5 text-xs">
-        {[
-          { label: "Yellow Cards", icon: "🟨", home: stats.home_yc, away: stats.away_yc },
-          { label: "Red Cards", icon: "🟥", home: stats.home_rc, away: stats.away_rc },
-          { label: "Substitutions", icon: "🔄", home: stats.home_sub, away: stats.away_sub },
-          { label: "Goals", icon: "⚽", home: stats.home_goals, away: stats.away_goals },
-        ].map((row, i) => (
-          <div key={i} className="contents">
-            <div className="flex items-center justify-end gap-2 tabular-nums">
-              <span className="font-bold text-slate-700 dark:text-slate-200">{row.home}</span>
-              <span className="text-[10px]">{row.icon}</span>
-              <span className="text-slate-500 dark:text-slate-400">{i < 2 ? row.label : row.label}</span>
-            </div>
-            <div className="w-px bg-slate-200 dark:bg-slate-700" />
-            <div className="flex items-center gap-2 tabular-nums">
-              <span className="text-slate-500 dark:text-slate-400">{i < 2 ? ["Red Cards", "Goals"][i] || row.label : row.label}</span>
-              <span className="text-[10px]">{i < 2 ? ["🟥", "⚽"][i] : row.icon}</span>
-              <span className="font-bold text-slate-700 dark:text-slate-200">{row.away}</span>
-            </div>
-          </div>
-        )).slice(0, 0) /* replaced with clean layout below */}
-
         {/* Row: Yellow Cards | Red Cards */}
         <div className="flex items-center gap-2 justify-between">
           <span className="text-[10px]">🟨</span>
@@ -237,56 +203,6 @@ function SessionInfoCard({ session, incidentCount }) {
           <AlertTriangle size={13} className="text-slate-400" />
           <span>{incidentCount} incident{incidentCount !== 1 ? "s" : ""}</span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Event Timeline Bar ──────────────────────────────────────────────── */
-
-function EventTimelineBar({ events, duration, homeTeam, awayTeam }) {
-  // Map event types to dot colors
-  const dotColor = (type) => {
-    const map = {
-      goal: "bg-emerald-500", yellow_card: "bg-amber-400", red_card: "bg-red-500",
-      substitution: "bg-teal-400", kick_off: "bg-sky-500", half_time: "bg-slate-400",
-      full_time: "bg-slate-500", penalty: "bg-purple-500",
-    };
-    return map[type] || "bg-slate-400";
-  };
-
-  const markers = events
-    .filter((e) => e.offset_seconds != null && e.offset_seconds >= 0)
-    .map((e) => ({
-      id: e.id,
-      pct: Math.min(100, (e.offset_seconds / duration) * 100),
-      color: dotColor(e.event_type),
-      label: getEventConfig(e.event_type).label,
-      time: formatOffset(e.offset_seconds),
-    }));
-
-  return (
-    <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 px-4 py-3">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Event Timeline</span>
-      </div>
-      <div className="relative h-3 bg-slate-100 dark:bg-slate-700 rounded-full">
-        {markers.map((m) => (
-          <div
-            key={m.id}
-            className="group absolute top-1/2 -translate-y-1/2"
-            style={{ left: `${m.pct}%` }}
-          >
-            <span className={`block w-2.5 h-2.5 rounded-full ${m.color} border border-white dark:border-slate-800 shadow-sm -ml-[5px]`} />
-            <span className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 dark:bg-slate-600 px-1.5 py-0.5 text-[10px] text-white opacity-0 group-hover:opacity-100 transition pointer-events-none">
-              {m.label} · {m.time}
-            </span>
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between mt-1">
-        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">0:00</span>
-        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{formatOffset(duration)}</span>
       </div>
     </div>
   );
@@ -376,7 +292,7 @@ export default function PostLiveReviewView({
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div className="flex items-center gap-3">
           <Link
-            to="/live-mode"
+            to="/app/live-mode"
             className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition"
           >
             <ArrowLeft size={16} />
@@ -395,7 +311,7 @@ export default function PostLiveReviewView({
         <div className="flex items-center gap-2 flex-wrap">
           {session?.match && (
             <button
-              onClick={() => navigate(`/matches/${session.match}`)}
+              onClick={() => navigate(`/app/matches/${session.match}`)}
               className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-sm"
             >
               <Eye size={13} />
@@ -404,7 +320,7 @@ export default function PostLiveReviewView({
           )}
           {session?.match && (
             <button
-              onClick={() => navigate(`/matches/${session.match}?tab=fouls`)}
+              onClick={() => navigate(`/app/matches/${session.match}?tab=fouls`)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
             >
               <Flag size={13} />
@@ -435,7 +351,7 @@ export default function PostLiveReviewView({
           <FullSessionPlayer ref={playerRef} src={session?.full_recording_url} />
           {/* Event timeline bar */}
           {session?.full_recording_duration_seconds > 0 && events?.length > 0 && (
-            <EventTimelineBar events={events} duration={session.full_recording_duration_seconds} homeTeam={homeTeam} awayTeam={awayTeam} />
+            <EventTimelineBar events={events} duration={session.full_recording_duration_seconds} />
           )}
         </div>
 
@@ -486,6 +402,7 @@ export default function PostLiveReviewView({
       <IncidentReviewModal
         open={!!reviewIncident}
         incident={reviewIncident}
+        sessionId={session?.id}
         onClose={handleCloseReview}
         onUpdate={handleReviewUpdate}
         onJumpToFullVideo={handleJumpToFullVideo}

@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 def create_session(organization, user, source_type="screen", source_label="",
-                   name="", source_config=None):
+                   name="", source_config=None, visibility="private"):
     """Create a new live session in CREATED state."""
     # Validate and normalize source config
     config = source_config or {}
@@ -27,6 +27,7 @@ def create_session(organization, user, source_type="screen", source_label="",
         source_config=normalized_config,
         status=LiveSession.Status.CREATED,
         source_status=LiveSession.SourceStatus.INACTIVE,
+        visibility=visibility,
     )
     logger.info("Created LiveSession %s (type=%s) for org %s", session.pk, source_type, organization.pk)
     return session, None
@@ -84,5 +85,14 @@ def stop_session(session):
     session.status = LiveSession.Status.STOPPED
     session.ended_at = timezone.now()
     session.save(update_fields=["status", "ended_at", "updated_at"])
+
+    # Track whether the live session was public on the linked match
+    # Revert match to org_only on stop — user must explicitly confirm publication
+    if session.match and session.visibility == LiveSession.Visibility.PUBLIC:
+        session.match.was_live_public = True
+        if not session.match.publish_after_live_prompt_shown:
+            session.match.visibility = "org_only"
+        session.match.save(update_fields=["was_live_public", "visibility"])
+
     logger.info("Stopped LiveSession %s", session.pk)
     return session, None

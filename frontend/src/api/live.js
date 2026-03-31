@@ -18,10 +18,11 @@ export const getSession = (id) =>
 export const setupTeams = (sessionId, data) =>
   http.post(`/live/sessions/${sessionId}/team-setup/`, data);
 
-export const startSession = (id, { source_type, source_config } = {}) => {
+export const startSession = (id, { source_type, source_config, match_id } = {}) => {
   const body = {};
   if (source_type) body.source_type = source_type;
   if (source_config) body.source_config = source_config;
+  if (match_id) body.match_id = match_id;
   return http.post(`/live/sessions/${id}/start/`, body);
 };
 
@@ -152,3 +153,9 @@ export const getWatchPreviewSegment = (sessionId) =>
 
 export const toggleSessionPublic = (sessionId) =>
   http.post(`/live/sessions/${sessionId}/toggle-public/`);
+
+export const setSessionVisibility = (sessionId, visibility) =>
+  http.post(`/live/sessions/${sessionId}/toggle-public/`, { visibility });
+
+export const confirmPublish = (sessionId, publish) =>
+  http.post(`/live/sessions/${sessionId}/confirm-publish/`, { publish });

@@ -13,12 +13,8 @@ import ReviewActionPanel from "../../components/live/ReviewActionPanel";
 import ProcessingProgressBar from "../../components/live/ProcessingProgressBar";
 import DeleteIncidentDialog from "../../components/live/DeleteIncidentDialog";
 import { VerdictBadge } from "../../components/live/IncidentList";
+import { formatOffset } from "../../utils/live/eventConfig";
 import * as liveApi from "../../api/live";
-
-const fmtTime = (s) => {
-  if (s == null) return "—";
-  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-};
 
 export default function IncidentReviewPage() {
   const { sessionId, incidentId } = useParams();
@@ -63,7 +59,7 @@ export default function IncidentReviewPage() {
   const prevIncident = currentIdx > 0 ? allIncidents[currentIdx - 1] : null;
   const nextIncident = currentIdx >= 0 && currentIdx < allIncidents.length - 1 ? allIncidents[currentIdx + 1] : null;
 
-  const goTo = (inc) => navigate(`/live-mode/session/${sessionId}/incident/${inc.id}`, { replace: true });
+  const goTo = (inc) => navigate(`/app/live-mode/session/${sessionId}/incident/${inc.id}`, { replace: true });
 
   const handleDelete = useCallback(async () => {
     setShowDelete(false);
@@ -72,7 +68,7 @@ export default function IncidentReviewPage() {
       // Navigate to next or previous, or back to session
       if (nextIncident) goTo(nextIncident);
       else if (prevIncident) goTo(prevIncident);
-      else navigate(`/live-mode/session/${sessionId}`);
+      else navigate(`/app/live-mode/session/${sessionId}`);
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [incidentId, nextIncident, prevIncident, sessionId, navigate]);
@@ -99,7 +95,7 @@ export default function IncidentReviewPage() {
       <div className="mx-auto max-w-xl px-4 py-16 text-center">
         <p className="text-sm text-red-500 dark:text-red-400">{error || "Incident not found."}</p>
         <Link
-          to={`/live-mode/session/${sessionId}`}
+          to={`/app/live-mode/session/${sessionId}`}
           className="mt-4 inline-flex items-center gap-1 text-sm text-blue-600 dark:text-blue-400 hover:underline"
         >
           <ArrowLeft size={14} /> Back to session
@@ -123,7 +119,7 @@ export default function IncidentReviewPage() {
       <div className="flex items-center justify-between mb-6 flex-wrap gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <Link
-            to={`/live-mode/session/${sessionId}`}
+            to={`/app/live-mode/session/${sessionId}`}
             className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
           >
             <ArrowLeft size={18} />
@@ -133,7 +129,7 @@ export default function IncidentReviewPage() {
               Incident #{incident.id}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {incident.trigger_reason || "Manual trigger"} · @ {fmtTime(incident.offset_seconds)}
+              {incident.trigger_reason || "Manual trigger"} · @ {formatOffset(incident.offset_seconds)}
             </p>
           </div>
         </div>
@@ -233,7 +229,7 @@ export default function IncidentReviewPage() {
               {incident.offset_seconds != null && (
                 <>
                   <span className="text-slate-500">Session Time</span>
-                  <span className="text-slate-700 dark:text-slate-300">{fmtTime(incident.offset_seconds)}</span>
+                  <span className="text-slate-700 dark:text-slate-300">{formatOffset(incident.offset_seconds)}</span>
                 </>
               )}
 

@@ -1,29 +1,45 @@
 /**
- * PublicMatchDetail — View a single published match (unauthenticated).
+ * PublicMatchDetail — Single published match view with scoreboard, timeline, stats, optional video.
  */
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Clock, Flag, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Film, Clock } from "lucide-react";
 import { getPublicMatch } from "../../api/publicApi";
+import { PublicTeamLogo, PublicStatusBadge } from "../../components/public";
 
-function formatTime(seconds) {
-  if (seconds == null) return "";
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
-  return `${m}:${String(s).padStart(2, "0")}`;
+/* ── Helpers ──────────────────────────────────────────────────────── */
+
+const EVENT_ICON = {
+  goal: "⚽", yellow_card: "🟨", red_card: "🟥", substitution: "🔄",
+  kick_off: "🏁", half_time: "⏸️", full_time: "🏆", foul_review: "⚠️", note: "📝",
+};
+
+function formatOffset(sec) {
+  if (sec == null) return "";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}'`;
 }
 
-const EVENT_ICONS = {
-  goal: "⚽",
-  yellow_card: "🟨",
-  red_card: "🟥",
-  substitution: "🔄",
-  foul_review: "📋",
-  kick_off: "🏁",
-  half_time: "⏸️",
-  full_time: "🏁",
-  note: "📝",
-};
+function TeamBlock({ team, fallback }) {
+  const inner = (
+    <>
+      <PublicTeamLogo team={team} size={56} />
+      <p className="text-center text-sm font-bold text-white sm:text-base">{team?.name || fallback}</p>
+      {team?.short_name && <p className="text-xs text-slate-500">{team.short_name}</p>}
+    </>
+  );
+  if (team?.id) {
+    return (
+      <Link to={`/teams/${team.id}`} className="flex flex-col items-center gap-2 transition hover:opacity-80">
+        {inner}
+      </Link>
+    );
+  }
+  return <div className="flex flex-col items-center gap-2">{inner}</div>;
+}
+
+/* ── Main ─────────────────────────────────────────────────────────── */
 
 export default function PublicMatchDetail() {
   const { id } = useParams();
@@ -32,138 +48,130 @@ export default function PublicMatchDetail() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const { data } = await getPublicMatch(id);
-        setMatch(data);
-      } catch {
-        setError("Match not found or not publicly available.");
-      } finally {
-        setLoading(false);
-      }
-    })();
+    getPublicMatch(id)
+      .then((r) => setMatch(r.data))
+      .catch(() => setError("Match not found or not public."))
+      .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-20">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
-      </div>
-    );
-  }
+  if (loading) return <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>;
+  if (error) return <div className="py-20 text-center"><p className="text-slate-400">{error}</p><Link to="/" className="mt-4 inline-block text-blue-400 hover:underline">← Home</Link></div>;
 
-  if (error || !match) {
-    return (
-      <div className="py-16 text-center">
-        <AlertTriangle size={40} className="mx-auto text-slate-600" />
-        <p className="mt-3 text-slate-400">{error || "Match not found."}</p>
-        <Link to="/public/matches" className="mt-4 inline-block text-sm text-blue-400 hover:text-blue-300">
-          ← Back to matches
-        </Link>
-      </div>
-    );
-  }
-
-  const home = match.home_team;
-  const away = match.away_team;
+  const home = match.home_team || {};
+  const away = match.away_team || {};
   const events = match.events || [];
+  const isLive = match.status === "live" || match.is_live;
 
   return (
-    <div className="space-y-8">
-      <Link to="/public/matches" className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white">
-        <ArrowLeft size={16} /> Back to matches
-      </Link>
+    <div className="space-y-6">
+      <Link to="/" className="inline-flex items-center gap-1 text-sm text-slate-400 hover:text-white"><ArrowLeft size={16} /> Back</Link>
 
-      {/* Header / Scoreboard */}
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-        <div className="flex items-center justify-between">
-          <span className="rounded-full bg-slate-800 px-3 py-1 text-xs capitalize text-slate-400">
-            {match.status}
-          </span>
-          {match.organization_name && (
-            <span className="text-xs text-slate-500">{match.organization_name}</span>
-          )}
-        </div>
-        <h1 className="mt-3 text-2xl font-bold text-white">
-          {match.title || `${home?.name || "Team 1"} vs ${away?.name || "Team 2"}`}
-        </h1>
-        {match.description && <p className="mt-1 text-sm text-slate-400">{match.description}</p>}
-
-        {/* Score */}
-        <div className="mt-6 flex items-center justify-center gap-8">
-          <div className="text-center">
-            <div className="text-lg font-semibold text-white">{home?.name || "Home"}</div>
-            <div className="mt-1 text-4xl font-bold text-blue-400">{match.goals_home ?? "-"}</div>
+      {/* ── Scoreboard ── */}
+      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950">
+        {/* Status bar */}
+        <div className="flex items-center justify-between border-b border-slate-800/50 px-5 py-2">
+          <div className="flex items-center gap-2">
+            <PublicStatusBadge status={match.status} />
+            <span className="text-xs text-slate-500">
+              {match.source_type === "live" ? "Live Source" : "Uploaded"}
+            </span>
           </div>
-          <span className="text-2xl text-slate-600">—</span>
-          <div className="text-center">
-            <div className="text-lg font-semibold text-white">{away?.name || "Away"}</div>
-            <div className="mt-1 text-4xl font-bold text-red-400">{match.goals_away ?? "-"}</div>
-          </div>
+          {match.organization_name && <span className="text-xs text-slate-500">{match.organization_name}</span>}
         </div>
 
-        {/* Stats */}
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[
-            { label: "Yellow Cards", home: match.yellow_cards_home, away: match.yellow_cards_away, emoji: "🟨" },
-            { label: "Red Cards", home: match.red_cards_home, away: match.red_cards_away, emoji: "🟥" },
-            { label: "Substitutions", home: match.substitutions_home, away: match.substitutions_away, emoji: "🔄" },
-          ].map(({ label, home: h, away: a, emoji }) => (
-            (h != null || a != null) && (
-              <div key={label} className="rounded-xl bg-slate-800/50 p-3 text-center">
-                <div className="text-xs text-slate-500">{emoji} {label}</div>
-                <div className="mt-1 text-sm font-semibold text-white">{h ?? 0} — {a ?? 0}</div>
-              </div>
-            )
-          ))}
+        {/* Live indicator */}
+        {isLive && (
+          <div className="flex items-center justify-center gap-2 border-b border-red-900/30 bg-red-950/40 py-1.5">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-red-400">Live</span>
+          </div>
+        )}
+
+        {/* Teams + Score */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-6 py-8 sm:py-10">
+          {/* Home */}
+          <TeamBlock team={home} fallback="Home" />
+
+          {/* Score */}
+          <div className="flex flex-col items-center gap-1">
+            <div className="flex items-center gap-3 text-4xl font-extrabold tabular-nums sm:text-5xl">
+              <span className="text-white">{match.goals_home ?? "-"}</span>
+              <span className="text-slate-700">:</span>
+              <span className="text-white">{match.goals_away ?? "-"}</span>
+            </div>
+            {match.scheduled_kickoff && match.status === "uploaded" && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-blue-400">
+                <Clock size={12} />
+                {new Date(match.scheduled_kickoff).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+              </p>
+            )}
+          </div>
+
+          {/* Away */}
+          <TeamBlock team={away} fallback="Away" />
         </div>
       </div>
 
-      {/* Events Timeline */}
+      {/* ── Summary Cards ── */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Goals", home: match.goals_home, away: match.goals_away, emoji: "⚽" },
+          { label: "Yellow Cards", home: match.yellow_cards_home, away: match.yellow_cards_away, emoji: "🟨" },
+          { label: "Red Cards", home: match.red_cards_home, away: match.red_cards_away, emoji: "🟥" },
+          { label: "Substitutions", home: match.substitutions_home, away: match.substitutions_away, emoji: "🔄" },
+        ].map((s) => (
+          <div key={s.label} className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-center">
+            <p className="text-lg">{s.emoji}</p>
+            <p className="mt-1 text-xs text-slate-500">{s.label}</p>
+            <p className="mt-0.5 text-sm font-semibold text-white tabular-nums">{s.home ?? 0} - {s.away ?? 0}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Published Video ── */}
+      {match.video_url && (
+        <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60">
+          <div className="flex items-center gap-2 border-b border-slate-800/50 px-4 py-2">
+            <Film size={14} className="text-blue-400" />
+            <h3 className="text-sm font-semibold text-white">Match Video</h3>
+          </div>
+          <video src={match.video_url} controls className="w-full" />
+        </div>
+      )}
+
+      {/* ── Event Timeline ── */}
       {events.length > 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
-          <h2 className="mb-4 text-lg font-semibold text-white">Match Events</h2>
-          <div className="space-y-3">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/60">
+          <div className="border-b border-slate-800/50 px-4 py-3">
+            <h3 className="text-sm font-semibold text-white">Match Timeline</h3>
+          </div>
+          <div className="divide-y divide-slate-800/50">
             {events.map((ev) => (
-              <div
-                key={ev.id}
-                className="flex items-start gap-3 rounded-xl bg-slate-800/40 px-4 py-3"
-              >
-                <span className="mt-0.5 text-lg">{EVENT_ICONS[ev.event_type] || "🔹"}</span>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-white">
-                      {ev.event_type_display || ev.event_type}
-                    </span>
-                    {ev.team_name && (
-                      <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-300">
-                        {ev.team_name}
-                      </span>
-                    )}
-                  </div>
-                  {(ev.primary_player_name || ev.note) && (
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {ev.primary_player_name}
-                      {ev.secondary_player_name && ` → ${ev.secondary_player_name}`}
-                      {ev.note && ` — ${ev.note}`}
-                    </p>
-                  )}
+              <div key={ev.id} className="flex items-center gap-3 px-4 py-2.5">
+                <span className="w-10 shrink-0 text-right text-xs font-medium text-slate-500">{formatOffset(ev.offset_seconds)}</span>
+                <span className="text-base">{EVENT_ICON[ev.event_type] || "📋"}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-white">
+                    {ev.primary_player_name || ev.event_type.replace(/_/g, " ")}
+                    {ev.secondary_player_name && <span className="text-slate-400"> → {ev.secondary_player_name}</span>}
+                  </p>
+                  {ev.team_name && <p className="text-xs text-slate-500">{ev.team_name}</p>}
+                  {ev.note && ev.event_type !== "foul_review" && <p className="text-xs text-slate-600 italic">{ev.note}</p>}
                 </div>
-                {ev.offset_seconds != null && (
-                  <span className="flex items-center gap-1 text-xs text-slate-500">
-                    <Clock size={12} /> {formatTime(ev.offset_seconds)}
-                  </span>
-                )}
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* Date */}
-      <div className="text-right text-xs text-slate-600">
-        Published {new Date(match.created_at).toLocaleDateString()}
+      {/* ── Match info ── */}
+      <div className="rounded-xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs text-slate-500">
+        <p>Created: {new Date(match.created_at).toLocaleString()}</p>
+        {match.title && <p className="mt-0.5">Title: {match.title}</p>}
+        {match.description && <p className="mt-0.5">{match.description}</p>}
       </div>
     </div>
   );

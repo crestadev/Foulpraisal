@@ -6,16 +6,12 @@
  */
 import { Loader2 } from "lucide-react";
 import ProcessingProgressBar from "./ProcessingProgressBar";
+import { formatOffset } from "../../utils/live/eventConfig";
 
 const PROCESSING = new Set([
   "captured", "uploading", "assembling_clip",
   "transcoding", "running_inference", "finalizing",
 ]);
-
-const fmtTime = (s) => {
-  if (s == null) return "—";
-  return `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-};
 
 /* ── Verdict Badge ──────────────────────────────────────────────── */
 
@@ -122,7 +118,7 @@ export default function IncidentList({
               <span className="flex-1" />
 
               <span className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums shrink-0">
-                {fmtTime(inc.offset_seconds)}
+                {formatOffset(inc.offset_seconds)}
               </span>
             </div>
 

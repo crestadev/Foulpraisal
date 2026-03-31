@@ -44,6 +44,7 @@ export function AuthProvider({ children }) {
     if (me.data?.theme) {
       setTheme(me.data.theme);
     }
+    return me.data;
   }, [setTheme]);
 
   const logout = useCallback(() => {

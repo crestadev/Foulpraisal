@@ -8,11 +8,12 @@
  *   VS badge centered between cards
  *   Footer: Back + Continue to Source button + validation hint
  */
-import { useState, useEffect, useCallback } from "react";
-import { Plus, ChevronDown, Upload, X, ArrowRight, Info } from "lucide-react";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Plus, ChevronDown, Upload, X, ArrowRight, Info, ArrowLeftRight, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import * as liveApi from "../../api/live";
 import * as teamsApi from "../../api/teams";
+import { getMatch } from "../../api/matches";
 import { getTeamInitials } from "../../utils/teamInitials";
 
 /* ── Avatar Circle ───────────────────────────────────────────────────── */
@@ -41,7 +42,7 @@ function TeamAvatar({ team, previewUrl, color = "#3B82F6" }) {
 
 /* ── Team Card ───────────────────────────────────────────────────────── */
 
-function TeamCard({ side, team, onSave, existingTeams, saving }) {
+function TeamCard({ side, team, onSave, existingTeams, saving, defaultTeamId }) {
   const isHome = side === "home";
   const headerColor = isHome ? "bg-blue-500" : "bg-red-500";
   const avatarColor = isHome ? "#3B82F6" : "#EF4444";
@@ -57,6 +58,20 @@ function TeamCard({ side, team, onSave, existingTeams, saving }) {
   useEffect(() => {
     if (team?.id) setSelectedId(team.id);
   }, [team]);
+
+  // Auto-fill from linked match's team assignments (pre-select, not lock)
+  const defaultAppliedRef = useRef(false);
+  useEffect(() => {
+    if (defaultAppliedRef.current || team?.id || selectedId) return;
+    if (defaultTeamId && existingTeams.length > 0) {
+      const found = existingTeams.find((t) => t.id === defaultTeamId);
+      if (found) {
+        defaultAppliedRef.current = true;
+        setSelectedId(defaultTeamId);
+        onSave({ team_id: defaultTeamId });
+      }
+    }
+  }, [defaultTeamId, existingTeams, team, selectedId, onSave]);
 
   const selectedTeamObj = selectedId
     ? existingTeams.find((t) => t.id === selectedId) || team
@@ -92,14 +107,19 @@ function TeamCard({ side, team, onSave, existingTeams, saving }) {
   };
 
   const displayTeam = tab === "select" ? selectedTeamObj : (name.trim() ? { name, short_name: shortName } : null);
+  const isReady = !!(tab === "select" ? selectedTeamObj : (name.trim() && shortName.trim()));
+  const borderHighlight = isReady
+    ? (isHome ? "border-blue-300 dark:border-blue-700 ring-1 ring-blue-200/50 dark:ring-blue-800/30" : "border-red-300 dark:border-red-700 ring-1 ring-red-200/50 dark:ring-red-800/30")
+    : "border-slate-200 dark:border-slate-700";
 
   return (
-    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-sm overflow-hidden">
+    <div className={`rounded-2xl border ${borderHighlight} bg-white dark:bg-slate-800 shadow-sm overflow-hidden transition-all`}>
       {/* Colored header bar */}
-      <div className={`${headerColor} px-4 py-3 text-center`}>
+      <div className={`${headerColor} px-4 py-3 flex items-center justify-center gap-2`}>
         <span className="text-sm font-bold text-white uppercase tracking-wider">
           {isHome ? "Home Team" : "Away Team"}
         </span>
+        {isReady && <Check size={14} className="text-white/80" />}
       </div>
 
       {/* Card body */}
@@ -108,8 +128,17 @@ function TeamCard({ side, team, onSave, existingTeams, saving }) {
         <TeamAvatar team={displayTeam} previewUrl={logoPreview} color={avatarColor} />
         {/* Team name display */}
         <p className="mt-3 text-sm font-semibold text-slate-800 dark:text-slate-200 text-center truncate max-w-full">
-          {displayTeam?.name || "---"}
+          {displayTeam?.name || <span className="text-slate-400 dark:text-slate-500 font-normal">No team selected</span>}
         </p>
+        {displayTeam?.short_name && (
+          <span className={`mt-1 inline-block rounded-md px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
+            isHome
+              ? "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
+              : "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300"
+          }`}>
+            {displayTeam.short_name.toUpperCase()}
+          </span>
+        )}
 
         {/* Tab toggle: Select Existing / + New */}
         <div className="flex items-center gap-1 mt-5 bg-slate-100 dark:bg-slate-700/50 rounded-lg p-0.5">
@@ -221,6 +250,7 @@ export default function TeamSetupStep({ session, onTeamsReady }) {
   const [awayData, setAwayData] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [matchTeams, setMatchTeams] = useState({ home: null, away: null });
 
   const homeTeam = session?.home_team_detail;
   const awayTeam = session?.away_team_detail;
@@ -229,6 +259,24 @@ export default function TeamSetupStep({ session, onTeamsReady }) {
   useEffect(() => {
     teamsApi.listTeams().then(({ data }) => setExistingTeams(data)).catch(() => {});
   }, []);
+
+  // Auto-fill: if session is linked to a match with team assignments, pre-select them
+  useEffect(() => {
+    if (!session?.match || teamsAlreadySet) return;
+    getMatch(session.match)
+      .then(({ data: m }) => {
+        const assignments = m.team_assignments || [];
+        const home = assignments.find((a) => a.slot === 1);
+        const away = assignments.find((a) => a.slot === 2);
+        if (home || away) {
+          setMatchTeams({
+            home: home?.team || null,
+            away: away?.team || null,
+          });
+        }
+      })
+      .catch(() => {});
+  }, [session?.match, teamsAlreadySet]);
 
   useEffect(() => {
     if (teamsAlreadySet) onTeamsReady?.();
@@ -282,6 +330,11 @@ export default function TeamSetupStep({ session, onTeamsReady }) {
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
           Select or create the two teams for this live session
         </p>
+        {(matchTeams.home || matchTeams.away) && (
+          <p className="text-xs text-blue-500 dark:text-blue-400 mt-2">
+            Teams pre-filled from linked match — you can change them if needed.
+          </p>
+        )}
       </div>
 
       {/* Team cards with VS badge */}
@@ -292,6 +345,7 @@ export default function TeamSetupStep({ session, onTeamsReady }) {
           existingTeams={existingTeams}
           onSave={setHomeData}
           saving={saving}
+          defaultTeamId={matchTeams.home}
         />
         <TeamCard
           side="away"
@@ -299,13 +353,19 @@ export default function TeamSetupStep({ session, onTeamsReady }) {
           existingTeams={existingTeams}
           onSave={setAwayData}
           saving={saving}
+          defaultTeamId={matchTeams.away}
         />
 
-        {/* VS badge —centered between cards */}
+        {/* VS / Swap badge — centered between cards */}
         <div className="hidden sm:flex absolute left-1/2 top-[55%] -translate-x-1/2 -translate-y-1/2 z-10">
-          <span className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 flex items-center justify-center text-xs font-bold text-slate-600 dark:text-slate-300 shadow">
-            VS
-          </span>
+          <button
+            type="button"
+            onClick={() => { setHomeData(awayData); setAwayData(homeData); }}
+            title="Swap home / away"
+            className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:border-blue-300 dark:hover:border-blue-500 shadow transition-colors"
+          >
+            <ArrowLeftRight size={15} />
+          </button>
         </div>
       </div>
 
@@ -317,7 +377,7 @@ export default function TeamSetupStep({ session, onTeamsReady }) {
       {/* Footer — Back + Continue */}
       <div className="flex items-center justify-between mt-6">
         <button
-          onClick={() => navigate("/live-mode")}
+          onClick={() => navigate("/app/live-mode")}
           className="text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition"
         >
           Back

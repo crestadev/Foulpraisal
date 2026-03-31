@@ -6,26 +6,20 @@
  * Supports Escape key and backdrop click to close.
  * Reusable — can later be used from live mode if needed.
  */
-import { useEffect, useCallback } from "react";
-import { X, Clock, Video, ChevronDown } from "lucide-react";
+import { useEffect, useCallback, useState } from "react";
+import { X, Clock, Video, ChevronDown, AlertTriangle, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
 import IncidentMiniPlayer from "./IncidentMiniPlayer";
 import AIEvidenceCard from "./AIEvidenceCard";
 import ReviewActionPanel from "./ReviewActionPanel";
 import ProcessingProgressBar from "./ProcessingProgressBar";
 import DeleteIncidentDialog from "./DeleteIncidentDialog";
-import { useState } from "react";
-import { AlertTriangle } from "lucide-react";
-
-const fmtTime = (s) => {
-  if (s == null) return "—";
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${String(sec).padStart(2, "0")}`;
-};
+import { formatOffset } from "../../utils/live/eventConfig";
 
 export default function IncidentReviewModal({
   open,
   incident,
+  sessionId,
   onClose,
   onUpdate,
   onJumpToFullVideo,
@@ -109,17 +103,29 @@ export default function IncidentReviewModal({
                 Incident #{incident.id}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-500">
-                {incident.trigger_reason || "Manual trigger"} · @ {fmtTime(incident.offset_seconds)}
+                {incident.trigger_reason || "Manual trigger"} · @ {formatOffset(incident.offset_seconds)}
               </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
-            aria-label="Close"
-          >
-            <X size={18} />
-          </button>
+          <div className="flex items-center gap-2">
+            {sessionId && (
+              <Link
+                to={`/app/live-mode/session/${sessionId}/incident/${incident.id}`}
+                onClick={onClose}
+                className="rounded-lg p-1.5 text-slate-400 hover:text-blue-500 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition"
+                title="Open full review page"
+              >
+                <ExternalLink size={16} />
+              </Link>
+            )}
+            <button
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+              aria-label="Close"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
         {/* ── AI + Human Decision Strip ─────────────────────── */}
@@ -231,7 +237,7 @@ export default function IncidentReviewModal({
                 onClick={handleJump}
                 className="w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-300 transition text-center"
               >
-                Jump to {fmtTime(Math.max(0, incident.offset_seconds - preSec))} in full video
+                Jump to {formatOffset(Math.max(0, incident.offset_seconds - preSec))} in full video
               </button>
             </div>
           )}
@@ -266,7 +272,7 @@ export default function IncidentReviewModal({
             {incident.offset_seconds != null && (
               <>
                 <span className="text-slate-500">Session Time</span>
-                <span className="text-slate-700 dark:text-slate-300">{fmtTime(incident.offset_seconds)}</span>
+                <span className="text-slate-700 dark:text-slate-300">{formatOffset(incident.offset_seconds)}</span>
               </>
             )}
 

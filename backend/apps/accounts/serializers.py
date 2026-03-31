@@ -120,6 +120,7 @@ class UserSerializer(serializers.ModelSerializer):
     permissions = serializers.SerializerMethodField()
     plan_features = serializers.SerializerMethodField()
     plan_name = serializers.SerializerMethodField()
+    managed_team_ids = serializers.SerializerMethodField()
     profile_picture_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -133,6 +134,7 @@ class UserSerializer(serializers.ModelSerializer):
             "role_name", "role_display_name",
             "org_role_name", "org_role_display_name",
             "permissions", "plan_features", "plan_name",
+            "managed_team_ids",
             "date_joined",
             "theme",
             "name_visibility", "phone_visibility",
@@ -213,6 +215,24 @@ class UserSerializer(serializers.ModelSerializer):
             return org.subscription.plan.display_name
         except Exception:
             return None
+
+    def get_managed_team_ids(self, obj):
+        """Return list of team IDs this user manages, or null if unrestricted."""
+        if obj.is_system_owner:
+            return None  # unrestricted
+        try:
+            role_name = obj.user_role.role.name
+        except Exception:
+            return []
+        if role_name in ("org_admin", "system_owner"):
+            return None  # unrestricted
+        if role_name == "team_manager":
+            from apps.roles_permissions.models import TeamManagerAssignment
+            return list(
+                TeamManagerAssignment.objects.filter(user=obj)
+                .values_list("team_id", flat=True)
+            )
+        return []  # other roles have no team management
 
     def get_profile_picture_url(self, obj):
         if obj.is_system_owner or not obj.profile_picture:

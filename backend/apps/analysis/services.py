@@ -14,6 +14,7 @@ from django.core.files import File
 from django.utils import timezone
 
 from apps.matches.models import Match
+from apps.matches.services.match_lifecycle_service import transition_status
 from .models import AnalysisJob, FoulReviewJob, FoulCandidate, PitchCalibration
 from services.ai_integration import run_ai_pipeline
 from services.foul_integration import run_foul_pipeline
@@ -32,8 +33,7 @@ def start_analysis(match: Match, user) -> AnalysisJob:
         raise ValueError("An analysis is already running for this match.")
 
     job = AnalysisJob.objects.create(match=match, requested_by=user)
-    match.status = Match.Status.PROCESSING
-    match.save(update_fields=["status"])
+    transition_status(match, Match.Status.PROCESSING)
 
     thread = threading.Thread(target=_run_job, args=(job.pk,), daemon=True)
     thread.start()
@@ -117,8 +117,8 @@ def _run_job(job_id: int):
             "result_json", "result_video", "result_video_poster", "completed_at",
         ])
 
-        job.match.status = Match.Status.COMPLETED
-        job.match.save(update_fields=["status"])
+        job.match.refresh_from_db()
+        transition_status(job.match, Match.Status.COMPLETED)
 
         # Clean up the temporary output directory now that files are saved
         _tmp_dir = result.pop("_output_dir", None)
@@ -134,8 +134,8 @@ def _run_job(job_id: int):
         job.completed_at = timezone.now()
         job.save(update_fields=["status", "error_message", "completed_at"])
 
-        job.match.status = Match.Status.FAILED
-        job.match.save(update_fields=["status"])
+        job.match.refresh_from_db()
+        transition_status(job.match, Match.Status.FAILED)
 
 
 # ─── Foul Review Pipeline ─────────────────────────────────────────

@@ -36,11 +36,19 @@ from torchvision.models.video import r2plus1d_18, R2Plus1D_18_Weights
 
 from .config import load_config
 from .model_v7 import build_model_v7
+from .scene_validator import validate_football_scene, ValidationResult
 from .utils import get_device
 
 MEAN = [0.485, 0.456, 0.406]
 STD = [0.229, 0.224, 0.225]
 _MAX_FRAMES = 100_000  # sanity cap — any larger frame count indicates corrupt metadata
+
+# ── Confidence calibration / OOD rejection thresholds ─────────────────────────
+# The foul classifier was trained only on football incidents (foul vs no-foul).
+# Predictions on out-of-domain input are meaningless, so we reject them.
+# These thresholds define when the model is "too confident for OOD":
+OOD_LOGIT_CEILING = 6.0       # |logit| above this on a single-view clip is suspicious
+UNCERTAIN_BAND = (0.35, 0.65) # Probability in this range = low-confidence region
 
 
 def _sample_uniform(total: int, clip_len: int) -> np.ndarray:
@@ -127,31 +135,71 @@ def predict(
     checkpoint_path: str,
     config_path: str | None = None,
     threshold: float = 0.5,
+    skip_scene_validation: bool = False,
 ) -> Dict:
     """
     Run foul prediction on one action (multiple camera views).
+
+    Pipeline:
+      1. Football scene validation (rejects non-football / corrupt / OOD clips)
+      2. Feature extraction via R(2+1)D backbone
+      3. Foul classification via lightweight head
+      4. Confidence calibration & OOD guard
 
     Args:
         video_paths: list of clip paths (one per camera view)
         checkpoint_path: path to best.pt
         config_path: optional yaml config path
         threshold: classification threshold
+        skip_scene_validation: bypass scene gate (for testing only)
 
     Returns:
-        dict with prediction, probability, view count
+        dict with prediction, probability, view count, validation details
+        prediction is one of: "foul", "no_foul", "invalid_scene", "error"
     """
     device = get_device()
     config_path = config_path or str(Path(__file__).resolve().parent.parent / "configs" / "v7b_attn.yaml")
     cfg = load_config(config_path)
 
-    # Load backbone
+    # ── Step 1: Football scene validation gate ────────────────────────
+    if not skip_scene_validation:
+        primary_clip = video_paths[0]
+        validation = validate_football_scene(primary_clip)
+
+        if not validation.is_valid:
+            return {
+                "prediction": "invalid_scene",
+                "probability": None,
+                "logit": None,
+                "threshold": threshold,
+                "num_views": 0,
+                "error": None,
+                "scene_validation": {
+                    "is_valid": False,
+                    "reason": validation.reason,
+                    "checks_passed": validation.checks_passed,
+                    "checks_total": validation.checks_total,
+                    "details": validation.details,
+                },
+            }
+
+        scene_info = {
+            "is_valid": True,
+            "reason": validation.reason,
+            "checks_passed": validation.checks_passed,
+            "checks_total": validation.checks_total,
+            "details": validation.details,
+        }
+    else:
+        scene_info = {"is_valid": True, "reason": "Scene validation skipped.", "checks_passed": 0, "checks_total": 0}
+
+    # ── Step 2: Load backbone + classifier ────────────────────────────
     backbone = r2plus1d_18(weights=R2Plus1D_18_Weights.KINETICS400_V1)
     backbone.fc = nn.Identity()
     backbone.eval().to(device)
     for p in backbone.parameters():
         p.requires_grad = False
 
-    # Load classifier
     model = build_model_v7(cfg).to(device)
     ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
     model.load_state_dict(ckpt["model_state_dict"])
@@ -161,13 +209,17 @@ def predict(
     clip_len = cfg.dataset.clip_len
     image_size = cfg.dataset.image_size
 
-    # Extract features for each view
+    # ── Step 3: Extract features for each view ────────────────────────
     view_features = []
     for vp in video_paths[:num_views]:
         try:
             clip_tensor = _load_clip(vp, clip_len, image_size).unsqueeze(0).to(device)
         except RuntimeError as e:
-            return {"prediction": "error", "error": str(e), "probability": None, "threshold": threshold, "num_views": 0}
+            return {
+                "prediction": "error", "error": str(e),
+                "probability": None, "threshold": threshold, "num_views": 0,
+                "scene_validation": scene_info,
+            }
         with torch.no_grad():
             feat = backbone(clip_tensor).squeeze(0)  # (512,)
         view_features.append(feat)
@@ -180,16 +232,36 @@ def predict(
     features = torch.stack(view_features).unsqueeze(0)  # (1, V, D)
     view_mask = torch.tensor([view_mask_list], dtype=torch.bool, device=device)
 
+    # ── Step 4: Classification ────────────────────────────────────────
     with torch.no_grad():
         logit = model(features, view_mask=view_mask).squeeze()
+    logit_val = logit.item()
     prob = torch.sigmoid(logit).item()
 
+    # ── Step 5: Confidence calibration & OOD guard ────────────────────
+    actual_views = min(len(video_paths), num_views)
+    confidence_flags = []
+
+    # Flag 1: Extreme logit on single-view input (hallmark of OOD overconfidence)
+    if actual_views == 1 and abs(logit_val) > OOD_LOGIT_CEILING:
+        confidence_flags.append("extreme_logit")
+
+    # Flag 2: Uncertain band — model is close to undecided
+    if UNCERTAIN_BAND[0] <= prob <= UNCERTAIN_BAND[1]:
+        confidence_flags.append("low_confidence")
+
+    # Determine final prediction
+    prediction = "foul" if prob >= threshold else "no_foul"
+
     return {
-        "prediction": "foul" if prob >= threshold else "no_foul",
+        "prediction": prediction,
         "probability": round(prob, 4),
-        "logit": round(logit.item(), 4),
+        "logit": round(logit_val, 4),
         "threshold": threshold,
-        "num_views": min(len(video_paths), num_views),
+        "num_views": actual_views,
+        "error": None,
+        "confidence_flags": confidence_flags,
+        "scene_validation": scene_info,
     }
 
 
@@ -199,13 +271,23 @@ def main():
     parser.add_argument("--checkpoint", type=str, default=None)
     parser.add_argument("--config", type=str, default=None)
     parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--skip-scene-validation", action="store_true",
+                        help="Skip football scene validation gate (for testing)")
     args = parser.parse_args()
 
     ckpt = args.checkpoint or str(Path(__file__).resolve().parent.parent / "outputs_v7" / "checkpoints" / "best.pt")
-    result = predict(args.video, ckpt, args.config, args.threshold)
+    result = predict(args.video, ckpt, args.config, args.threshold,
+                     skip_scene_validation=args.skip_scene_validation)
 
     if result.get("error"):
         print(f"ERROR: {result['error']}")
+        return
+
+    if result["prediction"] == "invalid_scene":
+        print(f"Prediction:  INVALID SCENE (clip rejected)")
+        sv = result.get("scene_validation", {})
+        print(f"Reason:      {sv.get('reason', 'Unknown')}")
+        print(f"Checks:      {sv.get('checks_passed', '?')}/{sv.get('checks_total', '?')} passed")
         return
 
     print(f"Prediction:  {result['prediction']}")
@@ -213,6 +295,14 @@ def main():
     print(f"Logit:       {result['logit']:.4f}")
     print(f"Views used:  {result['num_views']}")
     print(f"Threshold:   {result['threshold']}")
+
+    flags = result.get("confidence_flags", [])
+    if flags:
+        print(f"Warnings:    {', '.join(flags)}")
+
+    sv = result.get("scene_validation", {})
+    if sv.get("checks_passed") is not None:
+        print(f"Scene check: {sv['checks_passed']}/{sv['checks_total']} passed")
 
 
 if __name__ == "__main__":

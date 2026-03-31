@@ -69,7 +69,7 @@ export default function OwnerSidebar() {
           <>
             <div className="my-3 border-t border-slate-700/60" />
             <button
-              onClick={() => navigate("/dashboard")}
+              onClick={() => navigate("/app/dashboard")}
               className="flex w-full items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-white lg:justify-start lg:px-3.5"
             >
               <ArrowLeft size={18} />

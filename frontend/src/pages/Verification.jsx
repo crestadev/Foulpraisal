@@ -106,13 +106,13 @@ export default function Verification() {
         {/* Quick links */}
         <div className="flex flex-wrap gap-3">
           <Link
-            to="/contact"
+            to="/app/contact"
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             <Mail size={14} /> Contact Support
           </Link>
           <Link
-            to="/settings"
+            to="/app/settings"
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
           >
             <Settings size={14} /> Settings
@@ -191,7 +191,7 @@ function VerifiedCard() {
           Your organization has full access to all features.
         </p>
       </div>
-      <Link to="/dashboard" className="btn-primary px-6">
+      <Link to="/app/dashboard" className="btn-primary px-6">
         Go to Dashboard
       </Link>
     </div>

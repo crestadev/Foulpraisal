@@ -66,6 +66,7 @@ class LiveSessionSerializer(serializers.ModelSerializer):
             "last_heartbeat_at",
             "last_segment_at",
             "is_public",
+            "visibility",
             "preview_frame_url",
             "created_at",
             "updated_at",
@@ -124,6 +125,11 @@ class LiveSessionCreateSerializer(serializers.Serializer):
     source_label = serializers.CharField(max_length=200, required=False, default="", allow_blank=True)
     source_config = serializers.DictField(required=False, default=dict)
     name = serializers.CharField(max_length=200, required=False, default="", allow_blank=True)
+    visibility = serializers.ChoiceField(
+        choices=LiveSession.Visibility.choices,
+        default=LiveSession.Visibility.PRIVATE,
+        required=False,
+    )
 
 
 class LiveIncidentSerializer(serializers.ModelSerializer):

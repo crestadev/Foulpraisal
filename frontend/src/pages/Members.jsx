@@ -11,7 +11,9 @@ import {
   resendInvitation, revokeInvitation,
   updateMemberRole, deactivateMember, activateMember, removeMember,
   listRoles, getMemberDetail,
+  listTeamAssignments, createTeamAssignment, deleteTeamAssignment,
 } from "../api/organization";
+import { listTeams } from "../api/teams";
 import { PageContainer, SectionCard, ConfirmModal, UserAvatar } from "../components/ui";
 
 function HiddenField() {
@@ -52,6 +54,12 @@ export default function Members() {
   const [detailMember, setDetailMember] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
 
+  // Team assignment state (for team_manager members)
+  const [allTeams, setAllTeams] = useState([]);
+  const [memberAssignments, setMemberAssignments] = useState([]);
+  const [assignmentsLoading, setAssignmentsLoading] = useState(false);
+  const [assigningTeam, setAssigningTeam] = useState("");
+
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
     open: false, title: "", body: "", confirmText: "", onConfirm: null,
@@ -62,14 +70,16 @@ export default function Members() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [membersRes, invitationsRes, rolesRes] = await Promise.all([
+      const [membersRes, invitationsRes, rolesRes, teamsRes] = await Promise.all([
         listMembers().catch(() => ({ data: [] })),
         listInvitations().catch(() => ({ data: [] })),
         listRoles().catch(() => ({ data: [] })),
+        listTeams().catch(() => ({ data: [] })),
       ]);
       setMembers(membersRes.data);
       setInvitations(invitationsRes.data);
       setRoles(rolesRes.data);
+      setAllTeams(Array.isArray(teamsRes.data) ? teamsRes.data : teamsRes.data?.results || []);
     } finally {
       setLoading(false);
     }
@@ -194,13 +204,47 @@ export default function Members() {
   const openDetail = async (id) => {
     setDetailLoading(true);
     setDetailMember(null);
+    setMemberAssignments([]);
     try {
       const { data } = await getMemberDetail(id);
       setDetailMember(data);
+      // Fetch team assignments if this member is a team_manager
+      if (data.role_name === "team_manager") {
+        setAssignmentsLoading(true);
+        try {
+          const aRes = await listTeamAssignments();
+          const filtered = (aRes.data || []).filter((a) => a.user === data.id);
+          setMemberAssignments(filtered);
+        } catch { /* silent */ }
+        setAssignmentsLoading(false);
+      }
     } catch {
       setDetailMember(null);
     } finally {
       setDetailLoading(false);
+    }
+  };
+
+  const handleAssignTeam = async (userId) => {
+    if (!assigningTeam) return;
+    try {
+      await createTeamAssignment({ user: userId, team: parseInt(assigningTeam) });
+      setAssigningTeam("");
+      // Refresh assignments
+      const aRes = await listTeamAssignments();
+      const filtered = (aRes.data || []).filter((a) => a.user === userId);
+      setMemberAssignments(filtered);
+    } catch (err) {
+      setActionFeedback({ type: "error", msg: err.response?.data?.detail || "Failed to assign team." });
+    }
+  };
+
+  const handleUnassignTeam = async (assignmentId, userId) => {
+    try {
+      await deleteTeamAssignment(assignmentId);
+      setMemberAssignments((prev) => prev.filter((a) => a.id !== assignmentId));
+    } catch (err) {
+      setActionFeedback({ type: "error", msg: err.response?.data?.detail || "Failed to remove assignment." });
     }
   };
 
@@ -661,6 +705,64 @@ export default function Members() {
                     </div>
                   </div>
                 </div>
+
+                {/* Team Assignments section (team_manager only) */}
+                {detailMember.role_name === "team_manager" && (
+                  <div>
+                    <h4 className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Assigned Teams</h4>
+                    <div className="rounded-lg border border-slate-100 dark:border-slate-700 p-3 space-y-2">
+                      {assignmentsLoading ? (
+                        <div className="flex justify-center py-3">
+                          <Loader2 size={16} className="animate-spin text-blue-500" />
+                        </div>
+                      ) : (
+                        <>
+                          {memberAssignments.length === 0 && (
+                            <p className="text-xs text-slate-400 dark:text-slate-500 italic">No teams assigned yet.</p>
+                          )}
+                          {memberAssignments.map((a) => (
+                            <div key={a.id} className="flex items-center justify-between rounded-lg bg-teal-50 px-3 py-2 dark:bg-teal-900/20">
+                              <span className="text-sm font-medium text-teal-800 dark:text-teal-200">{a.team_name}</span>
+                              {hasPermission("members.update_role") && (
+                                <button
+                                  onClick={() => handleUnassignTeam(a.id, detailMember.id)}
+                                  className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                  title="Remove assignment"
+                                >
+                                  <X size={13} />
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                          {/* Add team assignment */}
+                          {hasPermission("members.update_role") && (
+                            <div className="flex items-center gap-2 pt-1">
+                              <select
+                                value={assigningTeam}
+                                onChange={(e) => setAssigningTeam(e.target.value)}
+                                className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+                              >
+                                <option value="">Select team...</option>
+                                {allTeams
+                                  .filter((t) => !memberAssignments.some((a) => a.team === t.id))
+                                  .map((t) => (
+                                    <option key={t.id} value={t.id}>{t.name}</option>
+                                  ))}
+                              </select>
+                              <button
+                                onClick={() => handleAssignTeam(detailMember.id)}
+                                disabled={!assigningTeam}
+                                className="rounded bg-teal-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-teal-700 disabled:opacity-40"
+                              >
+                                Assign
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : null}
           </div>

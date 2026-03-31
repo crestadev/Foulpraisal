@@ -1,7 +1,5 @@
 /**
  * ReviewActionPanel — review note textarea + Foul / No Foul / Dismiss buttons.
- *
- * Extracted from IncidentDetailPanel for reuse in IncidentReviewModal.
  * Handles the review API call and communicates success via onUpdate.
  */
 import { useState } from "react";

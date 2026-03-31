@@ -229,3 +229,78 @@ class FoulCandidate(models.Model):
 
     def __str__(self):
         return f"Candidate #{self.rank} (job={self.foul_review_job_id}) — {self.predicted_label}"
+
+
+class MatchFoulIncident(models.Model):
+    """
+    Persistent match-level foul review record.
+
+    Created by importing LiveIncident data from a live session.
+    This is the permanent match record — even if the live session is later
+    deleted, these records survive as the match's foul history.
+    """
+
+    class Source(models.TextChoices):
+        LIVE_IMPORT = "live_import", "Imported from Live"
+        TRIM_REVIEW = "trim_review", "Trim Reviewed"
+        MANUAL = "manual", "Manual"
+
+    class Decision(models.TextChoices):
+        PENDING = "pending", "Pending"
+        FOUL = "foul", "Foul"
+        NO_FOUL = "no_foul", "No Foul"
+        DISMISSED = "dismissed", "Dismissed"
+
+    match = models.ForeignKey(
+        Match, on_delete=models.CASCADE, related_name="foul_incidents",
+    )
+    source_live_incident = models.ForeignKey(
+        "live_mode.LiveIncident",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="match_foul_records",
+        help_text="Original LiveIncident this was imported from.",
+    )
+    source_type = models.CharField(
+        max_length=20, choices=Source.choices, default=Source.LIVE_IMPORT,
+    )
+
+    # Timing
+    offset_seconds = models.FloatField(
+        null=True, blank=True,
+        help_text="Seconds from recording start to incident.",
+    )
+    incident_timestamp = models.DateTimeField(null=True, blank=True)
+
+    # Clip
+    clip_file = models.FileField(
+        upload_to="match_foul_clips/", null=True, blank=True,
+    )
+    clip_duration_seconds = models.FloatField(null=True, blank=True)
+    trim_start_offset = models.FloatField(null=True, blank=True)
+    trim_end_offset = models.FloatField(null=True, blank=True)
+
+    # AI results
+    ai_score = models.FloatField(null=True, blank=True)
+    ai_label = models.CharField(max_length=30, blank=True)
+    ai_anchor_seconds = models.FloatField(null=True, blank=True)
+    ai_explanation_type = models.CharField(max_length=30, blank=True)
+    ai_metadata = models.JSONField(default=dict, blank=True)
+
+    # Human review
+    review_decision = models.CharField(
+        max_length=20, choices=Decision.choices, default=Decision.PENDING,
+    )
+    review_note = models.TextField(blank=True)
+    trigger_type = models.CharField(max_length=30, blank=True)
+
+    # Sync tracking
+    imported_at = models.DateTimeField(auto_now_add=True)
+    synced_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["offset_seconds", "imported_at"]
+        unique_together = [("match", "source_live_incident")]
+
+    def __str__(self):
+        return f"MatchFoulIncident #{self.pk} ({self.review_decision}) match={self.match_id}"

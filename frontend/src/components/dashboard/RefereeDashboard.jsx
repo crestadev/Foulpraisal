@@ -80,7 +80,7 @@ export default function RefereeDashboard() {
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                {user?.org_role_display_name || "Referee"}
+                {user?.org_role_display_name || "Match Official"}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-500 dark:bg-slate-700 dark:text-slate-300">
                 <Radio size={10} />
@@ -88,7 +88,7 @@ export default function RefereeDashboard() {
               </span>
             </div>
           </div>
-          <Link to="/live-mode" className="btn-primary shrink-0 px-4 py-2 text-sm">
+          <Link to="/app/live-mode" className="btn-primary shrink-0 px-4 py-2 text-sm">
             <Radio size={15} /> Go to Live Mode
           </Link>
         </div>
@@ -123,7 +123,7 @@ export default function RefereeDashboard() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-white">Recent Sessions</h2>
           {sessions.length > 6 && (
-            <Link to="/live-mode" className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
+            <Link to="/app/live-mode" className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
               View all <ArrowRight size={14} />
             </Link>
           )}
@@ -139,7 +139,7 @@ export default function RefereeDashboard() {
               <Radio size={32} className="text-slate-300 dark:text-slate-600" />
               <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No live sessions yet</p>
               <p className="text-xs text-slate-400 dark:text-slate-500">Start your first live session from Live Mode.</p>
-              <Link to="/live-mode" className="btn-primary px-4 py-1.5 text-xs mt-1">
+              <Link to="/app/live-mode" className="btn-primary px-4 py-1.5 text-xs mt-1">
                 <Radio size={14} /> Go to Live Mode
               </Link>
             </div>
@@ -188,8 +188,8 @@ function SessionCard({ session: s, navigate, formatDate }) {
     <div
       role="button"
       tabIndex={0}
-      onClick={() => navigate(`/live-mode/session/${s.id}`)}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/live-mode/session/${s.id}`); } }}
+      onClick={() => navigate(`/app/live-mode/session/${s.id}`)}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/app/live-mode/session/${s.id}`); } }}
       className={`group flex flex-col rounded-2xl border ${style.border} ${style.bg} shadow-sm transition hover:shadow-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60 min-h-[140px]`}
     >
       <div className="flex-1 px-4 py-3.5">
@@ -239,14 +239,14 @@ function SessionCard({ session: s, navigate, formatDate }) {
       <div className="flex items-center gap-1.5 border-t border-slate-100 dark:border-slate-700/50 px-4 py-2">
         {isActive ? (
           <button
-            onClick={(e) => { e.stopPropagation(); navigate(`/live-mode/session/${s.id}`); }}
+            onClick={(e) => { e.stopPropagation(); navigate(`/app/live-mode/session/${s.id}`); }}
             className="btn-secondary border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-900/30 px-2.5 py-1 text-[11px] text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50"
           >
             <Play size={12} /> Resume
           </button>
         ) : (
           <button
-            onClick={(e) => { e.stopPropagation(); navigate(`/live-mode/session/${s.id}`); }}
+            onClick={(e) => { e.stopPropagation(); navigate(`/app/live-mode/session/${s.id}`); }}
             className="btn-secondary border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 text-[11px] text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
           >
             <Eye size={12} /> Review

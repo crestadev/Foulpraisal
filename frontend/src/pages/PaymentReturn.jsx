@@ -149,13 +149,13 @@ export default function PaymentReturn() {
 
         <div className="flex justify-center gap-3 pt-2">
           <button
-            onClick={() => navigate("/subscription")}
+            onClick={() => navigate("/app/subscription")}
             className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700"
           >
             Go to Subscription
           </button>
           <button
-            onClick={() => navigate("/dashboard")}
+            onClick={() => navigate("/app/dashboard")}
             className="rounded-xl border border-slate-300 dark:border-slate-600 px-5 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-300 transition hover:bg-slate-50 dark:hover:bg-slate-700"
           >
             Dashboard

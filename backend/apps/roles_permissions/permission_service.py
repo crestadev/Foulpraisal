@@ -1,11 +1,22 @@
 """
 Centralized permission service — all role, access, and policy checks in one place.
 Import this instead of scattering inline permission logic in views.
+
+V1 Role Matrix (final):
+  System Owner    — unrestricted
+  Org Admin       — full org management, publish, archive, delete temporary
+  Team Manager    — assigned-team administration only
+  Match Official  — live operate, flag incidents, add events, view
+  Analyst         — review, analysis, trim, post-live review, view
+  Public User     — no login, read-only public web (handled by AllowAny views)
 """
 from .role_constants import (
-    SYSTEM_OWNER, ORG_ADMIN, REFEREE, ANALYST,
+    SYSTEM_OWNER, ORG_ADMIN, TEAM_MANAGER, MATCH_OFFICIAL, ANALYST,
+    REFEREE,  # legacy alias
 )
 
+
+# ── Role Resolution ──────────────────────────────────────────────────
 
 def get_role_name(user):
     """Return the V1 role name string for a user."""
@@ -24,8 +35,17 @@ def is_org_admin(user):
     return get_role_name(user) == ORG_ADMIN
 
 
+def is_team_manager(user):
+    return get_role_name(user) == TEAM_MANAGER
+
+
+def is_match_official(user):
+    return get_role_name(user) == MATCH_OFFICIAL
+
+
 def is_referee(user):
-    return get_role_name(user) == REFEREE
+    """Legacy alias for is_match_official."""
+    return is_match_official(user)
 
 
 def is_analyst(user):
@@ -36,62 +56,85 @@ def is_system_owner(user):
     return getattr(user, "is_system_owner", False)
 
 
+# ── Org Scoping ──────────────────────────────────────────────────────
+
+def _same_org(user, entity):
+    """Check if user's org matches entity's organization_id."""
+    org = getattr(user, "organization_id", None)
+    return org is not None and getattr(entity, "organization_id", None) == org
+
+
 # ── Match Access ──────────────────────────────────────────────────────
 
 def can_access_match(user, match):
     """Check if user can view a match (org scoping)."""
     if is_system_owner(user):
         return True
-    org = getattr(user, "organization_id", None)
-    return org is not None and match.organization_id == org
+    return _same_org(user, match)
 
+
+def can_create_match(user):
+    """Only Org Admin can create matches in V1."""
+    if is_system_owner(user):
+        return True
+    return is_org_admin(user)
+
+
+def can_update_match(user, match):
+    """Org Admin can update any match in their org."""
+    if is_system_owner(user):
+        return True
+    if not can_access_match(user, match):
+        return False
+    return is_org_admin(user)
+
+
+# ── Live Mode ────────────────────────────────────────────────────────
 
 def can_view_live(user):
-    """Check if user can view/list live sessions in their org."""
+    """Org Admin, Match Official, or Analyst (read-only) can view live sessions."""
     if is_system_owner(user):
         return True
     role = get_role_name(user)
-    return role in (ORG_ADMIN, REFEREE)
+    return role in (ORG_ADMIN, MATCH_OFFICIAL, ANALYST)
 
 
 def can_operate_live(user):
-    """Check if user can start/stop/operate live sessions."""
+    """Only Org Admin or Match Official can start/stop/operate live sessions."""
     if is_system_owner(user):
         return True
-    role = get_role_name(user)
-    return role in (ORG_ADMIN, REFEREE)
+    return get_role_name(user) in (ORG_ADMIN, MATCH_OFFICIAL)
 
 
 def can_manage_live(user):
-    """Check if user can manage (delete/configure) any live session in the org."""
+    """Only Org Admin can manage (delete/configure) any live session."""
     if is_system_owner(user):
         return True
     return is_org_admin(user)
 
 
 def can_add_live_events(user):
-    """Check if user can add match events (goal, card, etc.) during live."""
+    """Org Admin or Match Official can add match events during live."""
     if is_system_owner(user):
         return True
-    role = get_role_name(user)
-    return role in (ORG_ADMIN, REFEREE)
+    return get_role_name(user) in (ORG_ADMIN, MATCH_OFFICIAL)
 
 
 def can_review_live_incidents(user):
-    """Check if user can review live incidents."""
+    """Org Admin, Match Official, or Analyst can review live incidents."""
     if is_system_owner(user):
         return True
-    role = get_role_name(user)
-    return role in (ORG_ADMIN, REFEREE, ANALYST)
+    return get_role_name(user) in (ORG_ADMIN, MATCH_OFFICIAL, ANALYST)
 
 
 def can_review_incidents(user):
-    """Check if user can review foul incidents."""
+    """Org Admin, Match Official, or Analyst can review foul incidents."""
     if is_system_owner(user):
         return True
-    role = get_role_name(user)
-    return role in (ORG_ADMIN, REFEREE, ANALYST)
+    return get_role_name(user) in (ORG_ADMIN, MATCH_OFFICIAL, ANALYST)
 
+
+# ── Publication ──────────────────────────────────────────────────────
 
 def can_publish_match(user):
     """Only Org Admin can change match visibility."""
@@ -99,6 +142,8 @@ def can_publish_match(user):
         return True
     return is_org_admin(user)
 
+
+# ── Members / Subscription / Settings ────────────────────────────────
 
 def can_manage_members(user):
     """Only Org Admin can manage members."""
@@ -114,10 +159,67 @@ def can_manage_subscription(user):
     return is_org_admin(user)
 
 
-# ── Delete / Archive Policy ──────────────────────────────────────────
+# ── Team Manager Scoping ─────────────────────────────────────────────
+
+def get_managed_team_ids(user):
+    """Return set of team IDs this user is assigned to manage."""
+    if is_system_owner(user) or is_org_admin(user):
+        return None  # None = unrestricted (all teams)
+    from .models import TeamManagerAssignment
+    return set(
+        TeamManagerAssignment.objects.filter(user=user)
+        .values_list("team_id", flat=True)
+    )
+
+
+def can_manage_team(user, team):
+    """
+    Check if user can edit a specific team.
+    Org Admin: any team in their org.
+    Team Manager: only assigned teams.
+    Everyone else: no.
+    """
+    if is_system_owner(user):
+        return True
+    if not _same_org(user, team):
+        return False
+    if is_org_admin(user):
+        return True
+    if is_team_manager(user):
+        from .models import TeamManagerAssignment
+        return TeamManagerAssignment.objects.filter(
+            user=user, team=team
+        ).exists()
+    return False
+
+
+def can_create_team(user):
+    """Only Org Admin can create teams."""
+    if is_system_owner(user):
+        return True
+    return is_org_admin(user)
+
+
+# ══════════════════════════════════════════════════════════════════════
+# DELETE / ARCHIVE / HARD-DELETE POLICY (V1 — CRITICAL)
+#
+# Three tiers:
+#   archive (soft-delete)   → is_archived=True, record preserved
+#   delete temporary        → hard-delete unsynced/draft data only
+#   hard-delete any         → system owner emergency only
+#
+# Finalized = imported_from_live_at is set OR status=="completed"
+# ══════════════════════════════════════════════════════════════════════
+
+def _is_finalized(match):
+    """A match is finalized if it has imported live data or is completed."""
+    return bool(match.imported_from_live_at) or match.status == "completed"
+
+
+# ── Match Delete / Archive ───────────────────────────────────────────
 
 def can_archive_match(user, match):
-    """Org Admin can archive draft/incomplete matches in their org."""
+    """Org Admin can archive any match in their org."""
     if is_system_owner(user):
         return True
     if not can_access_match(user, match):
@@ -127,44 +229,54 @@ def can_archive_match(user, match):
 
 def can_hard_delete_temporary(user, match):
     """
-    Org Admin or the uploader can hard-delete only temporary/unsynced data.
-    A match is considered temporary if it has no imported live data
-    and no completed analysis.
+    Only Org Admin can hard-delete temporary/unsynced data.
+    Finalized records CANNOT be hard-deleted by anyone except system owner.
     """
     if is_system_owner(user):
         return True
     if not can_access_match(user, match):
         return False
-    # Allow org admins or the analyst who uploaded the match
-    is_uploader = match.uploaded_by_id == user.pk
-    if not is_org_admin(user) and not is_uploader:
+    if not is_org_admin(user):
         return False
     # Block deletion of finalized records
-    if match.imported_from_live_at:
-        return False
-    if match.status == "completed":
+    if _is_finalized(match):
         return False
     return True
 
 
 def can_hard_delete_any(user):
-    """Only System Owner can hard-delete any record."""
+    """Only System Owner can hard-delete any record unconditionally."""
     return is_system_owner(user)
 
+
+# ── Team Delete ──────────────────────────────────────────────────────
+
+def can_delete_team(user, team):
+    """
+    Only Org Admin can delete teams in their org.
+    Team managers, analysts, and match officials cannot delete teams.
+    """
+    if is_system_owner(user):
+        return True
+    if not _same_org(user, team):
+        return False
+    return is_org_admin(user)
+
+
+# ── Live Session Delete ──────────────────────────────────────────────
 
 def can_delete_live_session(user, session):
     """
     Org Admin can delete a live session only if it's temporary
-    (not yet imported into match).
+    (not yet imported into match). Match officials cannot delete sessions.
     """
     if is_system_owner(user):
         return True
-    org = getattr(user, "organization_id", None)
-    if not org or session.organization_id != org:
+    if not _same_org(user, session):
         return False
     if not is_org_admin(user):
         return False
-    # Block if already imported
+    # Block if already imported into match
     try:
         match = session.match
         if match and match.imported_from_live_at:
@@ -172,6 +284,43 @@ def can_delete_live_session(user, session):
     except Exception:
         pass
     return True
+
+
+# ── Live Incident Delete ─────────────────────────────────────────────
+
+def can_delete_live_incident(user, incident):
+    """
+    Org Admin: can delete unsynced/non-finalized incidents.
+    Match Official: can remove only their own accidental draft markers
+                    if still captured/uploading (not yet reviewed/synced).
+    Analyst: can dismiss in workflow but not hard-delete synced records.
+    """
+    if is_system_owner(user):
+        return True
+    session = incident.live_session
+    if not _same_org(user, session):
+        return False
+
+    # Match Official — only own unsynced drafts
+    if is_match_official(user):
+        if incident.status in ("captured", "uploading"):
+            return True
+        return False
+
+    # Analyst — can dismiss in workflow (handled in review) but not hard-delete synced
+    if is_analyst(user):
+        if incident.final_decision != "pending":
+            return False  # already reviewed/synced
+        return incident.status in ("captured", "uploading", "failed")
+
+    # Org Admin — can delete non-finalized
+    if is_org_admin(user):
+        # Block if a synced MatchFoulIncident exists for this
+        if incident.match_foul_records.exists():
+            return False
+        return True
+
+    return False
 
 
 # ── Publication / Visibility ──────────────────────────────────────────
@@ -191,7 +340,6 @@ def is_match_visible_to_user(user, match):
     if is_system_owner(user):
         return True
     if visibility == "private":
-        # Only the uploader and org admin can see private matches
         return (
             match.uploaded_by_id == user.pk
             or (match.organization_id == getattr(user, "organization_id", None) and is_org_admin(user))

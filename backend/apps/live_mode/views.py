@@ -38,6 +38,7 @@ from .services.storage_service import (
     delete_session as svc_delete_session,
 )
 from apps.roles_permissions.permission_service import is_referee, is_system_owner
+from services.audit import log_action
 from .utils.constants import (
     PRE_TRIGGER_SECONDS, POST_TRIGGER_SECONDS, MIN_BUFFER_SECONDS,
     TRIM_MIN_SECONDS, TRIM_DEFAULT_SECONDS, TRIM_MAX_SECONDS, TRIM_CONTEXT_SECONDS,
@@ -108,6 +109,7 @@ class SessionListCreateView(APIView):
             source_label=ser.validated_data.get("source_label", ""),
             name=ser.validated_data.get("name", ""),
             source_config=ser.validated_data.get("source_config", {}),
+            visibility=ser.validated_data.get("visibility", "private"),
         )
         if err:
             return Response({"detail": err}, status=status.HTTP_400_BAD_REQUEST)
@@ -260,31 +262,82 @@ class SessionStartView(APIView):
         if err:
             return Response({"detail": err}, status=status.HTTP_400_BAD_REQUEST)
 
-        # ── Auto-create parent Match record ──────────────────────
+        # ── Auto-create OR reuse parent Match record ─────────────
         if not session.match_id:
             from apps.matches.models import Match, MatchTeamAssignment
 
-            title = session.name or (
-                f"{session.home_team.name} vs {session.away_team.name}"
-                if session.home_team and session.away_team else "Live Match"
-            )
-            match = Match.objects.create(
-                title=title,
-                source_type=Match.SourceType.LIVE,
-                status=Match.Status.LIVE,
-                live_session=session,
-                uploaded_by=request.user,
-                organization=session.organization,
-                team_1_name=session.home_team.name if session.home_team else "",
-                team_2_name=session.away_team.name if session.away_team else "",
-            )
-            if session.home_team:
-                MatchTeamAssignment.objects.create(match=match, team=session.home_team, slot=1)
-            if session.away_team:
-                MatchTeamAssignment.objects.create(match=match, team=session.away_team, slot=2)
-            session.match = match
-            session.save(update_fields=["match", "updated_at"])
-            logger.info("Auto-created Match %s for LiveSession %s", match.pk, session.pk)
+            # Check if caller provided an existing match to attach to
+            link_match_id = request.data.get("match_id")
+            if link_match_id:
+                try:
+                    existing = Match.objects.get(
+                        pk=link_match_id,
+                        organization=session.organization,
+                        status__in=[Match.Status.DRAFT, Match.Status.SCHEDULED],
+                    )
+                    # Prevent double-linking: match must not already have a live session
+                    if existing.live_session_id:
+                        return Response(
+                            {"detail": "This match is already linked to another live session."},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
+                    from apps.matches.services.match_lifecycle_service import transition_status
+                    transition_status(existing, Match.Status.LIVE, save=False)
+                    existing.source_type = Match.SourceType.LIVE
+                    existing.live_session = session
+                    existing.uploaded_by = existing.uploaded_by or request.user
+                    existing.team_1_name = session.home_team.name if session.home_team else existing.team_1_name
+                    existing.team_2_name = session.away_team.name if session.away_team else existing.team_2_name
+                    existing.visibility = (
+                        Match.Visibility.PUBLIC
+                        if session.visibility == LiveSession.Visibility.PUBLIC
+                        else Match.Visibility.ORG_ONLY
+                    )
+                    existing.was_live_public = session.visibility == LiveSession.Visibility.PUBLIC
+                    existing.save()
+                    # Ensure team assignments exist
+                    if session.home_team and not existing.team_assignments.filter(slot=1).exists():
+                        MatchTeamAssignment.objects.create(match=existing, team=session.home_team, slot=1)
+                    if session.away_team and not existing.team_assignments.filter(slot=2).exists():
+                        MatchTeamAssignment.objects.create(match=existing, team=session.away_team, slot=2)
+                    session.match = existing
+                    session.save(update_fields=["match", "updated_at"])
+                    logger.info("Linked LiveSession %s to existing Match %s", session.pk, existing.pk)
+                except Match.DoesNotExist:
+                    return Response(
+                        {"detail": "Match not found or not in draft/scheduled state."},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+            else:
+                # Auto-create a new match
+                title = session.name or (
+                    f"{session.home_team.name} vs {session.away_team.name}"
+                    if session.home_team and session.away_team else "Live Match"
+                )
+                match = Match.objects.create(
+                    title=title,
+                    source_type=Match.SourceType.LIVE,
+                    status=Match.Status.LIVE,
+                    live_session=session,
+                    uploaded_by=request.user,
+                    organization=session.organization,
+                    team_1_name=session.home_team.name if session.home_team else "",
+                    team_2_name=session.away_team.name if session.away_team else "",
+                    # Public session → match visible on public live feed while running
+                    visibility=(
+                        Match.Visibility.PUBLIC
+                        if session.visibility == LiveSession.Visibility.PUBLIC
+                        else Match.Visibility.ORG_ONLY
+                    ),
+                    was_live_public=session.visibility == LiveSession.Visibility.PUBLIC,
+                )
+                if session.home_team:
+                    MatchTeamAssignment.objects.create(match=match, team=session.home_team, slot=1)
+                if session.away_team:
+                    MatchTeamAssignment.objects.create(match=match, team=session.away_team, slot=2)
+                session.match = match
+                session.save(update_fields=["match", "updated_at"])
+                logger.info("Auto-created Match %s for LiveSession %s", match.pk, session.pk)
 
         return Response(
             LiveSessionSerializer(session, context={"request": request}).data
@@ -330,8 +383,12 @@ class SessionStopView(APIView):
         # ── Update parent Match status ───────────────────────────
         if session.match_id:
             from apps.matches.models import Match
-            session.match.status = Match.Status.COMPLETED
-            session.match.save(update_fields=["status", "updated_at"])
+            from apps.matches.services.match_lifecycle_service import transition_status
+            try:
+                session.match.refresh_from_db()
+                transition_status(session.match, Match.Status.COMPLETED)
+            except ValueError:
+                pass  # match may already be completed
 
         # Process all pending incidents from full recording
         if session.full_recording_file:
@@ -368,6 +425,7 @@ class SessionDeleteView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        session_info = {"id": session.pk, "label": str(session)}
         # Delete the parent match record first (if any)
         if session.match_id:
             parent_match = session.match
@@ -375,6 +433,14 @@ class SessionDeleteView(APIView):
             session.save(update_fields=["match"])
             parent_match.delete()
         svc_delete_session(session)
+        log_action(
+            action="session_delete",
+            actor=request.user,
+            target_type="LiveSession",
+            target_id=session_info["id"],
+            target_label=session_info["label"],
+            organization=getattr(request.user, "organization", None),
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -508,6 +574,8 @@ class IncidentReviewView(APIView):
         ser = IncidentReviewSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
 
+        old_decision = incident.review_decision
+
         incident, err = review_incident(
             incident,
             decision=ser.validated_data["decision"],
@@ -515,6 +583,14 @@ class IncidentReviewView(APIView):
         )
         if err:
             return Response({"detail": err}, status=status.HTTP_400_BAD_REQUEST)
+
+        log_action(
+            action="foul_decision_change",
+            actor=request.user,
+            target=incident,
+            old_state={"decision": old_decision},
+            new_state={"decision": incident.review_decision},
+        )
         return Response(
             LiveIncidentSerializer(incident, context={"request": request}).data
         )
@@ -531,7 +607,16 @@ class IncidentDeleteView(APIView):
         ).first()
         if not incident:
             return Response({"detail": "Incident not found."}, status=status.HTTP_404_NOT_FOUND)
+        incident_info = {"id": incident.pk, "label": str(incident)}
         svc_delete_incident(incident)
+        log_action(
+            action="incident_delete",
+            actor=request.user,
+            target_type="LiveIncident",
+            target_id=incident_info["id"],
+            target_label=incident_info["label"],
+            organization=org,
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -1016,7 +1101,7 @@ class SaveToMatchView(APIView):
 
 class WatchableSessionsView(APIView):
     """
-    GET /api/live/watch/ — list running public sessions in the user's org.
+    GET /api/live/watch/ — list running org_only/public sessions in the user's org.
     Any authenticated org member can call this (analyst, referee, org_admin).
     """
     permission_classes = [IsAuthenticated]
@@ -1027,7 +1112,7 @@ class WatchableSessionsView(APIView):
             return Response([], status=status.HTTP_200_OK)
         qs = LiveSession.objects.filter(
             organization=org,
-            is_public=True,
+            visibility__in=[LiveSession.Visibility.ORG_ONLY, LiveSession.Visibility.PUBLIC],
             status__in=[LiveSession.Status.RUNNING, LiveSession.Status.STREAM_READY],
         )
         return Response(
@@ -1048,7 +1133,7 @@ class WatchSessionDetailView(APIView):
         return LiveSession.objects.filter(
             pk=session_id,
             organization=org,
-            is_public=True,
+            visibility__in=[LiveSession.Visibility.ORG_ONLY, LiveSession.Visibility.PUBLIC],
         ).first()
 
     def get(self, request, session_id):
@@ -1071,7 +1156,8 @@ class WatchSessionEventsView(APIView):
         if not org:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         session = LiveSession.objects.filter(
-            pk=session_id, organization=org, is_public=True,
+            pk=session_id, organization=org,
+            visibility__in=[LiveSession.Visibility.ORG_ONLY, LiveSession.Visibility.PUBLIC],
         ).first()
         if not session:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -1092,7 +1178,8 @@ class WatchSessionIncidentsView(APIView):
         if not org:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         session = LiveSession.objects.filter(
-            pk=session_id, organization=org, is_public=True,
+            pk=session_id, organization=org,
+            visibility__in=[LiveSession.Visibility.ORG_ONLY, LiveSession.Visibility.PUBLIC],
         ).first()
         if not session:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -1104,8 +1191,10 @@ class WatchSessionIncidentsView(APIView):
 
 class SessionTogglePublicView(APIView):
     """
-    POST /api/live/sessions/<id>/toggle-public/ — toggle is_public flag.
-    Only the session creator or admin can toggle.
+    POST /api/live/sessions/<id>/toggle-public/ — set session visibility.
+    Accepts { "visibility": "private"|"org_only"|"public" }.
+    Falls back to toggling org_only/private for backward compat if no body.
+    Only the session creator or admin can change.
     """
     permission_classes = [IsAuthenticated, CanOperateLiveSession]
 
@@ -1113,8 +1202,26 @@ class SessionTogglePublicView(APIView):
         session = _get_session_for_user(request.user, session_id)
         if not session:
             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
-        session.is_public = not session.is_public
-        session.save(update_fields=["is_public"])
+
+        new_vis = request.data.get("visibility")
+        if new_vis:
+            valid = {c[0] for c in LiveSession.Visibility.choices}
+            if new_vis not in valid:
+                return Response(
+                    {"detail": f"Invalid visibility. Choose from: {sorted(valid)}"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            session.visibility = new_vis
+        else:
+            # Legacy toggle: private ↔ org_only
+            session.visibility = (
+                LiveSession.Visibility.PRIVATE
+                if session.visibility != LiveSession.Visibility.PRIVATE
+                else LiveSession.Visibility.ORG_ONLY
+            )
+
+        session.is_public = session.visibility != LiveSession.Visibility.PRIVATE
+        session.save(update_fields=["visibility", "is_public"])
         return Response(
             LiveSessionSerializer(session, context={"request": request}).data
         )
@@ -1131,7 +1238,8 @@ class WatchPreviewSegmentView(APIView):
         if not org:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
         session = LiveSession.objects.filter(
-            pk=session_id, organization=org, is_public=True,
+            pk=session_id, organization=org,
+            visibility__in=[LiveSession.Visibility.ORG_ONLY, LiveSession.Visibility.PUBLIC],
         ).first()
         if not session:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -1148,3 +1256,60 @@ class WatchPreviewSegmentView(APIView):
             mtime = os.path.getmtime(abs_path)
             return Response({"segment_url": url, "segment_ts": mtime})
         return Response({"segment_url": None, "segment_ts": None})
+
+
+class SessionConfirmPublishView(APIView):
+    """
+    POST /api/live/sessions/<id>/confirm-publish/
+    After a public live session stops, the operator decides whether to
+    publish the linked Match to the public site.
+
+    Body: { "publish": true|false }
+    """
+    permission_classes = [IsAuthenticated, CanOperateLiveSession]
+
+    def post(self, request, session_id):
+        from django.utils import timezone as tz
+        from apps.matches.models import Match
+
+        session = _get_session_for_user(request.user, session_id)
+        if not session:
+            return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if session.status not in (LiveSession.Status.STOPPED, LiveSession.Status.STOPPING):
+            return Response(
+                {"detail": "Session must be stopped before confirming publication."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        match = session.match
+        if not match:
+            return Response({"detail": "No linked match record."}, status=status.HTTP_404_NOT_FOUND)
+
+        publish = request.data.get("publish", False)
+        update_fields = ["publish_after_live_prompt_shown"]
+        match.publish_after_live_prompt_shown = True
+
+        if publish:
+            match.visibility = Match.Visibility.PUBLIC
+            match.public_publish_confirmed_at = tz.now()
+            match.public_publish_confirmed_by = request.user
+            update_fields += ["visibility", "public_publish_confirmed_at", "public_publish_confirmed_by"]
+        else:
+            # Ensure match stays org_only
+            if match.visibility == Match.Visibility.PUBLIC:
+                match.visibility = Match.Visibility.ORG_ONLY
+                update_fields.append("visibility")
+
+        match.save(update_fields=update_fields)
+
+        log_action(
+            action="post_live_publish_decision",
+            actor=request.user,
+            target=match,
+            old_state={"was_live_public": match.was_live_public},
+            new_state={"publish": publish, "visibility": match.visibility},
+        )
+
+        from apps.matches.serializers import MatchSerializer
+        return Response(MatchSerializer(match, context={"request": request}).data)

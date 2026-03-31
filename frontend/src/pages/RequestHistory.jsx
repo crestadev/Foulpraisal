@@ -58,7 +58,7 @@ export default function RequestHistory() {
             Track and follow up on your submitted contact requests.
           </p>
           <Link
-            to="/contact"
+            to="/app/contact"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <ArrowLeft size={13} /> Contact Us
@@ -263,7 +263,7 @@ function RequestRow({ req, expanded, onToggle, onRefresh }) {
                 This request is closed. Please create a new request if you still need help.
               </p>
               <Link
-                to="/contact"
+                to="/app/contact"
                 className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition"
               >
                 Create New Request

@@ -31,6 +31,11 @@ class LiveSession(models.Model):
         RECONNECTING = "reconnecting", "Reconnecting"
         FAILED = "failed", "Failed"
 
+    class Visibility(models.TextChoices):
+        PRIVATE = "private", "Private"
+        ORG_ONLY = "org_only", "Organization Only"
+        PUBLIC = "public", "Public"
+
     organization = models.ForeignKey(
         "organizations.Organization",
         on_delete=models.CASCADE,
@@ -107,7 +112,13 @@ class LiveSession(models.Model):
     )
     is_public = models.BooleanField(
         default=False,
-        help_text="When True, all org members can watch this live session.",
+        help_text="Legacy. Use visibility instead.",
+    )
+    visibility = models.CharField(
+        max_length=20,
+        choices=Visibility.choices,
+        default=Visibility.PRIVATE,
+        help_text="Controls who can see this live session: private, org_only, public.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -50,11 +50,11 @@ export default function CalibrationTab({ matchId, onCalibrationSaved }) {
       >
         <div className="text-center py-4">
           <a
-            href={`/matches/${matchId}/calibrate`}
+            href={`/app/matches/${matchId}/calibrate`}
             className="btn-primary"
             onClick={(e) => {
               e.preventDefault();
-              window.location.href = `/matches/${matchId}/calibrate`;
+              window.location.href = `/app/matches/${matchId}/calibrate`;
             }}
           >
             <Crosshair size={16} />

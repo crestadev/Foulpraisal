@@ -10,7 +10,7 @@
  * Browser sources use MediaStream + recording. Server sources (RTSP) are managed backend-side.
  */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import TeamSetupStep from "../../components/live/TeamSetupStep";
 import LiveSourceSelector from "../../components/live/LiveSourceSelector";
 import LiveCaptureView from "../../components/live/LiveCaptureView";
@@ -21,13 +21,16 @@ import useRollingBuffer from "../../hooks/useRollingBuffer";
 import useManualTrigger from "../../hooks/useManualTrigger";
 import useTrimReview from "../../hooks/useTrimReview";
 import useAuth from "../../hooks/useAuth";
+import PublishConfirmationModal from "../../components/live/PublishConfirmationModal";
 import { isBrowserSource, isServerSource } from "../../utils/live/sourceConfig";
 import * as liveApi from "../../api/live";
 
 export default function LiveSessionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useAuth();
+  const matchId = location.state?.matchId;
 
   const [session, setSession] = useState(null);
   const [config, setConfig] = useState(null);
@@ -35,6 +38,7 @@ export default function LiveSessionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [forcePhase, setForcePhase] = useState(null);
+  const [showPublishModal, setShowPublishModal] = useState(false);
 
   const source = useLiveSource();
   const masterRecorder = useLiveRecorder();
@@ -337,11 +341,12 @@ export default function LiveSessionPage() {
       const stream = await source.startSource(sourceType, options);
       if (!stream) return;
 
-      // Start session on backend (with source_type + config)
+      // Start session on backend (with source_type + config + optional match)
       try {
         const { data } = await liveApi.startSession(id, {
           source_type: sourceType,
           source_config: Object.keys(sourceConfig).length ? sourceConfig : undefined,
+          match_id: matchId,
         });
         setSession(data);
       } catch (err) {
@@ -359,6 +364,7 @@ export default function LiveSessionPage() {
         const { data } = await liveApi.startSession(id, {
           source_type: sourceType,
           source_config: Object.keys(sourceConfig).length ? sourceConfig : undefined,
+          match_id: matchId,
         });
         setSession(data);
         // Mark source active locally
@@ -370,7 +376,7 @@ export default function LiveSessionPage() {
     }
 
     setForcePhase("running");
-  }, [id, source, masterRecorder, rollingBuffer]);
+  }, [id, matchId, source, masterRecorder, rollingBuffer]);
 
   const handleStopSession = useCallback(async () => {
     if (stoppingRef.current) return;
@@ -397,12 +403,26 @@ export default function LiveSessionPage() {
 
       manualTrigger.resumePollingForActive(incs);
       setForcePhase("review");
+
+      // Show publish confirmation if session was public
+      if (freshSession.visibility === "public") {
+        setShowPublishModal(true);
+      }
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to stop session.");
     } finally {
       stoppingRef.current = false;
     }
   }, [id, masterRecorder, rollingBuffer, source, manualTrigger, session?.source_type]);
+
+  const handlePublishConfirm = useCallback(async (publish) => {
+    try {
+      await liveApi.confirmPublish(id, publish);
+    } catch {
+      // Non-blocking — user can always publish later from match page
+    }
+    setShowPublishModal(false);
+  }, [id]);
 
   const handleTrigger = useCallback(() => {
     manualTrigger.trigger();
@@ -411,7 +431,7 @@ export default function LiveSessionPage() {
   const handleDeleteSession = useCallback(async () => {
     try {
       await liveApi.deleteSession(id);
-      navigate("/live-mode");
+      navigate("/app/live-mode");
     } catch (err) {
       setError(err.response?.data?.detail || "Delete failed.");
     }
@@ -486,16 +506,27 @@ export default function LiveSessionPage() {
 
   if (loading) {
     return (
-      <div className="flex justify-center py-20">
+      <div className="flex flex-col items-center justify-center py-24 gap-3">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+        <p className="text-sm text-slate-500 dark:text-slate-400">Loading session…</p>
       </div>
     );
   }
 
   if (error && !session) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="text-sm text-red-500 dark:text-red-400">{error}</p>
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+          <span className="text-red-500 text-xl">!</span>
+        </div>
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-1">Session Not Found</h3>
+        <p className="text-sm text-red-500 dark:text-red-400 mb-6">{error}</p>
+        <button
+          onClick={() => navigate("/app/live-mode")}
+          className="inline-flex items-center gap-2 rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-600 transition"
+        >
+          Back to Live Mode
+        </button>
       </div>
     );
   }
@@ -512,6 +543,13 @@ export default function LiveSessionPage() {
           onDeleteSession={handleDeleteSession}
           onEventCreated={handleEventCreated}
         />
+        {showPublishModal && (
+          <PublishConfirmationModal
+            session={session}
+            onConfirm={handlePublishConfirm}
+            onCancel={() => setShowPublishModal(false)}
+          />
+        )}
       </div>
     );
   }
@@ -547,9 +585,13 @@ export default function LiveSessionPage() {
   }
 
   // TEAM SETUP GATE → SOURCE SELECTION (session is "created")
+  const setupStep = teamsReady ? 2 : 1;
+
   if (!teamsReady) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
+        {/* Step indicator */}
+        <SetupStepIndicator currentStep={setupStep} sessionName={session?.name} />
         <TeamSetupStep session={session} onTeamsReady={handleTeamsReady} />
       </div>
     );
@@ -557,17 +599,59 @@ export default function LiveSessionPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-6">
-      {session?.name && (
-        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-4 text-center">
-          {session.name}
-        </h2>
-      )}
+      {/* Step indicator */}
+      <SetupStepIndicator currentStep={setupStep} sessionName={session?.name} />
       <LiveSourceSelector
         onStartSource={handleStartSource}
         enumerateVideoDevices={source.enumerateVideoDevices}
         error={error || source.error}
         loading={false}
       />
+    </div>
+  );
+}
+
+/* ── Setup Step Indicator ────────────────────────────────────────── */
+
+function SetupStepIndicator({ currentStep, sessionName }) {
+  const steps = [
+    { num: 1, label: "Teams" },
+    { num: 2, label: "Source" },
+    { num: 3, label: "Live" },
+  ];
+
+  return (
+    <div className="mb-8">
+      {/* Session name */}
+      {sessionName && (
+        <h2 className="text-lg font-bold text-slate-800 dark:text-slate-200 mb-5 text-center">
+          {sessionName}
+        </h2>
+      )}
+      {/* Steps */}
+      <div className="flex items-center justify-center gap-2">
+        {steps.map((step, i) => {
+          const isDone = step.num < currentStep;
+          const isCurrent = step.num === currentStep;
+          return (
+            <div key={step.num} className="flex items-center gap-2">
+              <div className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
+                isCurrent
+                  ? "bg-blue-600 text-white"
+                  : isDone
+                  ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400"
+                  : "bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500"
+              }`}>
+                <span>{step.num}</span>
+                <span>{step.label}</span>
+              </div>
+              {i < steps.length - 1 && (
+                <div className={`w-8 h-px ${isDone ? "bg-emerald-300 dark:bg-emerald-700" : "bg-slate-200 dark:bg-slate-700"}`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

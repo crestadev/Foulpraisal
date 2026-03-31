@@ -10,14 +10,14 @@
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
   Radio, Square, Database, Monitor, Camera, Video, FileVideo, Wifi,
-  AlertTriangle, Flag, Scissors, Eye, Clock, Pencil, Play, Users,
+  AlertTriangle, Flag, Scissors, Eye, Clock, Pencil, Play, Users, Lock, Globe,
 } from "lucide-react";
 import TrimReviewModal from "./TrimReviewModal";
 import IncidentList from "./IncidentList";
 import IncidentReviewModal from "./IncidentReviewModal";
 import EventActionModal from "./EventActionModal";
+import EventTimelineBar from "./EventTimelineBar";
 import MatchEventsList from "./MatchEventsList";
-import { getEventConfig, formatOffset } from "../../utils/live/eventConfig";
 import { SOURCE_TYPES, getSourceLabel, isServerSource } from "../../utils/live/sourceConfig";
 import * as liveApi from "../../api/live";
 
@@ -359,8 +359,8 @@ export default function LiveCaptureView({
   const [eventLoading, setEventLoading] = useState(false);
   const [selectedIncidentId, setSelectedIncidentId] = useState(null);
   const [reviewIncident, setReviewIncident] = useState(null);
-  const [isPublic, setIsPublic] = useState(session?.is_public ?? false);
-  const [togglingPublic, setTogglingPublic] = useState(false);
+  const [visibility, setVisibility] = useState(session?.visibility ?? "private");
+  const [togglingVis, setTogglingVis] = useState(false);
   const { formatted: timer, elapsed } = useSessionTimer(session?.started_at);
   const [viewerDelay, setViewerDelay] = useState(0);
 
@@ -380,19 +380,21 @@ export default function LiveCaptureView({
   const homeTeam = session?.home_team_detail;
   const awayTeam = session?.away_team_detail;
 
-  // Sync is_public from session prop
+  // Sync visibility from session prop
   useEffect(() => {
-    if (session?.is_public !== undefined) setIsPublic(session.is_public);
-  }, [session?.is_public]);
+    if (session?.visibility) setVisibility(session.visibility);
+  }, [session?.visibility]);
 
-  const handleTogglePublic = useCallback(async () => {
-    setTogglingPublic(true);
+  const NEXT_VIS = { private: "org_only", org_only: "public", public: "private" };
+  const handleCycleVisibility = useCallback(async () => {
+    const next = NEXT_VIS[visibility] || "private";
+    setTogglingVis(true);
     try {
-      const { data } = await liveApi.toggleSessionPublic(session.id);
-      setIsPublic(data.is_public);
+      const { data } = await liveApi.setSessionVisibility(session.id, next);
+      setVisibility(data.visibility ?? next);
     } catch {}
-    setTogglingPublic(false);
-  }, [session?.id]);
+    setTogglingVis(false);
+  }, [session?.id, visibility]);
 
   // Attach stream to preview video element (browser sources only)
   useEffect(() => {
@@ -537,19 +539,25 @@ export default function LiveCaptureView({
         {/* Right — action buttons (operator only) */}
         {!isViewer && (
           <div className="flex items-center gap-2">
-            {/* Public toggle */}
+            {/* Visibility toggle */}
             <button
-              onClick={handleTogglePublic}
-              disabled={togglingPublic}
+              onClick={handleCycleVisibility}
+              disabled={togglingVis}
               className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium transition border ${
-                isPublic
+                visibility === "public"
                   ? "border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300"
+                  : visibility === "org_only"
+                  ? "border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300"
                   : "border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400"
               } hover:opacity-80 disabled:opacity-50`}
-              title={isPublic ? "Session is viewable by your org — click to make private" : "Make session viewable by your org"}
+              title={
+                visibility === "public" ? "Public — click to make private"
+                : visibility === "org_only" ? "Org only — click to make public"
+                : "Private — click to make org-visible"
+              }
             >
-              <Users size={13} />
-              {isPublic ? "Public" : "Private"}
+              {visibility === "public" ? <Globe size={13} /> : visibility === "org_only" ? <Users size={13} /> : <Lock size={13} />}
+              {visibility === "public" ? "Public" : visibility === "org_only" ? "Org" : "Private"}
             </button>
             {triggerError && (
               <span className="text-[11px] text-red-500 max-w-[200px] truncate">{triggerError}</span>
@@ -631,38 +639,7 @@ export default function LiveCaptureView({
 
           {/* Event timeline bar */}
           <div className="mt-2">
-            <div className="relative h-5 rounded-full bg-slate-200 dark:bg-slate-700/60 overflow-visible">
-              {/* Elapsed fill */}
-              <div
-                className="absolute inset-y-0 left-0 rounded-full bg-slate-300 dark:bg-slate-600 transition-all duration-1000"
-                style={{ width: "100%" }}
-              />
-              {/* Event markers */}
-              {elapsed > 0 && events?.filter((e) => e.offset_seconds != null).map((e) => {
-                const pct = Math.min(100, (e.offset_seconds / elapsed) * 100);
-                const colors = {
-                  goal: "bg-emerald-500", yellow_card: "bg-amber-400", red_card: "bg-red-500",
-                  substitution: "bg-teal-400", kick_off: "bg-sky-500", half_time: "bg-slate-500",
-                  full_time: "bg-slate-600", penalty: "bg-purple-500",
-                };
-                return (
-                  <div
-                    key={e.id}
-                    className="group absolute top-1/2 -translate-y-1/2 z-10"
-                    style={{ left: `${pct}%` }}
-                  >
-                    <span className={`block w-2.5 h-2.5 rounded-full ${colors[e.event_type] || "bg-slate-400"} border border-white dark:border-slate-800 shadow -ml-[5px]`} />
-                    <span className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-slate-800 dark:bg-slate-600 px-1.5 py-0.5 text-[10px] text-white opacity-0 group-hover:opacity-100 transition pointer-events-none">
-                      {getEventConfig(e.event_type).label} · {formatOffset(e.offset_seconds)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="flex justify-between mt-0.5 text-[10px] text-slate-400 font-mono tabular-nums">
-              <span>0:00</span>
-              <span>{formatOffset(elapsed)}</span>
-            </div>
+            <EventTimelineBar events={events} duration={elapsed} variant="inline" />
           </div>
         </div>
 
@@ -723,6 +700,7 @@ export default function LiveCaptureView({
       <IncidentReviewModal
         open={!!reviewIncident}
         incident={reviewIncident}
+        sessionId={session?.id}
         onClose={handleCloseReview}
         onUpdate={handleReviewUpdate}
       />

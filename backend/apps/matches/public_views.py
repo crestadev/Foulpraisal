@@ -1,16 +1,28 @@
 """
 Public web API views — unauthenticated, read-only access to published matches and teams.
-All queries are scoped to visibility == 'public' only.
+
+All queries are delegated to the service layer in ``services/``.
+Views are thin — they map HTTP → service call → serializer → response.
 """
 
-from rest_framework import generics, status
+from rest_framework import generics
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.db.models import Q
 
-from .models import Match, Team, MatchTeamAssignment
-from .serializers import PublicMatchSerializer, PublicTeamSerializer, MatchEventSerializer
+from .serializers import PublicMatchSerializer, PublicTeamSerializer
+from .services.public_match_service import (
+    public_match_qs, live_matches, completed_matches,
+    upcoming_fixtures, all_public_matches, search_matches,
+    home_aggregation, public_team_ids,
+)
+from .services.public_team_service import (
+    listed_teams, featured_teams, search_teams,
+    team_public_matches, team_stats, is_public_team,
+)
+
+
+# ── List / Detail ────────────────────────────────────────────────────
 
 
 class PublicMatchListView(generics.ListAPIView):
@@ -19,21 +31,11 @@ class PublicMatchListView(generics.ListAPIView):
     serializer_class = PublicMatchSerializer
 
     def get_queryset(self):
-        qs = (
-            Match.objects
-            .filter(visibility=Match.Visibility.PUBLIC, is_archived=False)
-            .select_related("organization")
-            .prefetch_related("team_assignments__team", "events")
-            .order_by("-created_at")
+        return all_public_matches(
+            search=self.request.query_params.get("search"),
+            status=self.request.query_params.get("status"),
+            team_id=self.request.query_params.get("team"),
         )
-        # Optional filters
-        search = self.request.query_params.get("search")
-        if search:
-            qs = qs.filter(Q(title__icontains=search) | Q(description__icontains=search))
-        status_filter = self.request.query_params.get("status")
-        if status_filter:
-            qs = qs.filter(status=status_filter)
-        return qs
 
 
 class PublicMatchDetailView(generics.RetrieveAPIView):
@@ -42,12 +44,71 @@ class PublicMatchDetailView(generics.RetrieveAPIView):
     serializer_class = PublicMatchSerializer
 
     def get_queryset(self):
-        return (
-            Match.objects
-            .filter(visibility=Match.Visibility.PUBLIC, is_archived=False)
-            .select_related("organization")
-            .prefetch_related("team_assignments__team", "events")
+        return public_match_qs()
+
+
+# ── Aggregated Home ──────────────────────────────────────────────────
+
+
+class PublicHomeView(APIView):
+    """GET /api/public/home/ — aggregated data for the public home page."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        agg = home_aggregation()
+        ctx = {"request": request}
+        ft = featured_teams(limit=8)
+
+        return Response({
+            "live": PublicMatchSerializer(agg["live"], many=True, context=ctx).data,
+            "results": PublicMatchSerializer(agg["results"], many=True, context=ctx).data,
+            "upcoming": PublicMatchSerializer(agg["upcoming"], many=True, context=ctx).data,
+            "featured_teams": PublicTeamSerializer(ft, many=True, context=ctx).data,
+            "counts": {
+                **agg["counts"],
+                "total_teams": public_team_ids().count(),
+            },
+        })
+
+
+# ── Live / Results / Fixtures ────────────────────────────────────────
+
+
+class PublicLiveView(generics.ListAPIView):
+    """GET /api/public/live/ — currently live public matches."""
+    permission_classes = [AllowAny]
+    serializer_class = PublicMatchSerializer
+    pagination_class = None  # live matches are always few
+
+    def get_queryset(self):
+        return live_matches()
+
+
+class PublicResultsView(generics.ListAPIView):
+    """GET /api/public/results/ — completed public matches."""
+    permission_classes = [AllowAny]
+    serializer_class = PublicMatchSerializer
+
+    def get_queryset(self):
+        return completed_matches(
+            team_id=self.request.query_params.get("team"),
+            date_from=self.request.query_params.get("from"),
+            date_to=self.request.query_params.get("to"),
         )
+
+
+class PublicFixturesView(generics.ListAPIView):
+    """GET /api/public/fixtures/ — upcoming scheduled public matches."""
+    permission_classes = [AllowAny]
+    serializer_class = PublicMatchSerializer
+
+    def get_queryset(self):
+        return upcoming_fixtures(
+            team_id=self.request.query_params.get("team"),
+        )
+
+
+# ── Teams ────────────────────────────────────────────────────────────
 
 
 class PublicTeamListView(generics.ListAPIView):
@@ -56,39 +117,52 @@ class PublicTeamListView(generics.ListAPIView):
     serializer_class = PublicTeamSerializer
 
     def get_queryset(self):
-        # Only return teams that appear in at least one public match
-        team_ids = MatchTeamAssignment.objects.filter(
-            match__visibility=Match.Visibility.PUBLIC,
-            match__is_archived=False,
-            team__isnull=False,
-        ).values_list("team_id", flat=True).distinct()
-        return Team.objects.filter(id__in=team_ids).order_by("name")
+        return listed_teams(search=self.request.query_params.get("search"))
 
 
 class PublicTeamDetailView(generics.RetrieveAPIView):
-    """GET /api/public/teams/<pk>/ — single team detail + public matches."""
+    """GET /api/public/teams/<pk>/ — single team detail + public matches + stats."""
     permission_classes = [AllowAny]
     serializer_class = PublicTeamSerializer
 
     def get_queryset(self):
-        return Team.objects.all()
+        # Only allow retrieving teams that have at least one public match
+        return listed_teams()
 
     def retrieve(self, request, *args, **kwargs):
         team = self.get_object()
         team_data = self.get_serializer(team).data
 
-        # Include the team's public matches
-        match_ids = MatchTeamAssignment.objects.filter(
-            team=team,
-            match__visibility=Match.Visibility.PUBLIC,
-            match__is_archived=False,
-        ).values_list("match_id", flat=True)
-        matches = (
-            Match.objects
-            .filter(id__in=match_ids)
-            .select_related("organization")
-            .prefetch_related("team_assignments__team")
-            .order_by("-created_at")
-        )
-        team_data["matches"] = PublicMatchSerializer(matches, many=True, context={"request": request}).data
+        matches = team_public_matches(team)
+        team_data["matches"] = PublicMatchSerializer(
+            matches, many=True, context={"request": request},
+        ).data
+
+        stats, form = team_stats(team, matches_qs=matches)
+        team_data["stats"] = stats
+        team_data["form"] = form
+
         return Response(team_data)
+
+
+# ── Search ───────────────────────────────────────────────────────────
+
+
+class PublicSearchView(APIView):
+    """GET /api/public/search/?q=... — search matches and teams."""
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        q = request.query_params.get("q", "").strip()
+        if not q or len(q) < 2:
+            return Response({"matches": [], "teams": []})
+
+        ctx = {"request": request}
+        return Response({
+            "matches": PublicMatchSerializer(
+                search_matches(q), many=True, context=ctx,
+            ).data,
+            "teams": PublicTeamSerializer(
+                search_teams(q), many=True, context=ctx,
+            ).data,
+        })

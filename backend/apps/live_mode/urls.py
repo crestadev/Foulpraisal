@@ -48,6 +48,7 @@ urlpatterns = [
 
     # Toggle public / Watch (spectator)
     path("sessions/<int:session_id>/toggle-public/", views.SessionTogglePublicView.as_view(), name="session-toggle-public"),
+    path("sessions/<int:session_id>/confirm-publish/", views.SessionConfirmPublishView.as_view(), name="session-confirm-publish"),
     path("watch/", views.WatchableSessionsView.as_view(), name="watchable-sessions"),
     path("watch/<int:session_id>/", views.WatchSessionDetailView.as_view(), name="watch-session-detail"),
     path("watch/<int:session_id>/events/", views.WatchSessionEventsView.as_view(), name="watch-session-events"),

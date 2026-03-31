@@ -17,8 +17,8 @@ export default function Login() {
     setError("");
     setLoading(true);
     try {
-      await login(identifier, password);
-      navigate("/dashboard");
+      const userData = await login(identifier, password);
+      navigate(userData?.is_system_owner ? "/owner" : "/app/dashboard");
     } catch (err) {
       const detail = err.response?.data?.detail;
       if (typeof detail === "string" && detail.toLowerCase().includes("deactivated")) {

@@ -1,11 +1,24 @@
 import http from "./http";
 
-export const listMatches = () => http.get("/matches/");
+export const listMatches = (scope) => {
+  const params = scope ? { scope } : {};
+  return http.get("/matches/", { params });
+};
 
 export const getDashboardSummary = () => http.get("/matches/dashboard/summary/");
 
 export const createMatch = (formData) =>
   http.post("/matches/create/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+export const manualCreateMatch = (data) =>
+  http.post("/matches/manual-create/", data);
+
+export const listAvailableMatches = () => http.get("/matches/available/");
+
+export const attachUpload = (matchId, formData) =>
+  http.post(`/matches/${matchId}/attach-upload/`, formData, {
     headers: { "Content-Type": "multipart/form-data" },
   });
 
@@ -22,3 +35,6 @@ export const savePlayerLabels = (matchId, labels) =>
 
 export const importLiveData = (matchId) =>
   http.post(`/matches/${matchId}/import-live/`);
+
+export const publishMatch = (id, data) =>
+  http.patch(`/matches/${id}/publish/`, data);

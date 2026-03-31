@@ -213,7 +213,7 @@ function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate }) {
           <div className="flex items-center gap-2 flex-wrap">
             {sessionId && (
               <button
-                onClick={() => navigate(`/live-mode/session/${sessionId}`)}
+                onClick={() => navigate(`/app/live-mode/session/${sessionId}`)}
                 className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition ${
                   isRunning ? "bg-rose-600 hover:bg-rose-700" : "bg-slate-600 hover:bg-slate-700"
                 }`}
@@ -264,7 +264,7 @@ function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate }) {
       {/* Quick links */}
       {!isRunning && sessionId && (
         <div className="flex flex-wrap gap-2">
-          <QuickLink icon={Eye} label="Post-Live Review" onClick={() => navigate(`/live-mode/session/${sessionId}`)} />
+          <QuickLink icon={Eye} label="Post-Live Review" onClick={() => navigate(`/app/live-mode/session/${sessionId}`)} />
           <QuickLink icon={Flag} label="Foul Review" onClick={() => onNavigateTab?.("fouls")} />
         </div>
       )}

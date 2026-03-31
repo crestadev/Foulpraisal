@@ -8,8 +8,9 @@ from .permission_service import (
     get_role_name, can_operate_live, can_review_incidents, can_publish_match,
     can_manage_members, can_archive_match, can_hard_delete_temporary,
     can_hard_delete_any, is_system_owner as _is_sys_owner,
+    is_team_manager as _is_team_mgr,
 )
-from .role_constants import ORG_ADMIN, REFEREE, ANALYST
+from .role_constants import ORG_ADMIN, REFEREE, ANALYST, TEAM_MANAGER
 
 
 class OrgNotSuspended(permissions.BasePermission):
@@ -125,6 +126,14 @@ class IsAnalyst(permissions.BasePermission):
         if not request.user.is_authenticated:
             return False
         return get_role_name(request.user) == ANALYST
+
+
+class IsTeamManager(permissions.BasePermission):
+    """Only allow team managers."""
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+        return get_role_name(request.user) == TEAM_MANAGER
 
 
 class CanOperateLiveSession(permissions.BasePermission):

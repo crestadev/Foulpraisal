@@ -2,18 +2,7 @@
  * SessionSummaryCard — shows session metadata and Delete Session action.
  */
 import { Clock, Monitor, AlertTriangle, CheckCircle, Trash2 } from "lucide-react";
-
-function formatDuration(seconds) {
-  if (!seconds) return "—";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}m ${s}s`;
-}
-
-function formatTime(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString();
-}
+import { formatDuration, formatTime } from "../../utils/live/formatters";
 
 export default function SessionSummaryCard({ session, eventCount, onDelete }) {
   if (!session) return null;

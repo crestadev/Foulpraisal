@@ -61,6 +61,7 @@ export default function Dashboard() {
   const pollRef = useRef(null);
 
   const canWrite = hasPermission("matches.create");
+  const canDeleteMatch = hasPermission("matches.delete");
   const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
 
   const fetchMatches = useCallback(() => {
@@ -199,11 +200,11 @@ export default function Dashboard() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-2.5">
-              <Link to="/matches" className="btn-secondary px-4 py-2 text-sm">
+              <Link to="/app/matches" className="btn-secondary px-4 py-2 text-sm">
                 <Eye size={15} /> View Matches
               </Link>
               {canWrite && (
-                <Link to="/upload" className="btn-primary px-4 py-2 text-sm">
+                <Link to="/app/upload" className="btn-primary px-4 py-2 text-sm">
                   <Upload size={15} /> Upload New Match
                 </Link>
               )}
@@ -342,7 +343,7 @@ export default function Dashboard() {
               </p>
             </div>
             {matches.length > RECENT_LIMIT && (
-              <Link to="/matches" className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700">
+              <Link to="/app/matches" className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700">
                 View all <ArrowRight size={14} />
               </Link>
             )}
@@ -363,6 +364,7 @@ export default function Dashboard() {
                   key={match.id}
                   match={match}
                   canWrite={canWrite}
+                  canDeleteMatch={canDeleteMatch}
                   currentUserId={user?.id}
                   isAdmin={isAdmin}
                   onDelete={setDeleteTarget}

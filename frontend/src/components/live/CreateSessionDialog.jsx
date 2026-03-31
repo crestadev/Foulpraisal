@@ -1,22 +1,78 @@
 /**
- * CreateSessionDialog — modal to enter session/match name before starting.
+ * CreateSessionDialog — modal to enter session/match name and visibility before starting.
  */
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Lock, Users, Globe } from "lucide-react";
+import MatchSelector from "../matches/MatchSelector";
+import CreateMatchModal from "../matches/CreateMatchModal";
+import { listAvailableMatches } from "../../api/matches";
+
+const VISIBILITY_OPTIONS = [
+  {
+    value: "private",
+    label: "Private",
+    icon: Lock,
+    desc: "Only you and Org Admins can see this session.",
+    color: "text-slate-600 dark:text-slate-300",
+    activeBorder: "border-slate-500",
+    activeBg: "bg-slate-100 dark:bg-slate-700/50",
+  },
+  {
+    value: "org_only",
+    label: "Organization Only",
+    icon: Users,
+    desc: "Everyone in your organization with access can watch.",
+    color: "text-blue-600 dark:text-blue-400",
+    activeBorder: "border-blue-500",
+    activeBg: "bg-blue-50 dark:bg-blue-900/30",
+  },
+  {
+    value: "public",
+    label: "Public",
+    icon: Globe,
+    desc: "Visible on the public site while live.",
+    color: "text-emerald-600 dark:text-emerald-400",
+    activeBorder: "border-emerald-500",
+    activeBg: "bg-emerald-50 dark:bg-emerald-900/30",
+  },
+];
 
 export default function CreateSessionDialog({ open, onConfirm, onCancel, loading }) {
   const [name, setName] = useState("");
+  const [visibility, setVisibility] = useState("private");
+  const [selectedMatchId, setSelectedMatchId] = useState(null);
+  const [availableMatches, setAvailableMatches] = useState([]);
+  const [loadingMatches, setLoadingMatches] = useState(false);
+  const [showCreateMatch, setShowCreateMatch] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    setName("");
+    setVisibility("private");
+    setSelectedMatchId(null);
+    let cancelled = false;
+    setLoadingMatches(true);
+    listAvailableMatches()
+      .then(({ data }) => { if (!cancelled) setAvailableMatches(data.results ?? data); })
+      .catch(() => {})
+      .finally(() => { if (!cancelled) setLoadingMatches(false); });
+    return () => { cancelled = true; };
+  }, [open]);
 
   if (!open) return null;
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (name.trim()) {
-      onConfirm(name.trim());
+      onConfirm(name.trim(), visibility, selectedMatchId || undefined);
       setName("");
+      setVisibility("private");
+      setSelectedMatchId(null);
     }
   };
 
   return (
+    <>
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
       <form
         onSubmit={handleSubmit}
@@ -37,6 +93,48 @@ export default function CreateSessionDialog({ open, onConfirm, onCancel, loading
           autoFocus
           className="mt-4 w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:border-blue-500 focus:outline-none"
         />
+
+        {/* Optional match selector */}
+        <div className="mt-4">
+          <MatchSelector
+            value={selectedMatchId}
+            onChange={setSelectedMatchId}
+            onCreateNew={() => setShowCreateMatch(true)}
+            matches={availableMatches}
+            loading={loadingMatches}
+            label="Link to Match (optional)"
+          />
+        </div>
+
+        {/* Visibility selector */}
+        <div className="mt-4">
+          <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-2">
+            Session Visibility
+          </label>
+          <div className="space-y-2">
+            {VISIBILITY_OPTIONS.map(({ value, label, icon: Icon, desc, color, activeBorder, activeBg }) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => setVisibility(value)}
+                className={`flex w-full items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition ${
+                  visibility === value
+                    ? `${activeBorder} ${activeBg}`
+                    : "border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700/40"
+                }`}
+              >
+                <Icon size={16} className={`mt-0.5 shrink-0 ${visibility === value ? color : "text-slate-400"}`} />
+                <div>
+                  <span className={`text-sm font-medium ${visibility === value ? color : "text-slate-700 dark:text-slate-300"}`}>
+                    {label}
+                  </span>
+                  <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{desc}</p>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="mt-5 flex justify-end gap-3">
           <button
             type="button"
@@ -55,5 +153,17 @@ export default function CreateSessionDialog({ open, onConfirm, onCancel, loading
         </div>
       </form>
     </div>
+
+    <CreateMatchModal
+      open={showCreateMatch}
+      onCreated={(match) => {
+        setShowCreateMatch(false);
+        setAvailableMatches((prev) => [match, ...prev]);
+        setSelectedMatchId(match.id);
+      }}
+      onCancel={() => setShowCreateMatch(false)}
+      defaults={{ planned_source: "live" }}
+    />
+    </>
   );
 }

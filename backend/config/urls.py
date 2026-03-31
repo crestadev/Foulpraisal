@@ -10,6 +10,17 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from services.streaming import stream_media
+from apps.matches.public_views import (
+    PublicMatchListView,
+    PublicMatchDetailView,
+    PublicTeamListView,
+    PublicTeamDetailView,
+    PublicHomeView,
+    PublicLiveView,
+    PublicResultsView,
+    PublicFixturesView,
+    PublicSearchView,
+)
 
 
 @api_view(["GET"])
@@ -48,6 +59,17 @@ urlpatterns = [
     path("api/invitations/", include("apps.invitations.urls")),
     path("api/owner/", include("apps.owner_portal.urls")),
     path("api/live/", include("apps.live_mode.urls")),
+
+    # ── Public Web API (unauthenticated, read-only) ──────────────
+    path("api/public/home/", PublicHomeView.as_view(), name="public-home"),
+    path("api/public/live/", PublicLiveView.as_view(), name="public-live"),
+    path("api/public/results/", PublicResultsView.as_view(), name="public-results"),
+    path("api/public/fixtures/", PublicFixturesView.as_view(), name="public-fixtures"),
+    path("api/public/search/", PublicSearchView.as_view(), name="public-search"),
+    path("api/public/matches/", PublicMatchListView.as_view(), name="public-matches"),
+    path("api/public/matches/<int:pk>/", PublicMatchDetailView.as_view(), name="public-match-detail"),
+    path("api/public/teams/", PublicTeamListView.as_view(), name="public-teams"),
+    path("api/public/teams/<int:pk>/", PublicTeamDetailView.as_view(), name="public-team-detail"),
 ]
 
 if settings.DEBUG:

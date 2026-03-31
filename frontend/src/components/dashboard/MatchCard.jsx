@@ -8,6 +8,10 @@ import {
   Eye,
   Play,
   Swords,
+  Globe,
+  Building2,
+  Lock,
+  User,
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import MatchSourceBadge from "../shared/MatchSourceBadge";
@@ -23,8 +27,10 @@ const ACCENT = {
 export default function MatchCard({
   match,
   canWrite,
+  canDeleteMatch,
   currentUserId,
   isAdmin,
+  showCreator = false,
   onDelete,
   onRetry,
   retrying,
@@ -35,7 +41,7 @@ export default function MatchCard({
   const isCompleted = match.status === "completed";
   const isLive = match.status === "live";
   const isLiveSource = match.source_type === "live";
-  const canDelete = canWrite && (isAdmin || match.uploaded_by === currentUserId) && match.status !== "completed";
+  const canDelete = (canDeleteMatch || (canWrite && match.uploaded_by === currentUserId)) && match.status !== "completed";
   const job = match.latest_job;
   const lc = match.live_context;
 
@@ -54,9 +60,9 @@ export default function MatchCard({
 
   const handleClick = () => {
     if (isLive && lc?.session_id) {
-      navigate(`/live-mode/session/${lc.session_id}`);
+      navigate(`/app/live-mode/session/${lc.session_id}`);
     } else {
-      navigate(`/matches/${match.id}`);
+      navigate(`/app/matches/${match.id}`);
     }
   };
 
@@ -95,6 +101,21 @@ export default function MatchCard({
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
+            {(match.visibility === "public" || match.visibility === "PUBLIC") && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                <Globe size={10} /> Public
+              </span>
+            )}
+            {(match.visibility === "org_only" || match.visibility === "ORG_ONLY") && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 px-1.5 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400">
+                <Building2 size={10} /> Org
+              </span>
+            )}
+            {(match.visibility === "private" || match.visibility === "PRIVATE") && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                <Lock size={10} /> Private
+              </span>
+            )}
             <MatchSourceBadge sourceType={match.source_type} size="xs" />
             <StatusBadge status={match.status} />
           </div>
@@ -114,6 +135,26 @@ export default function MatchCard({
           </div>
         ) : (
           <div className="h-[30px]" />
+        )}
+
+        {/* Creator row — shown on org/admin views */}
+        {showCreator && match.uploaded_by_username && (
+          <div className="flex items-center gap-2 mb-2">
+            {match.uploaded_by_profile_picture ? (
+              <img
+                src={match.uploaded_by_profile_picture}
+                alt=""
+                className="h-5 w-5 rounded-full object-cover"
+              />
+            ) : (
+              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-200 dark:bg-slate-600">
+                <User size={10} className="text-slate-500 dark:text-slate-400" />
+              </div>
+            )}
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {match.uploaded_by_first_name || match.uploaded_by_username}
+            </span>
+          </div>
         )}
 
         {/* Row 3: Metadata */}
@@ -175,7 +216,7 @@ export default function MatchCard({
         {/* Live-specific actions */}
         {isLive && lc?.session_id && (
           <button
-            onClick={(e) => { e.stopPropagation(); navigate(`/live-mode/session/${lc.session_id}`); }}
+            onClick={(e) => { e.stopPropagation(); navigate(`/app/live-mode/session/${lc.session_id}`); }}
             className="btn-secondary border-red-200 dark:border-red-800/60 bg-red-50 dark:bg-red-900/30 px-2.5 py-1 text-[11px] text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50"
           >
             <Play size={12} /> Resume
@@ -183,7 +224,7 @@ export default function MatchCard({
         )}
         {isCompleted && isLiveSource && lc?.session_id && (
           <button
-            onClick={(e) => { e.stopPropagation(); navigate(`/live-mode/session/${lc.session_id}`); }}
+            onClick={(e) => { e.stopPropagation(); navigate(`/app/live-mode/session/${lc.session_id}`); }}
             className="btn-secondary border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-900/30 px-2.5 py-1 text-[11px] text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
           >
             <Eye size={12} /> Review

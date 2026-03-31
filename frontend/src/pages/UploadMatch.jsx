@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { createMatch } from "../api/matches";
+import { createMatch, listAvailableMatches, attachUpload } from "../api/matches";
 import { getMySubscription } from "../api/organization";
 import { Upload, Film, AlertTriangle, Lock } from "lucide-react";
 import Header from "../components/layout/Header";
 import { PageContainer, SectionCard } from "../components/ui";
+import MatchSelector from "../components/matches/MatchSelector";
+import CreateMatchModal from "../components/matches/CreateMatchModal";
 
 export default function UploadMatch() {
   const navigate = useNavigate();
@@ -15,11 +17,19 @@ export default function UploadMatch() {
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState("");
   const [usageInfo, setUsageInfo] = useState(null);
+  const [availableMatches, setAvailableMatches] = useState([]);
+  const [loadingMatches, setLoadingMatches] = useState(true);
+  const [selectedMatchId, setSelectedMatchId] = useState(null);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
   useEffect(() => {
     getMySubscription()
       .then(({ data }) => setUsageInfo(data.usage_info))
       .catch(() => {});
+    listAvailableMatches()
+      .then(({ data }) => setAvailableMatches(data.results || data))
+      .catch(() => {})
+      .finally(() => setLoadingMatches(false));
   }, []);
 
   const handleSubmit = async (e) => {
@@ -31,14 +41,24 @@ export default function UploadMatch() {
     setError("");
     setUploading(true);
 
-    const formData = new FormData();
-    formData.append("title", title);
-    formData.append("description", description);
-    formData.append("video", file);
-
     try {
-      const { data } = await createMatch(formData);
-      navigate(`/matches/${data.id}`);
+      if (selectedMatchId) {
+        // Attach upload to existing match
+        const formData = new FormData();
+        formData.append("video", file);
+        if (title) formData.append("title", title);
+        if (description) formData.append("description", description);
+        const { data } = await attachUpload(selectedMatchId, formData);
+        navigate(`/app/matches/${data.id}`);
+      } else {
+        // Create new match via upload (existing flow)
+        const formData = new FormData();
+        formData.append("title", title);
+        formData.append("description", description);
+        formData.append("video", file);
+        const { data } = await createMatch(formData);
+        navigate(`/app/matches/${data.id}`);
+      }
     } catch (err) {
       const code = err.response?.data?.code;
       if (code === "upload_limit_reached") {
@@ -79,7 +99,7 @@ export default function UploadMatch() {
                     You can upload again after the reset, or upgrade to Premium for unlimited uploads.
                   </p>
                   <Link
-                    to="/subscription"
+                    to="/app/subscription"
                     className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition"
                   >
                     Upgrade to Premium
@@ -102,28 +122,42 @@ export default function UploadMatch() {
             <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">{error}</div>
           )}
 
-          <div>
-            <label className="app-label">Match Title</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              placeholder="e.g. Team A vs Team B — Semi Final"
-              className="app-input"
-            />
-          </div>
+          {/* Match selector: pick existing or create inline */}
+          <MatchSelector
+            value={selectedMatchId}
+            onChange={setSelectedMatchId}
+            onCreateNew={() => setShowCreateModal(true)}
+            matches={availableMatches}
+            loading={loadingMatches}
+            label="Attach to Match"
+          />
 
-          <div>
-            <label className="app-label">
-              Description <span className="text-slate-400">(optional)</span>
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-              className="app-input"
-            />
-          </div>
+          {!selectedMatchId && (
+            <div>
+              <label className="app-label">Match Title</label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                required={!selectedMatchId}
+                placeholder="e.g. Team A vs Team B — Semi Final"
+                className="app-input"
+              />
+            </div>
+          )}
+
+          {!selectedMatchId && (
+            <div>
+              <label className="app-label">
+                Description <span className="text-slate-400">(optional)</span>
+              </label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+                className="app-input"
+              />
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-slate-200">Video File</label>
@@ -171,13 +205,24 @@ export default function UploadMatch() {
             ) : (
               <>
                 <Upload size={16} />
-                Upload Match
+                {selectedMatchId ? "Attach Upload" : "Upload Match"}
               </>
             )}
           </button>
           </form>
         </SectionCard>
       </PageContainer>
+
+      <CreateMatchModal
+        open={showCreateModal}
+        onCreated={(match) => {
+          setShowCreateModal(false);
+          setAvailableMatches((prev) => [match, ...prev]);
+          setSelectedMatchId(match.id);
+        }}
+        onCancel={() => setShowCreateModal(false)}
+        defaults={{ planned_source: "upload" }}
+      />
     </>
   );
 }

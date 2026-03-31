@@ -185,7 +185,7 @@ export default function TeamAnalytics({ teamId }) {
             <div className="flex flex-wrap items-center gap-2">
               {data.form_detail.map((entry, i) => (
                 <FormEntry key={i} entry={entry} onClick={(id) => {
-                    if (id) navigate(`/matches/${id}`);
+                    if (id) navigate(`/app/matches/${id}`);
                   }} />
               ))}
               <FormSummaryText form={data.form} />
@@ -292,7 +292,7 @@ function MatchHistorySection({ matches, navigate }) {
               <button
                 key={m.match_id || m.live_session_id}
                 onClick={() => {
-                  if (m.match_id) navigate(`/matches/${m.match_id}`);
+                  if (m.match_id) navigate(`/app/matches/${m.match_id}`);
                 }}
                 className="w-full flex items-center gap-3 px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-700/50"
               >

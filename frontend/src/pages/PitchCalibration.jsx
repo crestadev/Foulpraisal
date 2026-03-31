@@ -479,7 +479,7 @@ export default function PitchCalibration() {
       <PageContainer className="space-y-4">
         {/* Back link */}
         <button
-          onClick={() => navigate(`/matches/${matchId}`)}
+          onClick={() => navigate(`/app/matches/${matchId}`)}
           className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800"
         >
           <ArrowLeft size={16} /> Back to match

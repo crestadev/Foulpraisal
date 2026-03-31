@@ -25,6 +25,8 @@ def main():
     parser.add_argument("--checkpoint", type=str, default=None)
     parser.add_argument("--config", type=str, default=None)
     parser.add_argument("--threshold", type=float, default=0.5)
+    parser.add_argument("--skip-scene-validation", action="store_true",
+                        help="Skip football scene validation gate")
     args = parser.parse_args()
 
     clip_path = Path(args.clip)
@@ -50,6 +52,7 @@ def main():
             checkpoint_path=checkpoint,
             config_path=config_path,
             threshold=args.threshold,
+            skip_scene_validation=args.skip_scene_validation,
         )
         print(json.dumps(result))
     except Exception as exc:

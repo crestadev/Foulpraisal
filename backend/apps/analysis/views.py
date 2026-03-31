@@ -10,11 +10,26 @@ from apps.roles_permissions.permissions import OrgAccessActive
 from apps.roles_permissions.utils import user_has_permission, user_has_plan_feature, get_user_organization
 from apps.matches.models import Match
 from apps.matches.views import _org_match_queryset
-from .models import AnalysisJob, FoulCandidate, FoulReviewJob, PitchCalibration
-from .serializers import AnalysisJobSerializer, FoulCandidateSerializer, FoulReviewJobSerializer, PitchCalibrationSerializer
+from .models import AnalysisJob, FoulCandidate, FoulReviewJob, MatchFoulIncident, PitchCalibration
+from .serializers import AnalysisJobSerializer, FoulCandidateSerializer, FoulReviewJobSerializer, MatchFoulIncidentSerializer, PitchCalibrationSerializer
 from . import services
 
 logger = logging.getLogger(__name__)
+
+
+def _has_active_live_session(user, match=None):
+    """Return True if the specific match (or org) has a running/stream_ready live session."""
+    org = get_user_organization(user)
+    if not org:
+        return False
+    from apps.live_mode.models import LiveSession
+    qs = LiveSession.objects.filter(
+        organization=org,
+        status__in=[LiveSession.Status.RUNNING, LiveSession.Status.STREAM_READY],
+    )
+    if match is not None:
+        qs = qs.filter(match=match)
+    return qs.exists()
 
 
 def _analysis_qs(user, base_qs=None):
@@ -49,6 +64,13 @@ class StartAnalysisView(APIView):
             match = _org_match_queryset(request.user).get(pk=match_id)
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if _has_active_live_session(request.user, match):
+            return Response(
+                {"detail": "Cannot start analysis while a live session is running for this match. End the live session first.",
+                 "code": "live_session_active"},
+                status=status.HTTP_409_CONFLICT,
+            )
 
         try:
             job = services.start_analysis(match, request.user)
@@ -101,8 +123,8 @@ class CancelAnalysisView(APIView):
         job.completed_at = timezone.now()
         job.save(update_fields=["status", "completed_at"])
 
-        job.match.status = Match.Status.UPLOADED
-        job.match.save(update_fields=["status"])
+        from apps.matches.services.match_lifecycle_service import transition_status
+        transition_status(job.match, Match.Status.UPLOADED)
 
         return Response(AnalysisJobSerializer(job, context={"request": request}).data)
 
@@ -363,6 +385,13 @@ class StartFoulReviewView(APIView):
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        if _has_active_live_session(request.user, match):
+            return Response(
+                {"detail": "Cannot start foul review while a live session is running for this match. End the live session first.",
+                 "code": "live_session_active"},
+                status=status.HTTP_409_CONFLICT,
+            )
+
         window_s = float(request.data.get("window_s", 3.0))
         stride_s = float(request.data.get("stride_s", 1.5))
         threshold = float(request.data.get("threshold", 0.5))
@@ -566,3 +595,25 @@ class FoulCandidateReviewView(APIView):
 
         serializer = FoulCandidateSerializer(candidate)
         return Response(serializer.data)
+
+
+# ─── Match Foul Incidents (imported from live) ─────────────────────
+
+class MatchFoulIncidentListView(generics.ListAPIView):
+    """GET /api/analysis/match-foul-incidents/<match_id>/ — list imported live foul incidents."""
+
+    serializer_class = MatchFoulIncidentSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        match_id = self.kwargs["match_id"]
+        qs = MatchFoulIncident.objects.filter(match_id=match_id)
+        org = get_user_organization(user)
+        if not (getattr(user, "is_system_owner", False) and not org):
+            if org:
+                qs = qs.filter(match__organization=org)
+            else:
+                qs = qs.filter(match__uploaded_by=user)
+            if not user_has_permission(user, "analysis.view"):
+                qs = qs.filter(match__uploaded_by=user)
+        return qs

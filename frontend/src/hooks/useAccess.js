@@ -12,6 +12,11 @@ export default function useAccess() {
   const isSystemOwner = user?.is_system_owner || false;
   const roleName = user?.role_name || "";
   const planName = user?.plan_name || "";
+  const isTeamManager = roleName === "team_manager";
+
+  // managed_team_ids: null = unrestricted (admin/owner), [] = none, [1,2] = specific
+  const managedTeamIds = user?.managed_team_ids ?? [];
+  const managedTeamIdSet = managedTeamIds === null ? null : new Set(managedTeamIds);
 
   /** Check if user has a specific permission */
   const hasPermission = (perm) => {
@@ -33,14 +38,24 @@ export default function useAccess() {
     return permOk && featOk;
   };
 
+  /** Check if user can manage a specific team (by team ID) */
+  const canManageTeam = (teamId) => {
+    if (isSystemOwner) return true;
+    if (managedTeamIdSet === null) return true; // unrestricted (admin)
+    return managedTeamIdSet.has(teamId);
+  };
+
   return {
     permissions,
     planFeatures,
     isSystemOwner,
+    isTeamManager,
     roleName,
     planName,
+    managedTeamIds,
     hasPermission,
     hasPlanFeature,
     canAccess,
+    canManageTeam,
   };
 }

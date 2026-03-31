@@ -5,6 +5,7 @@ import ProcessingProgressBar from "./ProcessingProgressBar";
 import DeleteIncidentDialog from "./DeleteIncidentDialog";
 import AIEvidenceCard from "./AIEvidenceCard";
 import IncidentMiniPlayer from "./IncidentMiniPlayer";
+import { formatOffset } from "../../utils/live/eventConfig";
 
 /**
  * IncidentDetailPanel — compact detail panel for a single incident.
@@ -45,12 +46,6 @@ export default function IncidentDetailPanel({
   const actualDur = incident.actual_clip_duration_seconds;
 
   const offsetSec = incident.offset_seconds;
-  const fmtTime = (s) => {
-    if (s == null) return "—";
-    const m = Math.floor(s / 60);
-    const sec = Math.floor(s % 60);
-    return `${m}:${String(sec).padStart(2, "0")}`;
-  };
 
   const handleDelete = async () => {
     setShowDeleteDialog(false);
@@ -85,7 +80,7 @@ export default function IncidentDetailPanel({
         {offsetSec != null && (
           <>
             <span className="text-slate-500">Session Time</span>
-            <span className="text-slate-700 dark:text-slate-300">{fmtTime(offsetSec)}</span>
+            <span className="text-slate-700 dark:text-slate-300">{formatOffset(offsetSec)}</span>
           </>
         )}
 

@@ -12,13 +12,15 @@ import AppLogo from "../ui/AppLogo";
 /* Organisation-role badge config (no system_owner here — owner has its own layout). */
 const ORG_ROLE_LABELS = {
   org_admin: "Organization Admin",
-  referee: "Referee",
+  team_manager: "Team Manager",
+  referee: "Match Official",
   analyst: "Analyst",
   admin: "Administrator",
 };
 
 const ORG_ROLE_COLORS = {
   org_admin: "bg-purple-500/20 text-purple-300",
+  team_manager: "bg-teal-500/20 text-teal-300",
   referee: "bg-emerald-500/20 text-emerald-300",
   analyst: "bg-blue-500/20 text-blue-300",
   admin: "bg-purple-500/20 text-purple-300",
@@ -26,6 +28,7 @@ const ORG_ROLE_COLORS = {
 
 const ORG_ROLE_ICONS = {
   org_admin: Shield,
+  team_manager: UsersRound,
   referee: Eye,
   analyst: Users,
   admin: Shield,
@@ -33,21 +36,21 @@ const ORG_ROLE_ICONS = {
 
 /** Organization-scoped navigation items — workspace section. */
 const orgWorkspaceItems = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
-  { to: "/matches", label: "Matches", icon: Film, permission: "matches.view", hideRoles: ["referee"] },
-  { to: "/upload", label: "Upload / Analyze", icon: Upload, permission: "matches.create" },
-  { to: "/live-mode", label: "Live Mode", icon: Radio, roles: ["org_admin", "referee"] },
-  { to: "/watch-live", label: "Watch Live", icon: MonitorPlay },
-  { to: "/teams", label: "Teams", icon: UsersRound, permission: "teams.view" },
-  { to: "/contact", label: "Contact Us", icon: Mail },
-  { to: "/settings", label: "Settings", icon: Settings },
+  { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
+  { to: "/app/matches", label: "Matches", icon: Film, permission: "matches.view", hideRoles: ["referee", "team_manager"] },
+  { to: "/app/upload", label: "Upload / Analyze", icon: Upload, permission: "matches.create", hideRoles: ["analyst", "referee", "team_manager"] },
+  { to: "/app/live-mode", label: "Live Mode", icon: Radio, roles: ["org_admin", "referee"] },
+  { to: "/app/watch-live", label: "Watch Live", icon: MonitorPlay },
+  { to: "/app/teams", label: "Teams", icon: UsersRound, permission: "teams.view" },
+  { to: "/app/contact", label: "Contact Us", icon: Mail },
+  { to: "/app/settings", label: "Settings", icon: Settings },
 ];
 
 /** Organization admin-only items. */
 const orgAdminItems = [
-  { to: "/members", label: "Members", icon: UserPlus, permission: "members.view", feature: "member_management" },
-  { to: "/support-inbox", label: "Support Inbox", icon: Mail, permission: "members.view" },
-  { to: "/subscription", label: "Subscription", icon: CreditCard, permission: "subscription.view", roles: ["org_admin"] },
+  { to: "/app/members", label: "Members", icon: UserPlus, permission: "members.view", feature: "member_management" },
+  { to: "/app/support-inbox", label: "Support Inbox", icon: Mail, permission: "members.view" },
+  { to: "/app/subscription", label: "Subscription", icon: CreditCard, permission: "subscription.view", roles: ["org_admin"] },
 ];
 
 function NavItem({ to, label, icon: Icon }) {
@@ -86,7 +89,7 @@ export default function Sidebar() {
   const restricted = user?.organization_access_status === "restricted";
 
   // Paths blocked when the org is restricted (unverified)
-  const restrictedPaths = ["/upload", "/members", "/subscription", "/live-mode"];
+  const restrictedPaths = ["/app/upload", "/app/members", "/app/subscription", "/app/live-mode"];
 
   const visibleWorkspaceItems = orgWorkspaceItems.filter((item) => {
     if (item.permission && !hasPermission(item.permission)) return false;
@@ -124,7 +127,7 @@ export default function Sidebar() {
         {/* Verification needed banner */}
         {restricted && (
           <NavLink
-            to="/verification"
+            to="/app/verification"
             className={({ isActive }) =>
               `flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition lg:justify-start lg:px-3.5 mb-1 ${
                 isActive

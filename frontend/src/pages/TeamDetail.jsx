@@ -28,14 +28,12 @@ import {
 import Header from "../components/layout/Header";
 import { PageContainer } from "../components/ui";
 import TeamAnalytics from "../components/teams/TeamAnalytics";
-import useAuth from "../hooks/useAuth";
 import useAccess from "../hooks/useAccess";
 
 export default function TeamDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const { isSystemOwner, roleName } = useAccess();
+  const { isSystemOwner, roleName, canManageTeam } = useAccess();
   const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
   const [team, setTeam] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -57,7 +55,7 @@ export default function TeamDetail() {
     if (!window.confirm(`Delete "${team.name}" and all its data?`)) return;
     try {
       await deleteTeam(id);
-      navigate("/teams", { replace: true });
+      navigate("/app/teams", { replace: true });
     } catch { /* silent */ }
   };
 
@@ -82,7 +80,7 @@ export default function TeamDetail() {
           <div className="flex flex-col items-center gap-4 py-20">
             <AlertTriangle size={36} className="text-slate-300 dark:text-slate-600" />
             <p className="text-sm text-slate-500 dark:text-slate-400">{error || "Team not found."}</p>
-            <button onClick={() => navigate("/teams")} className="btn-secondary text-xs">
+            <button onClick={() => navigate("/app/teams")} className="btn-secondary text-xs">
               <ArrowLeft size={14} /> Back to Teams
             </button>
           </div>
@@ -91,7 +89,8 @@ export default function TeamDetail() {
     );
   }
 
-  const canModify = isAdmin || team.created_by === user?.id;
+  const canModify = isAdmin || team.can_manage || canManageTeam(team.id);
+  const canDelete = isAdmin;
 
   const matches = team.matches || [];
   const matchCount = team.match_count || matches.length;
@@ -107,7 +106,7 @@ export default function TeamDetail() {
 
         {/* ── Back link ── */}
         <button
-          onClick={() => navigate("/teams")}
+          onClick={() => navigate("/app/teams")}
           className="flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600 transition dark:text-slate-400 dark:hover:text-blue-400"
         >
           <ArrowLeft size={14} /> Back to Teams
@@ -135,7 +134,7 @@ export default function TeamDetail() {
                   />
                 </div>
               </div>
-              {canModify && (
+              {canDelete && (
                 <button
                   onClick={handleDelete}
                   className="btn-secondary border-red-200 text-red-600 px-3 py-1.5 text-xs hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"

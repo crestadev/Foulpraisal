@@ -61,7 +61,7 @@ export default function WatchLivePage() {
                 Watch Live Matches
               </h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                Watch ongoing live sessions shared by referees and admins in your organization.
+                Watch ongoing live sessions shared by match officials and admins in your organization.
               </p>
             </div>
             <div className="sm:ml-auto flex items-center gap-2">
@@ -91,7 +91,7 @@ export default function WatchLivePage() {
               <WatchSessionCard
                 key={s.id}
                 session={s}
-                onWatch={() => navigate(`/watch-live/${s.id}`)}
+                onWatch={() => navigate(`/app/watch-live/${s.id}`)}
               />
             ))}
           </div>
@@ -216,7 +216,7 @@ function EmptyWatch() {
             No Live Sessions Right Now
           </h3>
           <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
-            When a referee or admin starts a live session and makes it public, it will appear here for you to watch in real-time.
+            When a match official or admin starts a live session and makes it public, it will appear here for you to watch in real-time.
           </p>
         </div>
       </div>

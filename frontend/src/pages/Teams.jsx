@@ -52,8 +52,9 @@ const SORT_OPTIONS = [
 export default function Teams() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isSystemOwner, roleName } = useAccess();
+  const { isSystemOwner, roleName, isTeamManager, canManageTeam, hasPermission } = useAccess();
   const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
+  const canCreateTeams = hasPermission("teams.manage"); // Only org_admin/system_owner
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -155,7 +156,7 @@ export default function Teams() {
           </p>
 
           {/* View filter chips */}
-          {!isAdmin && (
+          {!isAdmin && !isTeamManager && (
             <div className="flex gap-1.5">
               {[{ value: "all", label: "All Teams" }, { value: "mine", label: "My Created Teams" }].map((f) => (
                 <button
@@ -173,9 +174,11 @@ export default function Teams() {
             </div>
           )}
 
-          <button onClick={() => setShowCreate(true)} className="btn-primary shrink-0">
-            <Plus size={16} /> Create Team
-          </button>
+          {canCreateTeams && (
+            <button onClick={() => setShowCreate(true)} className="btn-primary shrink-0">
+              <Plus size={16} /> Create Team
+            </button>
+          )}
         </div>
 
         {/* ── Search + Sort ── */}
@@ -209,7 +212,7 @@ export default function Teams() {
             <Loader2 size={28} className="animate-spin text-blue-600" />
           </div>
         ) : teams.length === 0 ? (
-          <EmptyTeams onCreate={() => setShowCreate(true)} />
+          <EmptyTeams onCreate={canCreateTeams ? () => setShowCreate(true) : null} />
         ) : filteredTeams.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
             <div className="flex flex-col items-center gap-3 py-16 px-6 text-center">
@@ -229,7 +232,8 @@ export default function Teams() {
                   team={t}
                   currentUserId={user?.id}
                   isAdmin={isAdmin}
-                  onOpen={() => navigate(`/teams/${t.id}`)}
+                  canManageTeamFn={canManageTeam}
+                  onOpen={() => navigate(`/app/teams/${t.id}`)}
                   onEdit={() => setEditingTeam(t)}
                   onDelete={() => setDeleteTarget(t)}
                 />
@@ -314,8 +318,9 @@ function TeamLogo({ team, size = "md" }) {
 
 // ── Team Card ───────────────────────────────────────────────────────
 
-function TeamCard({ team, currentUserId, isAdmin, onOpen, onEdit, onDelete }) {
-  const canModify = isAdmin || team.created_by === currentUserId;
+function TeamCard({ team, currentUserId, isAdmin, canManageTeamFn, onOpen, onEdit, onDelete }) {
+  const canModify = isAdmin || canManageTeamFn(team.id);
+  const canDeleteTeam = isAdmin;  // Only org_admin / system_owner can delete teams
   const matchCount = team.match_count || 0;
   const latestDate = team.latest_match_date
     ? new Date(team.latest_match_date).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
@@ -395,7 +400,7 @@ function TeamCard({ team, currentUserId, isAdmin, onOpen, onEdit, onDelete }) {
             <Pencil size={13} /> Edit
           </button>
         )}
-        {canModify && (
+        {canDeleteTeam && (
           <button
             onClick={onDelete}
             className="btn-secondary ml-auto border-red-200 px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 dark:border-red-800 dark:hover:bg-red-900/20"
@@ -429,12 +434,16 @@ function EmptyTeams({ onCreate }) {
       <div>
         <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">No teams yet</p>
         <p className="mt-1 text-xs text-slate-400 dark:text-slate-500 max-w-sm mx-auto">
-          Teams appear when you assign them to analyzed matches, or you can create one now to get started.
+          {onCreate
+            ? "Teams appear when you assign them to analyzed matches, or you can create one now to get started."
+            : "No teams have been created in this organization yet."}
         </p>
       </div>
-      <button onClick={onCreate} className="btn-primary">
-        <Plus size={16} /> Create your first team
-      </button>
+      {onCreate && (
+        <button onClick={onCreate} className="btn-primary">
+          <Plus size={16} /> Create your first team
+        </button>
+      )}
     </div>
   );
 }

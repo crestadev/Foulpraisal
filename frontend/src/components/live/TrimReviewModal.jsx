@@ -93,6 +93,15 @@ export default function TrimReviewModal({
             </div>
           )}
 
+          {/* No video source available */}
+          {!contextLoading && !contextError && !videoSrc && (
+            <div className="rounded-lg border border-amber-200 dark:border-amber-800/50 bg-amber-50 dark:bg-amber-900/20 p-4 text-center">
+              <p className="text-sm text-amber-600 dark:text-amber-400">
+                No video source available for trim review.
+              </p>
+            </div>
+          )}
+
           {/* Main content (when loaded) */}
           {!contextLoading && !contextError && videoSrc && (
             <>

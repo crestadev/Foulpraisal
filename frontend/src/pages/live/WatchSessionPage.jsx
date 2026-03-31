@@ -165,7 +165,7 @@ export default function WatchSessionPage() {
           <div className="flex flex-col items-center gap-4 py-20">
             <AlertTriangle size={36} className="text-slate-300 dark:text-slate-600" />
             <p className="text-sm text-slate-500 dark:text-slate-400">{error || "Session not found."}</p>
-            <Link to="/watch-live" className="btn-secondary text-xs">
+            <Link to="/app/watch-live" className="btn-secondary text-xs">
               <ArrowLeft size={14} /> Back to Watch
             </Link>
           </div>
@@ -188,7 +188,7 @@ export default function WatchSessionPage() {
 
         {/* Back link */}
         <Link
-          to="/watch-live"
+          to="/app/watch-live"
           className="flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600 transition dark:text-slate-400 dark:hover:text-blue-400"
         >
           <ArrowLeft size={14} /> Back to Watch List

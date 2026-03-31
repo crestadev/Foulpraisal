@@ -21,4 +21,6 @@ urlpatterns = [
     # Foul candidates (persisted review data)
     path("foul-candidates/<int:match_id>/", views.FoulCandidateListView.as_view(), name="foul-candidates-list"),
     path("foul-candidates/<int:pk>/review/", views.FoulCandidateReviewView.as_view(), name="foul-candidate-review"),
+    # Imported live foul incidents
+    path("match-foul-incidents/<int:match_id>/", views.MatchFoulIncidentListView.as_view(), name="match-foul-incidents"),
 ]

@@ -211,7 +211,7 @@ export default function Contact() {
               <p className="text-xs text-green-700 dark:text-green-300 mt-1">
                 We'll review it and get back to you soon.{" "}
                 {user && (
-                  <Link to="/request-history" className="font-semibold underline underline-offset-2 hover:text-green-900 dark:hover:text-green-100">
+                  <Link to="/app/request-history" className="font-semibold underline underline-offset-2 hover:text-green-900 dark:hover:text-green-100">
                     View Request History &rarr;
                   </Link>
                 )}
@@ -298,7 +298,7 @@ export default function Contact() {
         {user && (
           <div className="flex items-center gap-3 pt-2">
             <Link
-              to="/request-history"
+              to="/app/request-history"
               className="inline-flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               <MessageSquare size={15} /> View Request History
