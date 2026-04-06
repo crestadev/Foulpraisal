@@ -3,7 +3,7 @@ Live Mode serializers.
 """
 from rest_framework import serializers
 from .models import LiveSession, LiveIncident, LiveMatchEvent
-from .utils.constants import TRIM_MIN_SECONDS, TRIM_MAX_SECONDS, TRIM_CONTEXT_SECONDS
+from .utils.constants import TRIM_MIN_SECONDS, TRIM_MAX_SECONDS
 
 
 # ─── Inline team serializer for session responses ────────────────────

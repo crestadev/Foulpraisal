@@ -5,8 +5,6 @@ and public label mapping.
 ALL status changes MUST go through this module so that transition rules
 are enforced in exactly one place.
 """
-from django.utils import timezone
-
 from apps.matches.models import Match
 
 
@@ -17,7 +15,7 @@ VALID_TRANSITIONS = {
     Match.Status.SCHEDULED:  {Match.Status.DRAFT, Match.Status.UPLOADED, Match.Status.LIVE, Match.Status.ARCHIVED},
     Match.Status.UPLOADED:   {Match.Status.PROCESSING, Match.Status.ARCHIVED},
     Match.Status.PROCESSING: {Match.Status.COMPLETED, Match.Status.FAILED, Match.Status.UPLOADED},  # UPLOADED = cancel
-    Match.Status.COMPLETED:  {Match.Status.ARCHIVED},
+    Match.Status.COMPLETED:  {Match.Status.PROCESSING, Match.Status.ARCHIVED},
     Match.Status.FAILED:     {Match.Status.UPLOADED, Match.Status.ARCHIVED},
     Match.Status.LIVE:       {Match.Status.PROCESSING, Match.Status.COMPLETED, Match.Status.ARCHIVED},
     Match.Status.ARCHIVED:   {Match.Status.DRAFT, Match.Status.SCHEDULED, Match.Status.UPLOADED, Match.Status.COMPLETED},
@@ -86,11 +84,13 @@ PUBLIC_SAFE_STATUSES = frozenset(
 )
 
 
-def public_label(status: str) -> str | None:
+def public_label(status: str, *, workflow_state: str | None = None) -> str | None:
     """
     Map an internal status to a clean public-facing label.
     Returns None if the status should NOT be shown publicly.
     """
+    if workflow_state == "cancelled":
+        return "Cancelled"
     return PUBLIC_LABEL_MAP.get(status)
 
 

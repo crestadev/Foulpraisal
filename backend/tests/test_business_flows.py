@@ -12,11 +12,11 @@ from apps.accounts.models import User
 from apps.organizations.models import Organization
 from apps.roles_permissions.models import Role, UserRole, AuditLog
 from apps.roles_permissions.role_constants import (
-    SYSTEM_OWNER, ORG_ADMIN, MATCH_OFFICIAL, ANALYST,
-    ROLE_PERMISSIONS, V1_ROLES,
+    SYSTEM_OWNER, ORG_ADMIN, REFEREE, ANALYST,
+    ROLE_PERMISSIONS, ALL_ROLES,
 )
 from apps.roles_permissions.permission_service import (
-    get_role_name, is_org_admin, is_match_official, is_analyst, is_system_owner,
+    get_role_name, is_org_admin, is_referee, is_analyst, is_system_owner,
     can_access_match, can_create_match, can_update_match,
     can_archive_match, can_hard_delete_temporary, can_hard_delete_any,
     can_delete_team, can_delete_live_session, can_delete_live_incident,
@@ -54,7 +54,7 @@ class V1TestBase(TestCase):
 
         # ── Roles ──
         cls.roles = {}
-        for role_name in V1_ROLES:
+        for role_name in ALL_ROLES:
             cls.roles[role_name], _ = Role.objects.get_or_create(
                 name=role_name,
                 defaults={"display_name": role_name.replace("_", " ").title()},
@@ -63,7 +63,7 @@ class V1TestBase(TestCase):
         # ── Users ──
         cls.sys_owner = cls._make_user("sysowner", cls.org, is_system_owner=True)
         cls.admin = cls._make_user("admin", cls.org, role=ORG_ADMIN)
-        cls.official = cls._make_user("official", cls.org, role=MATCH_OFFICIAL)
+        cls.official = cls._make_user("official", cls.org, role=REFEREE)
         cls.analyst = cls._make_user("analyst", cls.org, role=ANALYST)
         cls.other_user = cls._make_user("other", cls.other_org, role=ORG_ADMIN)
 
@@ -124,17 +124,17 @@ class RoleResolutionTests(V1TestBase):
         self.assertEqual(get_role_name(self.admin), ORG_ADMIN)
         self.assertTrue(is_org_admin(self.admin))
 
-    def test_match_official_role(self):
-        self.assertEqual(get_role_name(self.official), MATCH_OFFICIAL)
-        self.assertTrue(is_match_official(self.official))
+    def test_referee_role(self):
+        self.assertEqual(get_role_name(self.official), REFEREE)
+        self.assertTrue(is_referee(self.official))
 
     def test_analyst_role(self):
         self.assertEqual(get_role_name(self.analyst), ANALYST)
         self.assertTrue(is_analyst(self.analyst))
 
-    def test_v1_roles_are_exactly_four(self):
-        self.assertEqual(len(V1_ROLES), 4)
-        self.assertEqual(V1_ROLES, {SYSTEM_OWNER, ORG_ADMIN, MATCH_OFFICIAL, ANALYST})
+    def test_all_roles_count(self):
+        self.assertEqual(len(ALL_ROLES), 6)
+        self.assertIn(REFEREE, ALL_ROLES)
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -144,12 +144,12 @@ class RoleResolutionTests(V1TestBase):
 class PermissionMatrixTests(V1TestBase):
     """Verify ROLE_PERMISSIONS follows V1 spec."""
 
-    def test_match_official_no_teams_manage(self):
-        perms = ROLE_PERMISSIONS[MATCH_OFFICIAL]
+    def test_referee_no_teams_manage(self):
+        perms = ROLE_PERMISSIONS[REFEREE]
         self.assertNotIn("teams.manage", perms)
 
-    def test_match_official_no_delete_perms(self):
-        perms = ROLE_PERMISSIONS[MATCH_OFFICIAL]
+    def test_referee_no_delete_perms(self):
+        perms = ROLE_PERMISSIONS[REFEREE]
         self.assertNotIn("matches.delete", perms)
         self.assertNotIn("teams.delete", perms)
 
@@ -175,8 +175,8 @@ class PermissionMatrixTests(V1TestBase):
         perms = ROLE_PERMISSIONS[ORG_ADMIN]
         self.assertIn("matches.publish", perms)
 
-    def test_match_official_cannot_manage_members(self):
-        perms = ROLE_PERMISSIONS[MATCH_OFFICIAL]
+    def test_referee_cannot_manage_members(self):
+        perms = ROLE_PERMISSIONS[REFEREE]
         self.assertNotIn("members.view", perms)
         self.assertNotIn("members.manage", perms)
 

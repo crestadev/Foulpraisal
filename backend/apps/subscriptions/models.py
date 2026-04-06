@@ -1,5 +1,6 @@
 from django.db import models
 from django.utils import timezone
+from datetime import timedelta
 
 
 class Plan(models.Model):
@@ -20,6 +21,10 @@ class Plan(models.Model):
     upload_limit = models.PositiveIntegerField(
         null=True, blank=True,
         help_text="Max uploads per month. Null = unlimited.",
+    )
+    analysis_limit = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Max analysis runs per month. Null = unlimited.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -61,10 +66,14 @@ class OrganizationSubscription(models.Model):
     One active subscription per organization.
     """
 
+    RENEWAL_GRACE_DAYS = 7  # days of premium access while waiting for Khalti renewal payment
+    TESTING_MODE = False  # Set to True for 1-minute testing durations
+
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"
         INACTIVE = "inactive", "Inactive"
         EXPIRED = "expired", "Expired"
+        PENDING_RENEWAL = "pending_renewal", "Pending Renewal"
 
     organization = models.OneToOneField(
         "organizations.Organization",
@@ -75,6 +84,14 @@ class OrganizationSubscription(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     started_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField(null=True, blank=True)
+    auto_renew = models.BooleanField(
+        default=True,
+        help_text="If True, premium subscription auto-renews on expiry.",
+    )
+    renewal_grace_until = models.DateTimeField(
+        null=True, blank=True,
+        help_text="End of grace period where premium access continues while awaiting Khalti renewal payment.",
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -85,28 +102,98 @@ class OrganizationSubscription(models.Model):
         return self.status == self.Status.ACTIVE
 
     @property
+    def is_pending_renewal(self):
+        """True if subscription is in grace period awaiting Khalti renewal payment."""
+        return (
+            self.status == self.Status.PENDING_RENEWAL
+            and self.renewal_grace_until
+            and timezone.now() < self.renewal_grace_until
+        )
+
+    @property
     def is_premium_valid(self):
-        """True only if plan is Premium, status is active, and not expired."""
-        if self.plan.name != "premium" or self.status != self.Status.ACTIVE:
+        """True only if plan is Premium and either active+not-expired or in renewal grace period."""
+        if self.plan.name != "premium":
             return False
-        if self.expires_at and timezone.now() >= self.expires_at:
-            return False
-        return True
+        # Active and not expired
+        if self.status == self.Status.ACTIVE:
+            if self.expires_at and timezone.now() >= self.expires_at:
+                return False
+            return True
+        # In renewal grace period — still has premium access
+        if self.is_pending_renewal:
+            return True
+        return False
 
     def check_expiry(self):
-        """Lazy expiry: if premium has passed expires_at, downgrade to Free."""
+        """Lazy expiry check. Handles three scenarios:
+        1. Active premium just expired + auto_renew ON → enter grace period, send Khalti payment link
+        2. Pending renewal grace period expired → downgrade to free
+        3. Active premium just expired + auto_renew OFF → downgrade to free
+        """
+        now = timezone.now()
+
+        # ── Case 1: Active premium just expired ──
         if (
             self.plan.name == "premium"
             and self.status == self.Status.ACTIVE
             and self.expires_at
-            and timezone.now() >= self.expires_at
+            and now >= self.expires_at
+        ):
+            if self.auto_renew:
+                # Enter grace period — premium access continues for RENEWAL_GRACE_DAYS
+                self.status = self.Status.PENDING_RENEWAL
+                self.renewal_grace_until = now + (timedelta(minutes=1) if self.TESTING_MODE else timedelta(days=self.RENEWAL_GRACE_DAYS))
+                self.save(update_fields=["status", "renewal_grace_until", "updated_at"])
+
+                from apps.subscriptions.models import SubscriptionHistory
+                SubscriptionHistory.objects.create(
+                    organization=self.organization,
+                    plan=self.plan,
+                    action="pending_renewal",
+                    notes=(
+                        f"Subscription expired. Renewal grace period until "
+                        f"{self.renewal_grace_until.strftime('%Y-%m-%d %H:%M')}. "
+                        f"Khalti payment link sent."
+                    ),
+                )
+                # Send Khalti payment link email to org admin
+                from apps.subscriptions.services.subscription_service import send_renewal_payment_email
+                send_renewal_payment_email(self)
+                return False  # Still has premium during grace
+
+            # No auto-renew: downgrade immediately
+            free_plan = Plan.objects.filter(name="free", is_active=True).first()
+            if free_plan:
+                self.plan = free_plan
+            self.status = self.Status.EXPIRED
+            self.renewal_grace_until = None
+            self.save(update_fields=["plan", "status", "renewal_grace_until", "updated_at"])
+            return True
+
+        # ── Case 2: Pending renewal grace period expired ──
+        if (
+            self.plan.name == "premium"
+            and self.status == self.Status.PENDING_RENEWAL
+            and self.renewal_grace_until
+            and now >= self.renewal_grace_until
         ):
             free_plan = Plan.objects.filter(name="free", is_active=True).first()
             if free_plan:
                 self.plan = free_plan
             self.status = self.Status.EXPIRED
-            self.save(update_fields=["plan", "status", "updated_at"])
+            self.renewal_grace_until = None
+            self.save(update_fields=["plan", "status", "renewal_grace_until", "updated_at"])
+
+            from apps.subscriptions.models import SubscriptionHistory
+            SubscriptionHistory.objects.create(
+                organization=self.organization,
+                plan=self.plan,
+                action="grace_expired",
+                notes="Renewal grace period expired without payment. Downgraded to Free.",
+            )
             return True
+
         return False
 
     def __str__(self):
@@ -121,6 +208,7 @@ class Usage(models.Model):
         related_name="usage",
     )
     uploads_used = models.PositiveIntegerField(default=0)
+    analysis_runs_used = models.PositiveIntegerField(default=0)
     last_reset_date = models.DateField(auto_now_add=True)
 
     class Meta:

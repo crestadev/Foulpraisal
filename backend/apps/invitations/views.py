@@ -1,5 +1,4 @@
 import logging
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import make_password
 from django.db import transaction
@@ -114,14 +113,16 @@ class CreateInvitationView(APIView):
             invited_by=request.user,
         )
 
-        # Audit log
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.INVITATION_SENT,
             actor=request.user,
-            action=f"Sent invitation to '{data['email']}'",
-            target_type="invitation",
+            target_type="Invitation",
             target_id=invitation.pk,
-            details={"organization": org.name, "role": role.name},
+            target_label=data["email"],
+            metadata={"organization": org.name, "role": role.name},
+            request=request,
         )
 
         # Send actual email
@@ -184,13 +185,16 @@ class RevokeInvitationView(APIView):
         invitation.status = Invitation.Status.REVOKED
         invitation.save(update_fields=["status"])
 
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.INVITATION_REVOKED,
             actor=request.user,
-            action=f"Revoked invitation for '{invitation.email}'",
-            target_type="invitation",
+            target_type="Invitation",
             target_id=invitation.pk,
-            details={"organization": org.name},
+            target_label=invitation.email,
+            metadata={"organization": org.name},
+            request=request,
         )
         return Response({"detail": "Invitation revoked."})
 
@@ -414,13 +418,15 @@ class VerifyOTPView(APIView):
             invitation.role.display_name,
         )
 
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.INVITATION_ACCEPTED,
             actor=user,
-            action=f"Accepted invitation and joined '{invitation.organization.name}'",
-            target_type="invitation",
+            target_type="Invitation",
             target_id=invitation.pk,
-            details={"role": invitation.role.name, "organization": invitation.organization.name},
+            target_label=invitation.organization.name,
+            metadata={"role": invitation.role.name, "organization": invitation.organization.name},
         )
 
         return Response(

@@ -12,6 +12,7 @@ from .models import (
     MatchTeamAssignment,
     MatchPlayerAssignment,
     MatchEvent,
+    PublicationRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -244,6 +245,9 @@ class MatchSerializer(serializers.ModelSerializer):
     team_assignments = MatchTeamAssignmentSerializer(many=True, read_only=True)
     player_assignments = MatchPlayerAssignmentSerializer(many=True, read_only=True)
     live_context = serializers.SerializerMethodField()
+    assigned_official_count = serializers.SerializerMethodField()
+    assigned_analyst_count = serializers.SerializerMethodField()
+    is_assigned = serializers.SerializerMethodField()
 
     class Meta:
         model = Match
@@ -253,6 +257,7 @@ class MatchSerializer(serializers.ModelSerializer):
             "description",
             "video",
             "status",
+            "workflow_state",
             "source_type",
             "planned_source",
             "visibility",
@@ -267,6 +272,7 @@ class MatchSerializer(serializers.ModelSerializer):
             "team_2_name",
             "competition",
             "stage",
+            "venue",
             "notes",
             "player_labels",
             "team_assignments",
@@ -299,9 +305,13 @@ class MatchSerializer(serializers.ModelSerializer):
             "live_import_started_at",
             "live_import_finished_at",
             "live_import_error",
+            # Personnel assignment counts
+            "assigned_official_count",
+            "assigned_analyst_count",
+            "is_assigned",
         )
         read_only_fields = (
-            "id", "is_archived", "live_session", "created_at", "updated_at",
+            "id", "is_archived", "live_session", "workflow_state", "created_at", "updated_at",
             "imported_from_live_at",
             "goals_home", "goals_away",
             "yellow_cards_home", "yellow_cards_away",
@@ -313,10 +323,11 @@ class MatchSerializer(serializers.ModelSerializer):
         )
 
     def get_latest_job(self, obj):
-        job = obj.analysis_jobs.order_by("-created_at").first()
-        if job is None:
+        jobs = obj.analysis_jobs.all()
+        if not jobs:
             return None
-        return LatestJobField(job).data
+        latest = max(jobs, key=lambda j: j.created_at)
+        return LatestJobField(latest).data
 
     def get_uploaded_by_profile_picture(self, obj):
         user = obj.uploaded_by
@@ -375,6 +386,174 @@ class MatchSerializer(serializers.ModelSerializer):
         from services.live_match_context import get_live_context
         return get_live_context(obj)
 
+    def get_assigned_official_count(self, obj):
+        return getattr(obj, "referee_assignments", obj.__class__.objects.none()).count()
+
+    def get_assigned_analyst_count(self, obj):
+        return getattr(obj, "analyst_assignments", obj.__class__.objects.none()).count()
+
+    def get_is_assigned(self, obj):
+        """True if the requesting user is assigned to this match (analyst or referee).
+        Team managers get read-only access — always False."""
+        request = self.context.get("request")
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        user = request.user
+        if getattr(user, "is_system_owner", False):
+            return True
+        from apps.roles_permissions.permission_service import (
+            is_org_admin, is_competition_manager, is_team_manager,
+            get_assigned_match_ids,
+        )
+        # Unrestricted roles always have full access
+        if is_org_admin(user) or is_competition_manager(user):
+            return True
+        # Team managers have read-only access to team-related matches
+        if is_team_manager(user):
+            return False
+        # Analyst/referee own uploads get full access
+        if obj.uploaded_by_id == user.pk:
+            return True
+        assigned_ids = get_assigned_match_ids(user)
+        return obj.pk in assigned_ids
+
+
+class MatchListSerializer(serializers.ModelSerializer):
+    """Lightweight serializer for list views — avoids ffprobe, N+1 queries."""
+
+    uploaded_by_username = serializers.CharField(source="uploaded_by.username", read_only=True)
+    uploaded_by_first_name = serializers.CharField(source="uploaded_by.first_name", read_only=True, default="")
+    uploaded_by_profile_picture = serializers.SerializerMethodField()
+    uploaded_by_role = serializers.SerializerMethodField()
+    has_video = serializers.SerializerMethodField()
+    latest_job = serializers.SerializerMethodField()
+    team_assignments = MatchTeamAssignmentSerializer(many=True, read_only=True)
+    live_context = serializers.SerializerMethodField()
+    # Annotated counts from queryset — no extra queries
+    assigned_official_count = serializers.IntegerField(read_only=True, default=0)
+    assigned_analyst_count = serializers.IntegerField(read_only=True, default=0)
+    is_assigned = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Match
+        fields = (
+            "id",
+            "title",
+            "description",
+            "has_video",
+            "status",
+            "workflow_state",
+            "source_type",
+            "planned_source",
+            "visibility",
+            "is_archived",
+            "live_session",
+            "uploaded_by",
+            "uploaded_by_username",
+            "uploaded_by_first_name",
+            "uploaded_by_profile_picture",
+            "uploaded_by_role",
+            "team_1_name",
+            "team_2_name",
+            "competition",
+            "stage",
+            "venue",
+            "created_at",
+            "updated_at",
+            "latest_job",
+            "team_assignments",
+            "live_context",
+            # Live-import summary fields
+            "imported_from_live_at",
+            "goals_home",
+            "goals_away",
+            "yellow_cards_home",
+            "yellow_cards_away",
+            "red_cards_home",
+            "red_cards_away",
+            "substitutions_home",
+            "substitutions_away",
+            "foul_reviewed_count",
+            "no_foul_count",
+            "pending_incident_count",
+            # Publication
+            "scheduled_kickoff",
+            "video_is_public",
+            "was_live_public",
+            # Live import sync state
+            "live_import_status",
+            # Personnel assignment counts (annotated)
+            "assigned_official_count",
+            "assigned_analyst_count",
+            "is_assigned",
+        )
+
+    def get_has_video(self, obj):
+        return bool(obj.video)
+
+    def get_uploaded_by_profile_picture(self, obj):
+        user = obj.uploaded_by
+        if not user or not getattr(user, "profile_picture", None):
+            return None
+        request = self.context.get("request")
+        if request:
+            return request.build_absolute_uri(user.profile_picture.url)
+        return user.profile_picture.url
+
+    def get_uploaded_by_role(self, obj):
+        user = obj.uploaded_by
+        if not user:
+            return None
+        user_role = getattr(user, "user_role", None)
+        if user_role and getattr(user_role, "role", None):
+            return user_role.role.display_name
+        return user.get_role_display() if hasattr(user, "get_role_display") else user.role
+
+    def get_live_context(self, obj):
+        if obj.source_type != "live":
+            return None
+        has_session = obj.live_session_id or hasattr(obj, "live_session_obj")
+        if not has_session:
+            return None
+        # Use bulk-computed summary from context if available (list views)
+        bulk_summaries = self.context.get("live_event_summaries")
+        if bulk_summaries is not None:
+            summary = bulk_summaries.get(obj.pk)
+            return {"event_summary": summary}
+        # Fallback for non-list views
+        from services.live_match_context import get_match_event_summary
+        return {"event_summary": get_match_event_summary(obj)}
+
+    def get_latest_job(self, obj):
+        # Use prefetched analysis_jobs — iterate in Python to avoid extra query
+        jobs = obj.analysis_jobs.all()
+        if not jobs:
+            return None
+        latest = max(jobs, key=lambda j: j.created_at)
+        return LatestJobField(latest).data
+
+    def get_is_assigned(self, obj):
+        """True if the requesting user is assigned to this match."""
+        request = self.context.get("request")
+        if not request or not request.user or not request.user.is_authenticated:
+            return False
+        user = request.user
+        if getattr(user, "is_system_owner", False):
+            return True
+        from apps.roles_permissions.permission_service import (
+            is_org_admin, is_competition_manager, is_team_manager,
+            get_assigned_match_ids,
+        )
+        if is_org_admin(user) or is_competition_manager(user):
+            return True
+        if is_team_manager(user):
+            return False
+        # Own uploads get full access
+        if obj.uploaded_by_id == user.pk:
+            return True
+        assigned_ids = get_assigned_match_ids(user)
+        return obj.pk in assigned_ids
+
 
 class MatchUpdateSerializer(serializers.ModelSerializer):
     """For PATCH updates — team names, title, description, competition, stage, notes."""
@@ -406,16 +585,23 @@ class MatchCreateSerializer(serializers.ModelSerializer):
 
 
 class MatchManualCreateSerializer(serializers.ModelSerializer):
-    """Manual match creation by Org Admin — no video required."""
+    """Manual match creation by Org Admin / Competition Manager — no video required."""
     home_team = serializers.IntegerField(write_only=True, required=False, allow_null=True)
     away_team = serializers.IntegerField(write_only=True, required=False, allow_null=True)
+    assign_officials = serializers.ListField(
+        child=serializers.IntegerField(), write_only=True, required=False, default=list,
+    )
+    assign_analysts = serializers.ListField(
+        child=serializers.IntegerField(), write_only=True, required=False, default=list,
+    )
 
     class Meta:
         model = Match
         fields = (
             "id", "title", "scheduled_kickoff", "planned_source",
-            "visibility", "competition", "stage", "notes",
+            "visibility", "competition", "stage", "venue", "notes",
             "home_team", "away_team",
+            "assign_officials", "assign_analysts",
         )
         read_only_fields = ("id",)
 
@@ -424,6 +610,29 @@ class MatchManualCreateSerializer(serializers.ModelSerializer):
         if value and value not in valid:
             raise serializers.ValidationError(f"Must be one of {valid}.")
         return value or Match.SourceType.UNDECIDED
+
+    def validate_visibility(self, value):
+        """Default to org_only if not specified."""
+        return value or "org_only"
+
+    def validate(self, attrs):
+        """Enforce mandatory assignment based on planned_source."""
+        planned = attrs.get("planned_source", "undecided")
+        officials = attrs.get("assign_officials", [])
+        analysts = attrs.get("assign_analysts", [])
+
+        from apps.roles_permissions.permission_service import is_competition_manager
+        user = self.context["request"].user
+        if is_competition_manager(user):
+            if planned == "live" and not officials:
+                raise serializers.ValidationError({
+                    "assign_officials": "A referee must be assigned for live session fixtures."
+                })
+            if planned == "upload" and not analysts:
+                raise serializers.ValidationError({
+                    "assign_analysts": "An analyst must be assigned for video upload fixtures."
+                })
+        return attrs
 
     def create(self, validated_data):
         from .models import MatchTeamAssignment, Team
@@ -434,6 +643,8 @@ class MatchManualCreateSerializer(serializers.ModelSerializer):
         org = getattr(user, "organization", None)
         home_team_id = validated_data.pop("home_team", None)
         away_team_id = validated_data.pop("away_team", None)
+        official_ids = validated_data.pop("assign_officials", [])
+        analyst_ids = validated_data.pop("assign_analysts", [])
 
         # ── Duplicate prevention ──────────────────────────────────
         home_name = away_name = None
@@ -465,6 +676,11 @@ class MatchManualCreateSerializer(serializers.ModelSerializer):
         match.status = determine_initial_status(
             has_kickoff=bool(validated_data.get("scheduled_kickoff")),
         )
+        # Sync workflow_state with status for non-analyst creators
+        from apps.roles_permissions.permission_service import is_analyst as _is_analyst
+        if not _is_analyst(user):
+            if match.status == Match.Status.SCHEDULED:
+                match.workflow_state = "scheduled"
         match.save()
 
         # Create team assignments if provided
@@ -484,6 +700,31 @@ class MatchManualCreateSerializer(serializers.ModelSerializer):
                 pass
         if home_team_id or away_team_id:
             match.save(update_fields=["team_1_name", "team_2_name"])
+
+        # ── Create official/analyst assignments if provided ──
+        from apps.roles_permissions.models import RefereeAssignment, AnalystAssignment
+        from apps.accounts.models import User
+
+        if official_ids and org:
+            for uid in official_ids:
+                try:
+                    u = User.objects.get(pk=uid, organization=org)
+                    RefereeAssignment.objects.get_or_create(
+                        user=u, match=match, defaults={"organization": org},
+                    )
+                except User.DoesNotExist:
+                    pass
+
+        if analyst_ids and org:
+            for uid in analyst_ids:
+                try:
+                    u = User.objects.get(pk=uid, organization=org)
+                    AnalystAssignment.objects.get_or_create(
+                        user=u, match=match, defaults={"organization": org},
+                    )
+                except User.DoesNotExist:
+                    pass
+
         return match
 
 
@@ -537,13 +778,14 @@ class PublicMatchSerializer(serializers.ModelSerializer):
         model = Match
         fields = (
             "id", "title", "description",
-            "status", "public_label", "source_type",
+            "status", "workflow_state", "public_label", "source_type",
             "home_team", "away_team", "organization_name",
+            "competition", "stage", "venue",
             "goals_home", "goals_away",
             "yellow_cards_home", "yellow_cards_away",
             "red_cards_home", "red_cards_away",
             "substitutions_home", "substitutions_away",
-            "scheduled_kickoff", "video_url", "is_live",
+            "scheduled_kickoff", "cancelled_at", "video_url", "is_live",
             "events",
             "created_at", "updated_at",
         )
@@ -587,7 +829,7 @@ class PublicMatchSerializer(serializers.ModelSerializer):
 
     def get_public_label(self, obj):
         from apps.matches.services.match_lifecycle_service import public_label
-        return public_label(obj.status)
+        return public_label(obj.status, workflow_state=obj.workflow_state)
 
 
 class PublicTeamSerializer(serializers.ModelSerializer):
@@ -604,4 +846,56 @@ class PublicTeamSerializer(serializers.ModelSerializer):
             if request:
                 return request.build_absolute_uri(obj.logo.url)
             return obj.logo.url
+        return None
+
+
+class PublicationRequestSerializer(serializers.ModelSerializer):
+    requested_by_name = serializers.SerializerMethodField()
+    requested_by_role = serializers.SerializerMethodField()
+    match_title = serializers.CharField(source="match.title", read_only=True)
+    match_status = serializers.CharField(source="match.status", read_only=True)
+    match_visibility = serializers.CharField(source="match.visibility", read_only=True)
+    match_competition = serializers.CharField(source="match.competition", read_only=True, default="")
+    match_venue = serializers.CharField(source="match.venue", read_only=True, default="")
+    match_scheduled_kickoff = serializers.DateTimeField(source="match.scheduled_kickoff", read_only=True)
+    match_teams = serializers.SerializerMethodField()
+    match_score = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PublicationRequest
+        fields = (
+            "id", "match", "reason", "requested_visibility", "status",
+            "requested_by", "requested_by_name", "requested_by_role", "match_title",
+            "match_status", "match_visibility", "match_competition", "match_venue",
+            "match_scheduled_kickoff", "match_teams", "match_score",
+            "reviewed_by", "reviewed_at", "created_at",
+        )
+        read_only_fields = ("id", "status", "requested_by", "reviewed_by", "reviewed_at", "created_at")
+
+    def get_requested_by_name(self, obj):
+        u = obj.requested_by
+        return f"{u.first_name} {u.last_name}".strip() or u.username
+
+    def get_requested_by_role(self, obj):
+        from apps.roles_permissions.permission_service import get_role_name
+        return get_role_name(obj.requested_by)
+
+    def get_match_teams(self, obj):
+        m = obj.match
+        assignments = getattr(m, "team_assignments", None)
+        if assignments:
+            teams = []
+            for a in assignments.all():
+                teams.append({"slot": a.slot, "name": a.team.name if a.team else ""})
+            if teams:
+                return sorted(teams, key=lambda t: t["slot"])
+        return [
+            {"slot": 1, "name": m.team_1_name or "Team 1"},
+            {"slot": 2, "name": m.team_2_name or "Team 2"},
+        ]
+
+    def get_match_score(self, obj):
+        m = obj.match
+        if m.goals_home is not None and m.goals_away is not None:
+            return {"home": m.goals_home, "away": m.goals_away}
         return None

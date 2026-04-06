@@ -106,9 +106,14 @@ def _build_reply_email(contact_req, reply, is_sender: bool):
         f"──────────────────────────────\n"
         f"{reply.message}\n"
         f"──────────────────────────────\n\n"
-        f"View the full conversation: {thread_link}\n\n"
-        f"Log in to Foulpraisal to reply."
     )
+
+    # Only include the app link for registered users (public visitors have no account)
+    if is_sender or contact_req.sender_id:
+        body += f"View the full conversation: {thread_link}\n"
+        body += "Log in to Foulpraisal to reply."
+    else:
+        body += "We will get back to you if further follow-up is needed."
 
     return recipient, subject, body
 

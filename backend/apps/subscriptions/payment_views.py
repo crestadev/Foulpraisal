@@ -12,7 +12,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.roles_permissions.decorators import permission_required
-from apps.owner_portal.models import AuditLog
+from apps.roles_permissions.models import AuditLog
+from services.audit import log_action
 from .models import Plan, OrganizationSubscription, PaymentRecord, SubscriptionHistory
 from .serializers import OrganizationSubscriptionSerializer, PaymentRecordSerializer
 from .services.khalti_service import initiate_payment, lookup_payment
@@ -22,6 +23,8 @@ from .services.notification_service import send_subscription_success_email
 logger = logging.getLogger(__name__)
 
 PREMIUM_DURATION_DAYS = 365
+TESTING_MODE = False  # Set to True for 1-minute testing durations
+TESTING_DURATION = timedelta(minutes=1)
 
 
 class InitiatePaymentView(APIView):
@@ -77,11 +80,14 @@ class InitiatePaymentView(APIView):
             created_by=request.user,
         )
 
-        AuditLog.objects.create(
+        log_action(
+            action=AuditLog.Action.PAYMENT_INITIATED,
             actor=request.user,
-            action=f"Payment initiated for '{org.name}' — Premium upgrade (pidx: {result['pidx']})",
-            target_type="payment",
+            target_type="Payment",
             target_id=payment.pk,
+            target_label=org.name,
+            metadata={"pidx": result["pidx"]},
+            request=request,
         )
 
         return Response({
@@ -128,7 +134,6 @@ class VerifyPaymentView(APIView):
 
         khalti_status = result["status"]
 
-        # ── Atomic block: lock the payment row, update status, and activate subscription ──
         with transaction.atomic():
             # Re-fetch with row-level lock to prevent concurrent processing
             payment = PaymentRecord.objects.select_for_update().get(pk=payment.pk)
@@ -159,11 +164,14 @@ class VerifyPaymentView(APIView):
 
             # Only activate on Completed
             if khalti_status != "Completed":
-                AuditLog.objects.create(
+                log_action(
+                    action=AuditLog.Action.PAYMENT_VERIFIED,
                     actor=request.user,
-                    action=f"Payment verification for '{org.name}': status={khalti_status} (pidx: {pidx})",
-                    target_type="payment",
+                    target_type="Payment",
                     target_id=payment.pk,
+                    target_label=org.name,
+                    metadata={"khalti_status": khalti_status, "pidx": pidx},
+                    request=request,
                 )
                 return Response({
                     "payment_status": khalti_status,
@@ -171,7 +179,6 @@ class VerifyPaymentView(APIView):
                     "message": f"Payment {khalti_status.lower()}. Subscription not activated.",
                 })
 
-            # ── Activate Premium ──
             premium_plan = Plan.objects.filter(name="premium", is_active=True).first()
             if not premium_plan:
                 return Response({"detail": "Premium plan unavailable."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -183,9 +190,14 @@ class VerifyPaymentView(APIView):
             )
 
             old_plan_name = sub.plan.display_name if not created else "None"
+            was_pending_renewal = (
+                not created
+                and sub.status == OrganizationSubscription.Status.PENDING_RENEWAL
+            )
 
             # Extension rule:
             # If current premium still active and not expired → extend from current expires_at
+            # If pending renewal (grace period) → start fresh from now
             # Otherwise → start from now
             if (
                 not created
@@ -194,12 +206,13 @@ class VerifyPaymentView(APIView):
                 and sub.expires_at
                 and sub.expires_at > now
             ):
-                sub.expires_at = sub.expires_at + timedelta(days=PREMIUM_DURATION_DAYS)
+                sub.expires_at = sub.expires_at + (TESTING_DURATION if TESTING_MODE else timedelta(days=PREMIUM_DURATION_DAYS))
             else:
-                sub.expires_at = now + timedelta(days=PREMIUM_DURATION_DAYS)
+                sub.expires_at = now + (TESTING_DURATION if TESTING_MODE else timedelta(days=PREMIUM_DURATION_DAYS))
 
             sub.plan = premium_plan
             sub.status = OrganizationSubscription.Status.ACTIVE
+            sub.renewal_grace_until = None  # Clear any grace period
             sub.save()
 
             # Mark payment as applied — prevents double-processing on retries
@@ -207,25 +220,26 @@ class VerifyPaymentView(APIView):
             payment.applied_to_subscription = True
             payment.save(update_fields=["subscription", "applied_to_subscription", "updated_at"])
 
-        # ── Audit logging (outside atomic block) ──
+        action_label = "renewed_via_payment" if was_pending_renewal else "payment_activated"
         SubscriptionHistory.objects.create(
             organization=org,
             plan=premium_plan,
-            action="payment_activated",
+            action=action_label,
             changed_by=request.user,
-            notes=f"Premium activated via Khalti payment (pidx: {pidx}). "
+            notes=f"Premium {'renewed' if was_pending_renewal else 'activated'} via Khalti payment (pidx: {pidx}). "
                   f"Expires: {sub.expires_at.strftime('%Y-%m-%d')}",
         )
 
-        AuditLog.objects.create(
+        log_action(
+            action=AuditLog.Action.SUBSCRIPTION_ACTIVATED,
             actor=request.user,
-            action=(
-                f"Subscription activated for '{org.name}': "
-                f"{old_plan_name} → Premium (expires {sub.expires_at.strftime('%Y-%m-%d')}). "
-                f"Payment pidx: {pidx}, txn: {payment.transaction_id}"
-            ),
-            target_type="subscription",
+            target_type="Subscription",
             target_id=sub.pk,
+            target_label=org.name,
+            old_state={"plan": old_plan_name},
+            new_state={"plan": "Premium", "expires": sub.expires_at.strftime("%Y-%m-%d")},
+            metadata={"pidx": pidx, "txn": payment.transaction_id},
+            request=request,
         )
 
         logger.info("Premium activated for org=%s pidx=%s expires=%s", org.name, pidx, sub.expires_at)

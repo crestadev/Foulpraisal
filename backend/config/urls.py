@@ -20,6 +20,10 @@ from apps.matches.public_views import (
     PublicResultsView,
     PublicFixturesView,
     PublicSearchView,
+    PublicOrgInfoView,
+    PublicOrgDirectoryView,
+    PublicOrgContactView,
+    PublicPlatformContactView,
 )
 
 
@@ -61,15 +65,22 @@ urlpatterns = [
     path("api/live/", include("apps.live_mode.urls")),
 
     # ── Public Web API (unauthenticated, read-only) ──────────────
-    path("api/public/home/", PublicHomeView.as_view(), name="public-home"),
-    path("api/public/live/", PublicLiveView.as_view(), name="public-live"),
-    path("api/public/results/", PublicResultsView.as_view(), name="public-results"),
-    path("api/public/fixtures/", PublicFixturesView.as_view(), name="public-fixtures"),
-    path("api/public/search/", PublicSearchView.as_view(), name="public-search"),
-    path("api/public/matches/", PublicMatchListView.as_view(), name="public-matches"),
-    path("api/public/matches/<int:pk>/", PublicMatchDetailView.as_view(), name="public-match-detail"),
-    path("api/public/teams/", PublicTeamListView.as_view(), name="public-teams"),
-    path("api/public/teams/<int:pk>/", PublicTeamDetailView.as_view(), name="public-team-detail"),
+    # Platform-level
+    path("api/public/orgs/", PublicOrgDirectoryView.as_view(), name="public-org-directory"),
+    path("api/public/contact/", PublicPlatformContactView.as_view(), name="public-platform-contact"),
+
+    # Org-scoped public pages
+    path("api/public/<slug:org_slug>/info/", PublicOrgInfoView.as_view(), name="public-org-info"),
+    path("api/public/<slug:org_slug>/contact/", PublicOrgContactView.as_view(), name="public-org-contact"),
+    path("api/public/<slug:org_slug>/home/", PublicHomeView.as_view(), name="public-home"),
+    path("api/public/<slug:org_slug>/live/", PublicLiveView.as_view(), name="public-live"),
+    path("api/public/<slug:org_slug>/results/", PublicResultsView.as_view(), name="public-results"),
+    path("api/public/<slug:org_slug>/fixtures/", PublicFixturesView.as_view(), name="public-fixtures"),
+    path("api/public/<slug:org_slug>/search/", PublicSearchView.as_view(), name="public-search"),
+    path("api/public/<slug:org_slug>/matches/", PublicMatchListView.as_view(), name="public-matches"),
+    path("api/public/<slug:org_slug>/matches/<int:pk>/", PublicMatchDetailView.as_view(), name="public-match-detail"),
+    path("api/public/<slug:org_slug>/teams/", PublicTeamListView.as_view(), name="public-teams"),
+    path("api/public/<slug:org_slug>/teams/<int:pk>/", PublicTeamDetailView.as_view(), name="public-team-detail"),
 ]
 
 if settings.DEBUG:

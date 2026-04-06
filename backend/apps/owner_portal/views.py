@@ -1,5 +1,3 @@
-import re
-
 from django.contrib.auth import get_user_model
 from django.db.models import Count, Q
 from django.db.models.functions import TruncMonth
@@ -16,8 +14,9 @@ from apps.subscriptions.models import OrganizationSubscription, Plan, Subscripti
 from apps.subscriptions.serializers import OrganizationSubscriptionSerializer
 from apps.communications.models import EmailLog
 from apps.communications.serializers import EmailLogSerializer
-from .models import AuditLog
-from .pagination import paginate_queryset, paginate_list
+from apps.roles_permissions.models import AuditLog
+from services.audit import log_action
+from .pagination import paginate_queryset
 
 User = get_user_model()
 
@@ -61,7 +60,36 @@ class OwnerDashboardView(APIView):
             "plans_summary": [],
             "recent_organizations": [],
             "recent_activity": [],
+            "monthly_org_growth": [],
+            "support_status_breakdown": [],
         }
+
+        # ── Monthly org growth (last 6 months) ──
+        six_months_ago = timezone.now() - timezone.timedelta(days=180)
+        monthly_qs = (
+            Organization.objects
+            .filter(created_at__gte=six_months_ago)
+            .annotate(month=TruncMonth("created_at"))
+            .values("month")
+            .annotate(count=Count("id"))
+            .order_by("month")
+        )
+        data["monthly_org_growth"] = [
+            {"month": row["month"].strftime("%b %Y"), "count": row["count"]}
+            for row in monthly_qs
+        ]
+
+        # ── Support status breakdown ──
+        support_breakdown = (
+            ContactRequest.objects
+            .values("status")
+            .annotate(count=Count("id"))
+            .order_by("status")
+        )
+        data["support_status_breakdown"] = [
+            {"status": row["status"], "count": row["count"]}
+            for row in support_breakdown
+        ]
 
         # Plan distribution
         plans = Plan.objects.annotate(
@@ -108,6 +136,19 @@ class OwnerOrganizationListView(APIView):
 
     def get(self, request):
         orgs = Organization.objects.all().order_by('-created_at')
+
+        search = request.query_params.get("search", "").strip()
+        if search:
+            orgs = orgs.filter(
+                Q(name__icontains=search) | Q(slug__icontains=search)
+            )
+
+        status_filter = request.query_params.get("status", "").strip().lower()
+        if status_filter == "active":
+            orgs = orgs.filter(is_active=True)
+        elif status_filter == "suspended":
+            orgs = orgs.filter(is_active=False)
+
         return paginate_queryset(request, orgs, lambda qs: OrganizationSerializer(qs, many=True).data)
 
 
@@ -121,18 +162,15 @@ class OwnerOrganizationDetailView(APIView):
         except Organization.DoesNotExist:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        from apps.accounts.models import field_visible_to
-        vis_kwargs = dict(viewer_is_org_admin=False, viewer_is_system_owner=True)
         raw_members = User.objects.filter(organization=org)
         members = []
         for m in raw_members:
-            name_visible = field_visible_to(m.name_visibility, **vis_kwargs)
             members.append({
                 "id": m.id,
                 "username": m.username,
                 "email": m.email,
-                "first_name": m.first_name if name_visible else "",
-                "last_name": m.last_name if name_visible else "",
+                "first_name": m.first_name,
+                "last_name": m.last_name,
                 "is_active_member": m.is_active_member,
                 "date_joined": m.date_joined,
             })
@@ -169,22 +207,26 @@ class OwnerOrganizationActionView(APIView):
         if action == "suspend":
             org.is_active = False
             org.save(update_fields=["is_active"])
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.ORG_SUSPEND,
                 actor=request.user,
-                action=f"Suspended organization '{org.name}'",
-                target_type="organization",
+                target_type="Organization",
                 target_id=org.pk,
+                target_label=org.name,
+                request=request,
             )
             return Response({"detail": f"Organization '{org.name}' suspended."})
 
         if action == "reactivate":
             org.is_active = True
             org.save(update_fields=["is_active"])
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.ORG_REACTIVATE,
                 actor=request.user,
-                action=f"Reactivated organization '{org.name}'",
-                target_type="organization",
+                target_type="Organization",
                 target_id=org.pk,
+                target_label=org.name,
+                request=request,
             )
             return Response({"detail": f"Organization '{org.name}' reactivated."})
 
@@ -193,12 +235,14 @@ class OwnerOrganizationActionView(APIView):
             org_name = org.name
             org_pk = org.pk
             summary = delete_organization(org, actor=request.user)
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.ORG_DELETE,
                 actor=request.user,
-                action=f"Permanently deleted organization '{org_name}'",
-                target_type="organization",
+                target_type="Organization",
                 target_id=org_pk,
-                details=summary,
+                target_label=org_name,
+                metadata=summary,
+                request=request,
             )
             return Response({"detail": f"Organization '{org_name}' and all associated data permanently deleted."})
 
@@ -220,22 +264,26 @@ class OwnerUserActionView(APIView):
         if action == "deactivate":
             user.is_active_member = False
             user.save(update_fields=["is_active_member"])
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.USER_DEACTIVATE,
                 actor=request.user,
-                action=f"Deactivated user '{user.username}'",
-                target_type="user",
+                target_type="User",
                 target_id=user.pk,
+                target_label=user.username,
+                request=request,
             )
             return Response({"detail": f"User '{user.username}' deactivated."})
 
         if action == "reactivate":
             user.is_active_member = True
             user.save(update_fields=["is_active_member"])
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.USER_REACTIVATE,
                 actor=request.user,
-                action=f"Reactivated user '{user.username}'",
-                target_type="user",
+                target_type="User",
                 target_id=user.pk,
+                target_label=user.username,
+                request=request,
             )
             return Response({"detail": f"User '{user.username}' reactivated."})
 
@@ -246,11 +294,13 @@ class OwnerUserActionView(APIView):
             user.save(update_fields=["organization", "is_active_member"])
             from apps.roles_permissions.models import UserRole
             UserRole.objects.filter(user=user).delete()
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.USER_REMOVE,
                 actor=request.user,
-                action=f"Removed user '{user.username}' from '{org_name}'",
-                target_type="user",
+                target_type="User",
                 target_id=user.pk,
+                target_label=f"{user.username} from {org_name}",
+                request=request,
             )
             return Response({"detail": f"User '{user.username}' removed from organization."})
 
@@ -262,14 +312,14 @@ class OwnerUserActionView(APIView):
                 summary = delete_user(user, actor=request.user)
             except ValueError as e:
                 return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.USER_DELETE,
                 actor=request.user,
-                action=f"Permanently deleted user '{username}'"
-                       + (f" and organization '{summary['organization_deleted']['organization_name']}'"
-                          if summary.get("organization_deleted") else ""),
-                target_type="user",
+                target_type="User",
                 target_id=user_pk,
-                details=summary,
+                target_label=username,
+                metadata=summary,
+                request=request,
             )
             return Response({"detail": summary})
 
@@ -300,13 +350,16 @@ class OwnerTransferOwnershipView(APIView):
         from services.deletion import transfer_ownership
         transfer_ownership(org, new_owner)
 
-        AuditLog.objects.create(
+        log_action(
+            action=AuditLog.Action.ORG_TRANSFER_OWNERSHIP,
             actor=request.user,
-            action=f"Transferred ownership of '{org.name}' from "
-                   f"'{old_owner.username if old_owner else 'none'}' to '{new_owner.username}'",
-            target_type="organization",
+            target_type="Organization",
             target_id=org.pk,
-            details={"old_owner_id": old_owner.pk if old_owner else None, "new_owner_id": new_owner.pk},
+            target_label=org.name,
+            old_state={"owner": old_owner.username if old_owner else None},
+            new_state={"owner": new_owner.username},
+            metadata={"old_owner_id": old_owner.pk if old_owner else None, "new_owner_id": new_owner.pk},
+            request=request,
         )
         return Response({"detail": f"Ownership of '{org.name}' transferred to '{new_owner.username}'."})
 
@@ -441,11 +494,14 @@ class OwnerSubscriptionManageView(APIView):
             sub.save()
 
         for change in changes:
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.SUBSCRIPTION_CHANGE,
                 actor=request.user,
-                action=f"Subscription for '{sub.organization.name}': {change}",
-                target_type="subscription",
+                target_type="Subscription",
                 target_id=sub.pk,
+                target_label=sub.organization.name,
+                metadata={"change": change},
+                request=request,
             )
 
         return Response(OrganizationSubscriptionSerializer(sub).data)
@@ -460,6 +516,13 @@ class OwnerUserListView(APIView):
             "organization", "user_role__role"
         ).order_by('-date_joined')
 
+        search = request.query_params.get("search", "").strip()
+        if search:
+            users = users.filter(
+                Q(username__icontains=search) | Q(email__icontains=search) |
+                Q(first_name__icontains=search) | Q(last_name__icontains=search)
+            )
+
         def serialize(page_qs):
             data = []
             for u in page_qs:
@@ -469,16 +532,13 @@ class OwnerUserListView(APIView):
                 except Exception:
                     role_name = u.role
 
-                from apps.accounts.models import field_visible_to
-                vis_kwargs = dict(viewer_is_org_admin=False, viewer_is_system_owner=True)
-                name_visible = field_visible_to(u.name_visibility, **vis_kwargs)
                 data.append({
                     "id": u.id,
                     "username": u.username,
                     "email": u.email,
-                    "first_name": u.first_name if name_visible else "",
-                    "last_name": u.last_name if name_visible else "",
-                    "phone": u.phone if field_visible_to(u.phone_visibility, **vis_kwargs) else "",
+                    "first_name": u.first_name,
+                    "last_name": u.last_name,
+                    "phone": u.phone,
                     "organization_name": u.organization.name if u.organization else None,
                     "organization_id": u.organization.pk if u.organization else None,
                     "role_name": role_name,
@@ -509,11 +569,6 @@ class OwnerUserDetailView(APIView):
         except User.DoesNotExist:
             return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        from apps.accounts.models import field_visible_to
-        vis_kwargs = dict(viewer_is_org_admin=False, viewer_is_system_owner=True)
-        name_allowed = field_visible_to(u.name_visibility, **vis_kwargs)
-        phone_allowed = field_visible_to(u.phone_visibility, **vis_kwargs)
-
         role_name = ""
         try:
             role_name = u.user_role.role.name
@@ -524,9 +579,9 @@ class OwnerUserDetailView(APIView):
             "id": u.id,
             "username": u.username,
             "email": u.email,
-            "first_name": u.first_name if name_allowed else None,
-            "last_name": u.last_name if name_allowed else None,
-            "phone": u.phone if phone_allowed else None,
+            "first_name": u.first_name,
+            "last_name": u.last_name,
+            "phone": u.phone,
             "organization_name": u.organization.name if u.organization else None,
             "organization_id": u.organization.pk if u.organization else None,
             "role_name": role_name,
@@ -538,131 +593,67 @@ class OwnerUserDetailView(APIView):
                 u.organization.owner_user_id == u.pk
             ),
             "date_joined": u.date_joined,
-            "name_hidden": not name_allowed,
-            "phone_hidden": not phone_allowed,
             "profile_picture_url": request.build_absolute_uri(u.profile_picture.url) if u.profile_picture else None,
         })
 
 
 class OwnerAuditLogView(APIView):
-    """GET /api/owner/audit-logs/ — system audit logs with search & filters."""
+    """GET /api/owner/audit-logs/ — unified system audit logs with search & filters."""
     permission_classes = [IsSystemOwner]
 
-    # ── Audit log action → human-friendly label mapping ──
-    ACTION_LABELS = {
-        "suspended": "Suspended",
-        "reactivated": "Reactivated",
-        "permanently deleted": "Deleted",
-        "deactivated": "Deactivated",
-        "removed": "Removed from org",
-        "transferred ownership": "Ownership transferred",
-        "plan changed": "Plan changed",
-        "status changed": "Status changed",
-        "payment_activated": "Payment activated",
-        "payment_initiated": "Payment initiated",
-        "upgraded": "Upgraded",
-        "downgraded": "Downgraded",
+    # Map target_type → UI category
+    _CATEGORY_MAP = {
+        "organization": "organization",
+        "user": "user",
+        "subscription": "subscription",
+        "payment": "payment",
+        "contactrequest": "support",
+        "match": "match",
+        "livesession": "match",
+        "incident": "match",
+        "team": "match",
+        "invitation": "user",
     }
 
     @staticmethod
-    def _human_label(action_text):
-        """Convert raw audit action to a short human-friendly label."""
-        lower = action_text.lower()
-        if "permanently deleted" in lower:
-            return "Deleted"
-        if "suspended" in lower and "organization" in lower:
-            return "Org suspended"
-        if "reactivated" in lower and "organization" in lower:
-            return "Org reactivated"
-        if "suspended" in lower:
-            return "Suspended"
-        if "reactivated" in lower and "user" in lower:
-            return "User reactivated"
-        if "reactivated" in lower:
-            return "Reactivated"
-        if "deactivated" in lower:
-            return "User deactivated"
-        if "removed" in lower and "from" in lower:
-            return "Removed from org"
-        if "transferred ownership" in lower:
-            return "Ownership transferred"
-        if "plan changed" in lower:
-            return "Plan changed"
-        if "status changed" in lower:
-            return "Status changed"
-        if "payment_activated" in lower or "payment activated" in lower:
-            return "Payment activated"
-        if "payment_initiated" in lower or "payment initiated" in lower:
-            return "Payment initiated"
-        if "subscription activated" in lower:
-            return "Subscription activated"
-        if "upgraded" in lower:
-            return "Upgraded"
-        if "downgraded" in lower:
-            return "Downgraded"
-        if "deleted" in lower and "support" in lower:
-            return "Support deleted"
-        if "deleted" in lower:
-            return "Deleted"
-        # fallback: first 50 chars
-        return action_text[:50]
-
-    @staticmethod
     def _action_category(target_type):
-        """Map target_type to a UI-friendly category."""
-        mapping = {
-            "organization": "organization",
-            "user": "user",
-            "subscription": "subscription",
-            "payment": "payment",
-            "support": "support",
-            "contact_request": "support",
-        }
-        return mapping.get((target_type or "").lower(), "system")
-
-    # ── Regex patterns for stripping technical IDs from action text ──
-    _RE_PIDX_PAREN = re.compile(r"\s*\(pidx:\s*[A-Za-z0-9]+\)")
-    _RE_PAYMENT_TAIL = re.compile(
-        r"\.?\s*Payment pidx:\s*[A-Za-z0-9]+,?\s*txn:\s*[A-Za-z0-9]+"
-    )
-    _RE_PIDX = re.compile(r"pidx:\s*([A-Za-z0-9]+)")
-    _RE_TXN = re.compile(r"txn:\s*([A-Za-z0-9]+)")
+        return OwnerAuditLogView._CATEGORY_MAP.get(
+            (target_type or "").lower(), "system"
+        )
 
     @staticmethod
-    def _clean_summary(action_text):
-        """Strip pidx/txn noise from action text to produce a readable summary."""
-        text = OwnerAuditLogView._RE_PIDX_PAREN.sub("", action_text)
-        text = OwnerAuditLogView._RE_PAYMENT_TAIL.sub("", text)
-        return text.strip().rstrip(".")
-
-    @staticmethod
-    def _extract_refs(action_text):
-        """Pull pidx and txn out of action text into a dict."""
+    def _extract_refs(metadata):
+        """Extract pidx/txn from structured metadata."""
+        if not metadata:
+            return {}
         refs = {}
-        m = OwnerAuditLogView._RE_PIDX.search(action_text)
-        if m:
-            refs["pidx"] = m.group(1)
-        m = OwnerAuditLogView._RE_TXN.search(action_text)
-        if m:
-            refs["txn"] = m.group(1)
+        if "pidx" in metadata:
+            refs["pidx"] = metadata["pidx"]
+        if "txn" in metadata:
+            refs["txn"] = metadata["txn"]
         return refs
 
     def get(self, request):
-        logs = AuditLog.objects.select_related("actor", "actor__organization").order_by('-created_at')
+        logs = AuditLog.objects.select_related(
+            "actor", "actor__organization", "organization",
+        ).order_by("-created_at")
 
-        # ── Search: match against actor username, action text, target_type ──
         search = request.query_params.get("search", "").strip()
         if search:
             logs = logs.filter(
                 Q(actor__username__icontains=search)
                 | Q(action__icontains=search)
                 | Q(target_type__icontains=search)
+                | Q(target_label__icontains=search)
             )
 
-        # ── Filters ──
         target_type = request.query_params.get("target_type", "").strip()
         if target_type:
             logs = logs.filter(target_type=target_type)
+
+        action_filter = request.query_params.get("action", "").strip()
+        if action_filter:
+            logs = logs.filter(action=action_filter)
 
         actor = request.query_params.get("actor", "").strip()
         if actor:
@@ -682,16 +673,23 @@ class OwnerAuditLogView(APIView):
                 {
                     "id": log.id,
                     "actor_username": log.actor.username if log.actor else None,
-                    "actor_org": log.actor.organization.name if log.actor and log.actor.organization else None,
+                    "actor_org": (
+                        log.organization.name if log.organization
+                        else (log.actor.organization.name if log.actor and log.actor.organization else None)
+                    ),
                     "action": log.action,
-                    "action_label": v._human_label(log.action),
+                    "action_label": log.get_action_display(),
                     "action_category": v._action_category(log.target_type),
-                    "summary": v._clean_summary(log.action),
-                    "tech_refs": v._extract_refs(log.action),
-                    "group_key": v._extract_refs(log.action).get("pidx", ""),
+                    "summary": log.target_label or log.get_action_display(),
+                    "tech_refs": v._extract_refs(log.metadata),
+                    "group_key": (log.metadata or {}).get("pidx", ""),
                     "target_type": log.target_type,
                     "target_id": log.target_id,
-                    "details": log.details,
+                    "target_label": log.target_label,
+                    "details": log.metadata,
+                    "old_state": log.old_state,
+                    "new_state": log.new_state,
+                    "ip_address": log.ip_address,
                     "created_at": log.created_at,
                 }
                 for log in page_qs
@@ -711,6 +709,10 @@ class OwnerAuditLogFiltersView(APIView):
             .distinct()
             .order_by("target_type")
         )
+        actions = [
+            {"value": c[0], "label": c[1]}
+            for c in AuditLog.Action.choices
+        ]
         actors = list(
             AuditLog.objects.filter(actor__isnull=False)
             .values_list("actor__username", flat=True)
@@ -719,6 +721,7 @@ class OwnerAuditLogFiltersView(APIView):
         )
         return Response({
             "target_types": target_types,
+            "actions": actions,
             "actors": actors,
         })
 
@@ -866,6 +869,13 @@ class OwnerVerificationQueueView(APIView):
         if status_filter:
             qs = qs.filter(status=status_filter)
 
+        search = request.query_params.get("search", "").strip()
+        if search:
+            qs = qs.filter(
+                Q(organization__name__icontains=search) |
+                Q(submitted_by__username__icontains=search)
+            )
+
         return paginate_queryset(
             request, qs,
             lambda rows: VerificationRequestSerializer(
@@ -935,11 +945,13 @@ class OwnerVerificationActionView(APIView):
                 "verified_at", "verified_by", "rejection_reason", "updated_at",
             ])
 
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.ORG_VERIFY_APPROVE,
                 actor=request.user,
-                action=f"Approved verification for '{org.name}'",
-                target_type="organization",
+                target_type="Organization",
                 target_id=org.pk,
+                target_label=org.name,
+                request=request,
             )
 
             return Response({"detail": f"Organization '{org.name}' verified and activated."})
@@ -962,12 +974,14 @@ class OwnerVerificationActionView(APIView):
                 "rejection_reason", "updated_at",
             ])
 
-            AuditLog.objects.create(
+            log_action(
+                action=AuditLog.Action.ORG_VERIFY_REJECT,
                 actor=request.user,
-                action=f"Rejected verification for '{org.name}'",
-                target_type="organization",
+                target_type="Organization",
                 target_id=org.pk,
-                details={"reason": reason},
+                target_label=org.name,
+                metadata={"reason": reason},
+                request=request,
             )
 
             return Response({"detail": f"Verification for '{org.name}' rejected."})

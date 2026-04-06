@@ -28,7 +28,7 @@ from ..utils.constants import (
     STAGE_FINALIZING,
 )
 from ..utils.media_paths import incident_clip_upload_path
-from ..utils.ffmpeg_utils import extract_clip, probe_duration, validate_clip
+from ..utils.ffmpeg_utils import extract_clip, validate_clip
 
 logger = logging.getLogger(__name__)
 

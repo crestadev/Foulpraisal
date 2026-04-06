@@ -1,5 +1,8 @@
 from django.contrib import admin
-from .models import Permission, Role, RolePermission, UserRole
+from .models import (
+    Permission, Role, RolePermission, UserRole,
+    TeamManagerAssignment, AnalystAssignment, RefereeAssignment,
+)
 
 
 @admin.register(Permission)
@@ -25,3 +28,21 @@ class UserRoleAdmin(admin.ModelAdmin):
     list_display = ("user", "role")
     list_filter = ("role",)
     search_fields = ("user__username",)
+
+
+@admin.register(TeamManagerAssignment)
+class TeamManagerAssignmentAdmin(admin.ModelAdmin):
+    list_display = ("user", "team", "organization", "assigned_at")
+    list_filter = ("organization",)
+
+
+@admin.register(AnalystAssignment)
+class AnalystAssignmentAdmin(admin.ModelAdmin):
+    list_display = ("user", "match", "organization", "assigned_at")
+    list_filter = ("organization",)
+
+
+@admin.register(RefereeAssignment)
+class RefereeAssignmentAdmin(admin.ModelAdmin):
+    list_display = ("user", "match", "organization", "assigned_at")
+    list_filter = ("organization",)

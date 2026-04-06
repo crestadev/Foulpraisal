@@ -57,17 +57,15 @@ def create_reply(user, contact_req, message: str) -> tuple[ContactReply | None, 
 
     status_changed = apply_reply_status_transition(contact_req, is_sender=is_sender)
 
-    # Audit log
-    from apps.owner_portal.models import AuditLog
-    action = f"Replied to support request '{contact_req.subject}'"
-    if status_changed:
-        action += f" (status → {contact_req.status})"
-    AuditLog.objects.create(
+    from services.audit import log_action
+    from apps.roles_permissions.models import AuditLog
+    log_action(
+        action=AuditLog.Action.SUPPORT_REPLY,
         actor=user,
-        action=action,
-        target_type="contact_request",
+        target_type="ContactRequest",
         target_id=contact_req.pk,
-        details={"author_role": author_role, "reply_id": reply.pk, "status_changed": status_changed},
+        target_label=contact_req.subject,
+        metadata={"author_role": author_role, "reply_id": reply.pk, "status_changed": status_changed},
     )
 
     return reply, "", status_changed

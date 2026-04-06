@@ -10,12 +10,8 @@ from apps.subscriptions.models import Plan, OrganizationSubscription
 
 User = get_user_model()
 
-# Map old role names to new role names
-ROLE_MAP = {
-    "admin": "org_admin",
-    "analyst": "analyst",
-    "referee": "referee",
-}
+# V2 role names — the User.role field now uses the same names as roles_permissions.Role
+VALID_ROLES = {"org_admin", "analyst", "referee", "team_manager", "competition_manager"}
 
 
 class Command(BaseCommand):
@@ -47,13 +43,13 @@ class Command(BaseCommand):
             user.organization = org
             user.save(update_fields=["organization"])
 
-            # Map old role to new role
-            new_role_name = ROLE_MAP.get(user.role, "analyst")
-            role = Role.objects.filter(name=new_role_name).first()
+            # Use the user's role field directly (V2 names match)
+            role_name = user.role if user.role in VALID_ROLES else "analyst"
+            role = Role.objects.filter(name=role_name).first()
             if role and not UserRole.objects.filter(user=user).exists():
                 UserRole.objects.create(user=user, role=role)
 
             migrated += 1
-            self.stdout.write(f"  Migrated {user.username} → {org.name} as {new_role_name}")
+            self.stdout.write(f"  Migrated {user.username} → {org.name} as {role_name}")
 
         self.stdout.write(self.style.SUCCESS(f"✓ Migrated {migrated} users."))

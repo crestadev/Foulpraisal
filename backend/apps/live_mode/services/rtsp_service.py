@@ -19,10 +19,8 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from django.conf import settings
-
 from ..models import LiveSession
-from ..utils.ffmpeg_utils import find_ffmpeg, find_ffprobe, probe_duration
+from ..utils.ffmpeg_utils import find_ffmpeg, find_ffprobe
 from ..utils.media_paths import session_media_dir
 from .source_service import update_source_status
 

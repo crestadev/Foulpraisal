@@ -1,8 +1,7 @@
 import hashlib
 import os
-import secrets
 
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager as BaseUserManager
 from django.conf import settings
 from django.db import models
 from django.db.models.signals import pre_save, post_delete
@@ -17,31 +16,32 @@ def normalize_email(email: str) -> str:
     return email.strip().lower()
 
 
+class UserManager(BaseUserManager):
+    """Custom manager so createsuperuser automatically becomes system owner."""
+
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        extra_fields.setdefault("is_system_owner", True)
+        return super().create_superuser(username, email, password, **extra_fields)
+
+
 class User(AbstractUser):
     """
     Custom user extended with organization membership and system-owner flag.
-    The legacy 'role' CharField is kept for backward compatibility with
-    existing views/templates but is no longer the source of truth — the
-    new role system lives in roles_permissions.UserRole.
+    The 'role' CharField mirrors roles_permissions.UserRole for convenience.
+    The authoritative role system lives in roles_permissions.UserRole.
     """
 
     class Role(models.TextChoices):
-        ADMIN = "admin", "Administrator"
+        ORG_ADMIN = "org_admin", "Organization Admin"
+        COMPETITION_MANAGER = "competition_manager", "Competition Manager"
+        TEAM_MANAGER = "team_manager", "Team Manager"
         REFEREE = "referee", "Referee"
         ANALYST = "analyst", "Analyst"
-        COACH = "coach", "Coach"
-
-    class Visibility(models.TextChoices):
-        PRIVATE = "private", "Only me"
-        ORG_ADMIN_ONLY = "org_admin_only", "Org admin only"
-        SYSTEM_OWNER_ONLY = "system_owner_only", "System owner only"
-        ORG_ADMIN_AND_OWNER = "org_admin_and_owner", "Org admin & system owner"
 
     role = models.CharField(
         max_length=20,
         choices=Role.choices,
         default=Role.ANALYST,
-        help_text="Legacy role field. New RBAC uses roles_permissions.UserRole.",
     )
     organization = models.ForeignKey(
         "organizations.Organization",
@@ -64,30 +64,6 @@ class User(AbstractUser):
         default="",
         help_text="Optional phone number for contact purposes.",
     )
-    name_visibility = models.CharField(
-        max_length=30,
-        choices=Visibility.choices,
-        default=Visibility.ORG_ADMIN_AND_OWNER,
-        help_text="Who can see this user's full name (first + last).",
-    )
-    first_name_visibility = models.CharField(
-        max_length=30,
-        choices=Visibility.choices,
-        default=Visibility.ORG_ADMIN_AND_OWNER,
-        help_text="(Legacy) Kept for migration compat — use name_visibility.",
-    )
-    last_name_visibility = models.CharField(
-        max_length=30,
-        choices=Visibility.choices,
-        default=Visibility.ORG_ADMIN_AND_OWNER,
-        help_text="(Legacy) Kept for migration compat — use name_visibility.",
-    )
-    phone_visibility = models.CharField(
-        max_length=30,
-        choices=Visibility.choices,
-        default=Visibility.ORG_ADMIN_AND_OWNER,
-        help_text="Who can see this user's phone number.",
-    )
     theme = models.CharField(
         max_length=10,
         choices=[("light", "Light"), ("dark", "Dark")],
@@ -105,6 +81,8 @@ class User(AbstractUser):
         blank=True,
         help_text="Profile picture for organization users. Not used by system owners.",
     )
+
+    objects = UserManager()
 
     def __str__(self):
         org_name = self.organization.name if self.organization else "No Org"
@@ -186,20 +164,6 @@ class PasswordResetRequest(models.Model):
 
     def check_code(self, code: str) -> bool:
         return self.code_hash == self.hash_value(code)
-
-
-def field_visible_to(visibility: str, *, viewer_is_org_admin: bool, viewer_is_system_owner: bool) -> bool:
-    """Return True if the visibility setting allows the viewer to see a field."""
-    V = User.Visibility
-    if visibility == V.PRIVATE:
-        return False
-    if visibility == V.ORG_ADMIN_ONLY:
-        return viewer_is_org_admin
-    if visibility == V.SYSTEM_OWNER_ONLY:
-        return viewer_is_system_owner
-    if visibility == V.ORG_ADMIN_AND_OWNER:
-        return viewer_is_org_admin or viewer_is_system_owner
-    return False
 
 
 # ─── Profile picture cleanup signals ────────────────────────────────

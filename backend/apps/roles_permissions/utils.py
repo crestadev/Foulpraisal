@@ -15,13 +15,12 @@ def get_user_permissions(user):
     try:
         user_role = user.user_role
     except Exception:
-        # Fallback for users that only have the legacy accounts.User.role value.
-        from .role_constants import LEGACY_ROLE_MAP
-        mapped_role_name = LEGACY_ROLE_MAP.get(getattr(user, "role", ""), "")
-        if not mapped_role_name:
+        # Fallback: try to match the accounts.User.role field directly.
+        role_value = getattr(user, "role", "")
+        if not role_value:
             return set()
         from .models import Role
-        role = Role.objects.filter(name=mapped_role_name).first()
+        role = Role.objects.filter(name=role_value).first()
         if role is None:
             return set()
         return set(role.role_permissions.values_list("permission__codename", flat=True))
@@ -56,8 +55,17 @@ def get_user_plan_features(user):
 
 
 def user_has_permission(user, perm_codename):
-    """Check if user has a specific permission."""
-    return perm_codename in get_user_permissions(user)
+    """Check if user has a specific permission.
+    Supports both exact ('members.view:any') and unscoped ('members.view')
+    checks — an unscoped check matches any scoped variant."""
+    perms = get_user_permissions(user)
+    if perm_codename in perms:
+        return True
+    # If no scope suffix, match any scoped variant
+    if ":" not in perm_codename:
+        prefix = perm_codename + ":"
+        return any(p.startswith(prefix) for p in perms)
+    return False
 
 
 def user_has_plan_feature(user, feature_codename):

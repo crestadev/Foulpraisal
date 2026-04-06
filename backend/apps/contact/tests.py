@@ -2,17 +2,15 @@
 Tests for the support-thread reply and status transition system.
 
 Covers:
-1. Requester can reply to OPEN / IN_PROGRESS / RESOLVED threads
-2. Requester reply on RESOLVED → IN_PROGRESS (auto-reopen)
-3. Requester CANNOT reply to CLOSED thread
-4. Admin can reply to org-admin targeted threads
-5. Reply sends email notification
-6. Org-scoping: admin cannot see/reply to another org's threads
-7. Requester cannot reply to someone else's thread
-8. Sender cannot delete request that has replies
-9. Sender CAN delete request with no replies
-10. Manual status transition validation
-11. Admin reply on OPEN → IN_PROGRESS
+1. Requester can reply to OPEN threads
+2. Requester CANNOT reply to CLOSED thread
+3. Admin can reply to org-admin targeted threads
+4. Reply sends email notification
+5. Org-scoping: admin cannot see/reply to another org's threads
+6. Requester cannot reply to someone else's thread
+7. Sender cannot delete request that has replies
+8. Sender CAN delete request with no replies
+9. Manual status transition validation (OPEN ↔ CLOSED)
 """
 
 from unittest.mock import patch
@@ -55,7 +53,7 @@ class SupportThreadTestBase(TestCase):
             first_name="Admin",
             last_name="User",
             organization=cls.org,
-            role="admin",
+            role="org_admin",
         )
         cls.other_user = User.objects.create_user(
             username="other",
@@ -68,7 +66,7 @@ class SupportThreadTestBase(TestCase):
             email="oadmin@test.com",
             password="pass1234",
             organization=cls.org2,
-            role="admin",
+            role="org_admin",
         )
         cls.owner = User.objects.create_user(
             username="owner",
@@ -100,59 +98,27 @@ class StatusServiceTests(SupportThreadTestBase):
         allowed, reason = is_reply_allowed(req, is_sender=True)
         self.assertTrue(allowed)
 
-    def test_reply_allowed_on_in_progress(self):
-        req = self._make_request(status="IN_PROGRESS")
-        allowed, _ = is_reply_allowed(req, is_sender=True)
-        self.assertTrue(allowed)
-
-    def test_reply_allowed_on_resolved(self):
-        req = self._make_request(status="RESOLVED")
-        allowed, _ = is_reply_allowed(req, is_sender=True)
-        self.assertTrue(allowed)
-
     def test_reply_blocked_on_closed(self):
         req = self._make_request(status="CLOSED")
         allowed, reason = is_reply_allowed(req, is_sender=True)
         self.assertFalse(allowed)
         self.assertIn("closed", reason.lower())
 
-    def test_open_becomes_in_progress_after_reply(self):
+    def test_reply_does_not_change_status(self):
         req = self._make_request(status="OPEN")
         changed = apply_reply_status_transition(req, is_sender=True)
-        self.assertTrue(changed)
-        self.assertEqual(req.status, "IN_PROGRESS")
-
-    def test_sender_reply_on_resolved_reopens(self):
-        req = self._make_request(status="RESOLVED")
-        changed = apply_reply_status_transition(req, is_sender=True)
-        self.assertTrue(changed)
-        self.assertEqual(req.status, "IN_PROGRESS")
-
-    def test_admin_reply_on_resolved_stays_resolved(self):
-        req = self._make_request(status="RESOLVED")
-        changed = apply_reply_status_transition(req, is_sender=False)
         self.assertFalse(changed)
-        self.assertEqual(req.status, "RESOLVED")
-
-    def test_in_progress_stays_in_progress(self):
-        req = self._make_request(status="IN_PROGRESS")
-        changed = apply_reply_status_transition(req, is_sender=True)
-        self.assertFalse(changed)
-        self.assertEqual(req.status, "IN_PROGRESS")
+        self.assertEqual(req.status, "OPEN")
 
     # Manual transition tests
     def test_valid_transitions(self):
-        ok, _ = is_status_transition_allowed("OPEN", "IN_PROGRESS")
-        self.assertTrue(ok)
-        ok, _ = is_status_transition_allowed("IN_PROGRESS", "RESOLVED")
-        self.assertTrue(ok)
-        ok, _ = is_status_transition_allowed("RESOLVED", "CLOSED")
+        ok, _ = is_status_transition_allowed("OPEN", "CLOSED")
         self.assertTrue(ok)
         ok, _ = is_status_transition_allowed("CLOSED", "OPEN")
         self.assertTrue(ok)
 
-    def test_invalid_transition_closed_to_resolved(self):
-        ok, reason = is_status_transition_allowed("CLOSED", "RESOLVED")
+    def test_invalid_transition(self):
+        ok, reason = is_status_transition_allowed("OPEN", "OPEN")
         self.assertFalse(ok)
         self.assertIn("Cannot transition", reason)
 
@@ -161,19 +127,11 @@ class ReplyServiceTests(SupportThreadTestBase):
     """Unit tests for reply_service functions."""
 
     def test_sender_can_reply(self):
-        req = self._make_request(status="IN_PROGRESS")
+        req = self._make_request(status="OPEN")
         reply, error, status_changed = create_reply(self.sender, req, "follow up")
         self.assertIsNotNone(reply)
         self.assertEqual(error, "")
         self.assertEqual(reply.author_role, "analyst")
-
-    def test_sender_reply_on_resolved_reopens(self):
-        req = self._make_request(status="RESOLVED")
-        reply, error, status_changed = create_reply(self.sender, req, "not fixed yet")
-        self.assertIsNotNone(reply)
-        self.assertTrue(status_changed)
-        req.refresh_from_db()
-        self.assertEqual(req.status, "IN_PROGRESS")
 
     def test_sender_blocked_on_closed(self):
         req = self._make_request(status="CLOSED")
@@ -193,9 +151,6 @@ class ReplyServiceTests(SupportThreadTestBase):
         reply, error, status_changed = create_reply(self.admin, req, "We'll look into it")
         self.assertIsNotNone(reply)
         self.assertEqual(reply.author_role, "Organization Admin")
-        self.assertTrue(status_changed)  # OPEN → IN_PROGRESS
-        req.refresh_from_db()
-        self.assertEqual(req.status, "IN_PROGRESS")
 
     def test_other_org_admin_cannot_reply(self):
         req = self._make_request(status="OPEN", target_type="ORG_ADMIN")
@@ -233,7 +188,7 @@ class APIViewTests(SupportThreadTestBase):
     # ── Reply endpoint ─────────────────────────────────────
 
     def test_sender_reply_api(self):
-        req = self._make_request(status="IN_PROGRESS")
+        req = self._make_request(status="OPEN")
         self.client.force_authenticate(user=self.sender)
         resp = self.client.post(f"/api/contact/requests/{req.pk}/reply/", {"message": "bump"})
         self.assertEqual(resp.status_code, 201)
@@ -244,16 +199,6 @@ class APIViewTests(SupportThreadTestBase):
         self.client.force_authenticate(user=self.sender)
         resp = self.client.post(f"/api/contact/requests/{req.pk}/reply/", {"message": "help"})
         self.assertEqual(resp.status_code, 403)
-
-    def test_sender_reply_on_resolved_reopens_api(self):
-        req = self._make_request(status="RESOLVED")
-        self.client.force_authenticate(user=self.sender)
-        resp = self.client.post(f"/api/contact/requests/{req.pk}/reply/", {"message": "not fixed"})
-        self.assertEqual(resp.status_code, 201)
-        self.assertTrue(resp.data.get("status_changed"))
-        self.assertEqual(resp.data.get("new_status"), "IN_PROGRESS")
-        req.refresh_from_db()
-        self.assertEqual(req.status, "IN_PROGRESS")
 
     def test_unrelated_user_reply_api(self):
         req = self._make_request(status="OPEN")
@@ -270,7 +215,7 @@ class APIViewTests(SupportThreadTestBase):
         self.assertEqual(resp.status_code, 204)
 
     def test_sender_cannot_delete_with_replies(self):
-        req = self._make_request(status="IN_PROGRESS")
+        req = self._make_request(status="OPEN")
         ContactReply.objects.create(
             request=req,
             author=self.sender,
@@ -290,7 +235,7 @@ class APIViewTests(SupportThreadTestBase):
         self.client.force_authenticate(user=self.admin)
         resp = self.client.patch(
             f"/api/contact/org-requests/{req.pk}/status/",
-            {"status": "IN_PROGRESS"},
+            {"status": "CLOSED"},
             format="json",
         )
         self.assertIn(resp.status_code, [200, 403])  # depends on permission mock scope

@@ -1,11 +1,5 @@
 from rest_framework import serializers
-from .models import Plan, PlanFeature, PlanFeatureMapping, OrganizationSubscription, SubscriptionHistory, PaymentRecord, Invoice
-
-
-class PlanFeatureSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = PlanFeature
-        fields = ("id", "codename", "name", "description")
+from .models import Plan, OrganizationSubscription, SubscriptionHistory, PaymentRecord, Invoice
 
 
 class PlanSerializer(serializers.ModelSerializer):
@@ -38,8 +32,8 @@ class OrganizationSubscriptionSerializer(serializers.ModelSerializer):
         model = OrganizationSubscription
         fields = (
             "id", "organization", "organization_name", "plan", "plan_name",
-            "plan_price", "status", "started_at", "expires_at", "updated_at",
-            "plan_features", "member_count", "usage_info",
+            "plan_price", "status", "started_at", "expires_at", "auto_renew",
+            "renewal_grace_until", "updated_at", "plan_features", "member_count", "usage_info",
         )
         read_only_fields = ("id", "organization", "started_at")
 

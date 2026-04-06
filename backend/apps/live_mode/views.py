@@ -37,7 +37,7 @@ from .services.storage_service import (
     delete_incident as svc_delete_incident,
     delete_session as svc_delete_session,
 )
-from apps.roles_permissions.permission_service import is_referee, is_system_owner
+from apps.roles_permissions.permission_service import is_referee, is_system_owner, is_org_admin, is_competition_manager
 from services.audit import log_action
 from .utils.constants import (
     PRE_TRIGGER_SECONDS, POST_TRIGGER_SECONDS, MIN_BUFFER_SECONDS,
@@ -53,8 +53,8 @@ def _get_session_for_user(user, session_id):
     if not org:
         return None
     qs = LiveSession.objects.filter(pk=session_id, organization=org)
-    # Referees can only access their own sessions
-    if is_referee(user) and not is_system_owner(user):
+    # Referees can only access their own sessions (unless admin/CM)
+    if is_referee(user) and not is_system_owner(user) and not is_org_admin(user) and not is_competition_manager(user):
         qs = qs.filter(created_by=user)
     return qs.first()
 
@@ -93,7 +93,7 @@ class SessionListCreateView(APIView):
             return Response([], status=status.HTTP_200_OK)
         qs = LiveSession.objects.filter(organization=org)
         # Referees only see their own sessions
-        if is_referee(request.user) and not is_system_owner(request.user):
+        if is_referee(request.user) and not is_system_owner(request.user) and not is_org_admin(request.user) and not is_competition_manager(request.user):
             qs = qs.filter(created_by=request.user)
         return Response(
             LiveSessionSerializer(qs, many=True, context={"request": request}).data
@@ -417,11 +417,11 @@ class SessionDeleteView(APIView):
         if not session:
             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # Referees can only delete sessions they created
-        from apps.roles_permissions.permission_service import is_org_admin
-        if not is_org_admin(request.user) and session.created_by_id != request.user.pk:
+        # Only org_admin or competition_manager can delete sessions (no creator authority)
+        from apps.roles_permissions.permission_service import is_org_admin, is_competition_manager
+        if not is_org_admin(request.user) and not is_competition_manager(request.user) and not is_system_owner(request.user):
             return Response(
-                {"detail": "You can only delete sessions you created."},
+                {"detail": "Only admins and competition managers can delete sessions."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -1102,7 +1102,7 @@ class SaveToMatchView(APIView):
 class WatchableSessionsView(APIView):
     """
     GET /api/live/watch/ — list running org_only/public sessions in the user's org.
-    Any authenticated org member can call this (analyst, referee, org_admin).
+    Any authenticated org member can call this.
     """
     permission_classes = [IsAuthenticated]
 

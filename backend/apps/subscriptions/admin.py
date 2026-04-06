@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Plan, PlanFeature, PlanFeatureMapping, OrganizationSubscription, SubscriptionHistory, PaymentRecord, Invoice, Usage
+from .models import Plan, PlanFeature, PlanFeatureMapping, OrganizationSubscription, SubscriptionHistory, Invoice, Usage
 
 
 class PlanFeatureMappingInline(admin.TabularInline):

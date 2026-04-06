@@ -14,8 +14,6 @@ class ContactRequest(models.Model):
 
     class Status(models.TextChoices):
         OPEN = "OPEN", "Open"
-        IN_PROGRESS = "IN_PROGRESS", "In Progress"
-        RESOLVED = "RESOLVED", "Resolved"
         CLOSED = "CLOSED", "Closed"
 
     # ── Category choices ─────────────────────────────

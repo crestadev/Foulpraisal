@@ -18,12 +18,11 @@ import shutil
 from pathlib import Path
 
 from django.conf import settings
-from django.db import models
 from django.utils import timezone
 
 from apps.analysis.models import MatchFoulIncident, PitchCalibration
 from apps.live_mode.models import LiveSession, LiveMatchEvent, LiveIncident
-from apps.matches.models import Match, MatchTeamAssignment, MatchEvent
+from apps.matches.models import Match, MatchEvent
 
 logger = logging.getLogger(__name__)
 

@@ -7,15 +7,21 @@ from datetime import timedelta, date
 from django.db import transaction
 from django.utils import timezone
 
+import uuid
+
 from apps.subscriptions.models import (
     Plan,
     OrganizationSubscription,
+    PaymentRecord,
     SubscriptionHistory,
     Usage,
 )
 
 PREMIUM_DURATION_DAYS = 365
+TESTING_MODE = False  # Set to True for 1-minute testing durations
+TESTING_DURATION = timedelta(minutes=1)
 FREE_UPLOAD_LIMIT = 5
+FREE_ANALYSIS_LIMIT = 5
 MONTHLY_RESET_DAYS = 30
 
 
@@ -66,8 +72,9 @@ def reset_monthly_usage_if_needed(organization):
     days_since_reset = (today - usage.last_reset_date).days
     if days_since_reset >= MONTHLY_RESET_DAYS:
         usage.uploads_used = 0
+        usage.analysis_runs_used = 0
         usage.last_reset_date = today
-        usage.save(update_fields=["uploads_used", "last_reset_date"])
+        usage.save(update_fields=["uploads_used", "analysis_runs_used", "last_reset_date"])
     return usage
 
 
@@ -118,6 +125,56 @@ def increment_usage(organization):
     return usage
 
 
+def can_run_analysis(organization):
+    """
+    Check if the org can start/re-run an analysis job.
+    Premium: always True.
+    Free: True if analysis_runs_used < analysis_limit.
+    Returns (allowed: bool, reason: str or None, usage_info: dict).
+    """
+    sub = get_subscription(organization)
+    plan = sub.plan if sub else None
+    premium = sub is not None and sub.is_premium_valid
+
+    if premium:
+        return True, None, {"analysis_runs_used": None, "analysis_limit": None, "is_premium": True}
+
+    usage = reset_monthly_usage_if_needed(organization)
+    limit = plan.analysis_limit if plan and plan.analysis_limit else FREE_ANALYSIS_LIMIT
+
+    if usage.analysis_runs_used >= limit:
+        next_reset = usage.last_reset_date + timedelta(days=MONTHLY_RESET_DAYS)
+        reset_str = next_reset.strftime("%B %d, %Y")
+        return (
+            False,
+            f"Your free {limit} analysis runs have been used this month. Resets on {reset_str}. Upgrade to Premium for unlimited analysis.",
+            {
+                "analysis_runs_used": usage.analysis_runs_used,
+                "analysis_limit": limit,
+                "reset_date": next_reset.isoformat(),
+                "is_premium": False,
+            },
+        )
+
+    return (
+        True,
+        None,
+        {
+            "analysis_runs_used": usage.analysis_runs_used,
+            "analysis_limit": limit,
+            "is_premium": False,
+        },
+    )
+
+
+def increment_analysis_usage(organization):
+    """Increment the analysis run counter after a successful start."""
+    usage = _get_or_create_usage(organization)
+    usage.analysis_runs_used += 1
+    usage.save(update_fields=["analysis_runs_used"])
+    return usage
+
+
 def get_usage_info(organization):
     """Return usage stats for display."""
     sub = get_subscription(organization)
@@ -128,17 +185,22 @@ def get_usage_info(organization):
         return {
             "uploads_used": None,
             "upload_limit": None,
+            "analysis_runs_used": None,
+            "analysis_limit": None,
             "reset_date": None,
             "is_premium": True,
         }
 
     usage = reset_monthly_usage_if_needed(organization)
     limit = plan.upload_limit if plan and plan.upload_limit else FREE_UPLOAD_LIMIT
+    analysis_lim = plan.analysis_limit if plan and plan.analysis_limit else FREE_ANALYSIS_LIMIT
     next_reset = usage.last_reset_date + timedelta(days=MONTHLY_RESET_DAYS)
 
     return {
         "uploads_used": usage.uploads_used,
         "upload_limit": limit,
+        "analysis_runs_used": usage.analysis_runs_used,
+        "analysis_limit": analysis_lim,
         "reset_date": next_reset.isoformat(),
         "is_premium": False,
     }
@@ -202,7 +264,7 @@ def activate_premium(organization, performed_by=None, notes="", duration_days=No
             defaults={
                 "plan": premium_plan,
                 "status": OrganizationSubscription.Status.ACTIVE,
-                "expires_at": now + timedelta(days=duration),
+                "expires_at": now + (TESTING_DURATION if TESTING_MODE else timedelta(days=duration)),
             },
         )
 
@@ -215,9 +277,9 @@ def activate_premium(organization, performed_by=None, notes="", duration_days=No
                 and sub.expires_at
                 and sub.expires_at > now
             ):
-                sub.expires_at = sub.expires_at + timedelta(days=duration)
+                sub.expires_at = sub.expires_at + (TESTING_DURATION if TESTING_MODE else timedelta(days=duration))
             else:
-                sub.expires_at = now + timedelta(days=duration)
+                sub.expires_at = now + (TESTING_DURATION if TESTING_MODE else timedelta(days=duration))
 
             sub.plan = premium_plan
             sub.status = OrganizationSubscription.Status.ACTIVE
@@ -268,6 +330,13 @@ def downgrade_to_free(organization, performed_by=None, notes=""):
             notes=notes or f"Downgraded from {old_plan_name} to Free.",
         )
 
+        # Reset usage counters so free-plan limits start fresh
+        usage = _get_or_create_usage(organization)
+        usage.uploads_used = 0
+        usage.analysis_runs_used = 0
+        usage.last_reset_date = date.today()
+        usage.save(update_fields=["uploads_used", "analysis_runs_used", "last_reset_date"])
+
     return sub
 
 
@@ -284,6 +353,13 @@ def expire_subscription(organization, performed_by=None, notes=""):
             sub.plan = free_plan
         sub.status = OrganizationSubscription.Status.EXPIRED
         sub.save(update_fields=["plan", "status", "updated_at"])
+
+        # Reset usage counters so free-plan limits start fresh
+        usage = _get_or_create_usage(organization)
+        usage.uploads_used = 0
+        usage.analysis_runs_used = 0
+        usage.last_reset_date = date.today()
+        usage.save(update_fields=["uploads_used", "analysis_runs_used", "last_reset_date"])
 
         SubscriptionHistory.objects.create(
             organization=organization,
@@ -328,7 +404,8 @@ def reconcile_expired_subscriptions():
         old_plan = sub.plan.display_name
         sub.plan = free_plan
         sub.status = OrganizationSubscription.Status.EXPIRED
-        sub.save(update_fields=["plan", "status", "updated_at"])
+        sub.renewal_grace_until = None
+        sub.save(update_fields=["plan", "status", "renewal_grace_until", "updated_at"])
 
         SubscriptionHistory.objects.create(
             organization=sub.organization,
@@ -338,4 +415,67 @@ def reconcile_expired_subscriptions():
         )
         count += 1
 
+    # Also reconcile pending_renewal subs whose grace period has expired
+    grace_expired_subs = OrganizationSubscription.objects.filter(
+        plan__name="premium",
+        status=OrganizationSubscription.Status.PENDING_RENEWAL,
+        renewal_grace_until__isnull=False,
+        renewal_grace_until__lt=now,
+    )
+    for sub in grace_expired_subs:
+        old_plan = sub.plan.display_name
+        sub.plan = free_plan
+        sub.status = OrganizationSubscription.Status.EXPIRED
+        sub.renewal_grace_until = None
+        sub.save(update_fields=["plan", "status", "renewal_grace_until", "updated_at"])
+
+        SubscriptionHistory.objects.create(
+            organization=sub.organization,
+            plan=free_plan,
+            action="grace_expired",
+            notes=f"Batch reconciliation. Grace period expired without payment. Was: {old_plan}.",
+        )
+        count += 1
+
     return count
+
+
+def send_renewal_payment_email(subscription):
+    """
+    Send a Khalti payment link email to the org admin when subscription enters
+    the renewal grace period. Called from OrganizationSubscription.check_expiry().
+    """
+    import logging
+    logger = logging.getLogger(__name__)
+
+    org = subscription.organization
+
+    try:
+        from apps.subscriptions.services.notification_service import send_renewal_payment_link_email
+        send_renewal_payment_link_email(
+            organization=org,
+            subscription=subscription,
+        )
+        logger.info("Renewal payment link email sent for org=%s", org.name)
+    except Exception as exc:
+        logger.error("Failed to send renewal payment email for org=%s: %s", org.name, exc)
+
+
+def complete_renewal_payment(subscription):
+    """
+    Called after a successful Khalti payment for a renewal.
+    Clears the grace period and re-activates the subscription.
+    """
+    now = timezone.now()
+    renewal_period = TESTING_DURATION if TESTING_MODE else timedelta(days=subscription.plan.duration_days or PREMIUM_DURATION_DAYS)
+    subscription.status = OrganizationSubscription.Status.ACTIVE
+    subscription.expires_at = now + renewal_period
+    subscription.renewal_grace_until = None
+    subscription.save(update_fields=["status", "expires_at", "renewal_grace_until", "updated_at"])
+
+    SubscriptionHistory.objects.create(
+        organization=subscription.organization,
+        plan=subscription.plan,
+        action="renewed_via_payment",
+        notes=f"Renewed via Khalti payment. New expiry: {subscription.expires_at.strftime('%Y-%m-%d')}.",
+    )

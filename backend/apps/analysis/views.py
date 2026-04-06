@@ -8,6 +8,7 @@ from django.conf import settings as django_settings
 from django.utils import timezone
 from apps.roles_permissions.permissions import OrgAccessActive
 from apps.roles_permissions.utils import user_has_permission, user_has_plan_feature, get_user_organization
+from apps.subscriptions.services.subscription_service import can_run_analysis, increment_analysis_usage
 from apps.matches.models import Match
 from apps.matches.views import _org_match_queryset
 from .models import AnalysisJob, FoulCandidate, FoulReviewJob, MatchFoulIncident, PitchCalibration
@@ -33,18 +34,33 @@ def _has_active_live_session(user, match=None):
 
 
 def _analysis_qs(user, base_qs=None):
-    """Filter AnalysisJob queryset based on user org + permissions."""
+    """Filter AnalysisJob queryset based on user org + role. No creator fallbacks."""
     qs = base_qs if base_qs is not None else AnalysisJob.objects.all()
     org = get_user_organization(user)
     if getattr(user, "is_system_owner", False) and not org:
         return qs
-    if org:
-        qs = qs.filter(match__organization=org)
-    else:
-        qs = qs.filter(requested_by=user)
+    if not org:
+        return qs.none()
+    qs = qs.filter(match__organization=org)
     if not user_has_permission(user, "analysis.view"):
-        qs = qs.filter(requested_by=user)
-    return qs
+        return qs.none()
+    # Scoped roles: only see analysis for matches they can access
+    visible_match_ids = _org_match_queryset(user).values_list("pk", flat=True)
+    return qs.filter(match_id__in=visible_match_ids)
+
+
+def _scoped_match_qs(user, base_qs):
+    """Scope any match-linked queryset to the user's org + role-visible matches."""
+    org = get_user_organization(user)
+    if getattr(user, "is_system_owner", False) and not org:
+        return base_qs
+    if not org:
+        return base_qs.none()
+    base_qs = base_qs.filter(match__organization=org)
+    if not user_has_permission(user, "analysis.view"):
+        return base_qs.none()
+    visible_match_ids = _org_match_queryset(user).values_list("pk", flat=True)
+    return base_qs.filter(match_id__in=visible_match_ids)
 
 
 class StartAnalysisView(APIView):
@@ -72,10 +88,24 @@ class StartAnalysisView(APIView):
                 status=status.HTTP_409_CONFLICT,
             )
 
+        # Analysis run limit check (Free: 5/month, Premium: unlimited)
+        org = get_user_organization(request.user)
+        if org:
+            allowed, reason, usage_info = can_run_analysis(org)
+            if not allowed:
+                return Response(
+                    {"detail": reason, "code": "analysis_limit_reached", "usage": usage_info},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         try:
             job = services.start_analysis(match, request.user)
         except ValueError as e:
             return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
+
+        # Increment analysis usage after successful start
+        if org:
+            increment_analysis_usage(org)
 
         serializer = AnalysisJobSerializer(job, context={"request": request})
         return Response(serializer.data, status=status.HTTP_201_CREATED)
@@ -159,9 +189,7 @@ class CalibrationView(APIView):
             return None
 
     def get(self, request, match_id):
-        denied = self._check_perm(request)
-        if denied:
-            return denied
+        # Read access: anyone who can view the match
         match = self._get_match(request, match_id)
         if match is None:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -455,17 +483,8 @@ class MatchFoulReviewListView(generics.ListAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        org = get_user_organization(user)
         qs = FoulReviewJob.objects.filter(match_id=self.kwargs["match_id"])
-        if getattr(user, "is_system_owner", False) and not org:
-            return qs
-        if org:
-            qs = qs.filter(match__organization=org)
-        else:
-            qs = qs.filter(match__uploaded_by=user)
-        if not user_has_permission(user, "analysis.view"):
-            qs = qs.filter(match__uploaded_by=user)
-        return qs
+        return _scoped_match_qs(user, qs)
 
 
 class CancelFoulReviewView(APIView):
@@ -526,26 +545,13 @@ class FoulCandidateListView(generics.ListAPIView):
             return FoulCandidate.objects.none()
 
         qs = FoulCandidate.objects.filter(match_id=match_id, foul_review_job=latest_job)
-        org = get_user_organization(user)
-        if not (getattr(user, "is_system_owner", False) and not org):
-            if org:
-                qs = qs.filter(match__organization=org)
-            else:
-                qs = qs.filter(match__uploaded_by=user)
-        if not user_has_permission(user, "analysis.view"):
-            qs = qs.filter(match__uploaded_by=user)
+        qs = _scoped_match_qs(user, qs)
 
         # Auto-backfill if no candidates exist but result_json is available
         if not qs.exists() and latest_job.result_json:
             services.backfill_foul_candidates(latest_job)
             qs = FoulCandidate.objects.filter(match_id=match_id, foul_review_job=latest_job)
-            if not (getattr(user, "is_system_owner", False) and not org):
-                if org:
-                    qs = qs.filter(match__organization=org)
-                else:
-                    qs = qs.filter(match__uploaded_by=user)
-            if not user_has_permission(user, "analysis.view"):
-                qs = qs.filter(match__uploaded_by=user)
+            qs = _scoped_match_qs(user, qs)
 
         return qs.select_related("reviewed_by")
 
@@ -565,7 +571,7 @@ class FoulCandidateReviewView(APIView):
         org = get_user_organization(request.user)
         if org and candidate.match.organization_id != org.pk:
             return Response({"detail": "Not authorised."}, status=status.HTTP_403_FORBIDDEN)
-        if not user_has_permission(request.user, "matches.view") and candidate.match.uploaded_by != request.user:
+        if not user_has_permission(request.user, "analysis.view"):
             return Response({"detail": "Not authorised."}, status=status.HTTP_403_FORBIDDEN)
 
         review_status = request.data.get("review_status")
@@ -608,12 +614,4 @@ class MatchFoulIncidentListView(generics.ListAPIView):
         user = self.request.user
         match_id = self.kwargs["match_id"]
         qs = MatchFoulIncident.objects.filter(match_id=match_id)
-        org = get_user_organization(user)
-        if not (getattr(user, "is_system_owner", False) and not org):
-            if org:
-                qs = qs.filter(match__organization=org)
-            else:
-                qs = qs.filter(match__uploaded_by=user)
-            if not user_has_permission(user, "analysis.view"):
-                qs = qs.filter(match__uploaded_by=user)
-        return qs
+        return _scoped_match_qs(user, qs)

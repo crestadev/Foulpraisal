@@ -11,44 +11,52 @@ from apps.matches.models import Team, MatchTeamAssignment, Match
 from apps.matches.services.public_match_service import public_match_qs, public_team_ids
 
 
-def listed_teams(*, search=None):
+def listed_teams(*, org_slug=None, search=None):
     """Return teams that have at least one public match, optionally filtered."""
-    qs = Team.objects.filter(id__in=public_team_ids()).order_by("name")
+    qs = Team.objects.filter(id__in=public_team_ids(org_slug)).order_by("name")
     if search:
         qs = qs.filter(Q(name__icontains=search) | Q(short_name__icontains=search))
     return qs
 
 
-def featured_teams(limit=8):
+def featured_teams(limit=8, org_slug=None):
     """Return teams ranked by number of public match appearances."""
+    base_filter = dict(
+        match__visibility=Match.Visibility.PUBLIC,
+        match__is_archived=False,
+        team__isnull=False,
+    )
+    if org_slug:
+        base_filter["match__organization__slug"] = org_slug
     raw_ids = (
         MatchTeamAssignment.objects
-        .filter(
-            match__visibility=Match.Visibility.PUBLIC,
-            match__is_archived=False,
-            team__isnull=False,
-        )
+        .filter(**base_filter)
         .values_list("team_id", flat=True)
     )
     top_ids = [tid for tid, _ in Counter(raw_ids).most_common(limit)]
     return Team.objects.filter(id__in=top_ids)
 
 
-def search_teams(q):
+def search_teams(q, org_slug=None):
     """Search public-visible teams by name or short_name (min 2 chars)."""
     if not q or len(q) < 2:
         return Team.objects.none()
-    return listed_teams(search=q)[:20]
+    return listed_teams(org_slug=org_slug, search=q)[:20]
 
 
-def team_public_matches(team):
+def team_public_matches(team, org_slug=None):
     """Return all public matches for *team*, newest first."""
-    match_ids = MatchTeamAssignment.objects.filter(
+    base_filter = dict(
         team=team,
         match__visibility=Match.Visibility.PUBLIC,
         match__is_archived=False,
+    )
+    if org_slug:
+        base_filter["match__organization__slug"] = org_slug
+    match_ids = MatchTeamAssignment.objects.filter(
+        **base_filter
     ).values_list("match_id", flat=True)
-    return public_match_qs().filter(id__in=match_ids).order_by("-created_at")
+    return public_match_qs(org_slug).filter(id__in=match_ids).order_by("-created_at")
 
 
 def team_stats(team, matches_qs=None):

@@ -4,7 +4,8 @@ from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.owner_portal.models import AuditLog
+from services.audit import log_action
+from apps.roles_permissions.models import AuditLog
 from apps.roles_permissions.decorators import permission_required
 from apps.roles_permissions.utils import user_has_permission
 from .models import Organization, OrganizationVerificationRequest
@@ -142,11 +143,13 @@ class VerificationSubmitView(APIView):
             "rejection_reason", "updated_at",
         ])
 
-        AuditLog.objects.create(
+        log_action(
+            action=AuditLog.Action.ORG_VERIFY_SUBMIT,
             actor=request.user,
-            action=f"Submitted verification request for '{org.name}'",
-            target_type="organization",
+            target_type="Organization",
             target_id=org.pk,
+            target_label=org.name,
+            request=request,
         )
 
         return Response(

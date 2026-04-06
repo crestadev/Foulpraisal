@@ -3,10 +3,7 @@ Invoice generation service — creates Invoice records and PDF files.
 """
 import io
 import logging
-import os
-from datetime import datetime
 
-from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils import timezone
 
@@ -16,7 +13,7 @@ from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Spacer, Paragraph
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
-from apps.subscriptions.models import Invoice, PaymentRecord
+from apps.subscriptions.models import Invoice
 
 logger = logging.getLogger(__name__)
 

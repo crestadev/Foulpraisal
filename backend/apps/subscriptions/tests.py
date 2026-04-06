@@ -17,9 +17,9 @@ Covers:
  - No duplicate invoices for same payment
 """
 from datetime import timedelta
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
-from django.test import TestCase, TransactionTestCase
+from django.test import TestCase
 from django.utils import timezone
 from rest_framework.test import APIClient
 

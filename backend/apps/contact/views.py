@@ -254,6 +254,14 @@ class OwnerContactRequestsView(APIView):
             target_type=ContactRequest.TargetType.PRODUCT_SUPPORT,
         ).annotate(reply_count=models.Count("replies")).order_by('-created_at')
 
+        search = request.query_params.get("search", "").strip()
+        if search:
+            qs = qs.filter(
+                models.Q(sender_name__icontains=search) |
+                models.Q(sender_email__icontains=search) |
+                models.Q(subject__icontains=search)
+            )
+
         def serialize(page_qs):
             data = ContactRequestSerializer(page_qs, many=True).data
             for item, obj in zip(data, page_qs):
@@ -274,6 +282,14 @@ class OwnerAllContactRequestsView(APIView):
         qs = ContactRequest.objects.all().annotate(
             reply_count=models.Count("replies")
         ).order_by('-created_at')
+
+        search = request.query_params.get("search", "").strip()
+        if search:
+            qs = qs.filter(
+                models.Q(sender_name__icontains=search) |
+                models.Q(sender_email__icontains=search) |
+                models.Q(subject__icontains=search)
+            )
 
         def serialize(page_qs):
             data = ContactRequestSerializer(page_qs, many=True).data
@@ -477,16 +493,17 @@ class ContactRequestDeleteView(APIView):
         target_type = contact_req.target_type
         req_id = contact_req.pk
 
-        contact_req.delete()  # CASCADE removes replies
+        contact_req.delete()
 
-        # Audit log
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.SUPPORT_DELETE,
             actor=user,
-            action=f"Deleted support request '{subject}'",
-            target_type="contact_request",
+            target_type="ContactRequest",
             target_id=req_id,
-            details={"target_type": target_type},
+            target_label=subject,
+            metadata={"target_type": target_type},
         )
 
         return Response({"detail": "Request deleted."}, status=status.HTTP_200_OK)
@@ -556,9 +573,7 @@ class ContactRequestReplyView(APIView):
     Add a reply to a contact request.
 
     Rules:
-    - OPEN / IN_PROGRESS / RESOLVED → reply allowed
-    - Requester reply on RESOLVED → auto-reopens to IN_PROGRESS
-    - Admin reply on RESOLVED → keeps RESOLVED
+    - OPEN → reply allowed
     - CLOSED → reply blocked
     """
     permission_classes = [permissions.IsAuthenticated]

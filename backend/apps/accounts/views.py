@@ -5,7 +5,6 @@ from rest_framework.views import APIView
 
 from apps.roles_permissions.decorators import permission_required
 from apps.roles_permissions.models import Role, UserRole
-from .models import field_visible_to
 from .serializers import (
     EmailChangeInitiateSerializer,
     EmailChangeVerifySerializer,
@@ -133,13 +132,6 @@ class MemberListView(APIView):
             return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
         members = User.objects.filter(organization=org, is_system_owner=False).select_related("user_role__role")
 
-        viewer_is_org_admin = False
-        try:
-            viewer_is_org_admin = request.user.user_role.role.name == "org_admin"
-        except Exception:
-            pass
-        viewer_is_system_owner = request.user.is_system_owner
-
         data = []
         for m in members:
             role_name = ""
@@ -151,15 +143,13 @@ class MemberListView(APIView):
                 role_name = m.role
                 role_display = m.get_role_display()
 
-            vis_kwargs = dict(viewer_is_org_admin=viewer_is_org_admin, viewer_is_system_owner=viewer_is_system_owner)
-            name_visible = field_visible_to(m.name_visibility, **vis_kwargs)
             data.append({
                 "id": m.id,
                 "username": m.username,
                 "email": m.email,
-                "first_name": m.first_name if name_visible else "",
-                "last_name": m.last_name if name_visible else "",
-                "phone": m.phone if field_visible_to(m.phone_visibility, **vis_kwargs) else "",
+                "first_name": m.first_name,
+                "last_name": m.last_name,
+                "phone": m.phone,
                 "role_name": role_name,
                 "role_display_name": role_display,
                 "is_active_member": m.is_active_member,
@@ -184,19 +174,6 @@ class MemberDetailView(APIView):
         except User.DoesNotExist:
             return Response({"detail": "Member not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # If viewing yourself, show everything
-        is_self = request.user.pk == m.pk
-        viewer_is_org_admin = False
-        try:
-            viewer_is_org_admin = request.user.user_role.role.name == "org_admin"
-        except Exception:
-            pass
-        viewer_is_system_owner = request.user.is_system_owner
-
-        vis_kwargs = dict(viewer_is_org_admin=viewer_is_org_admin, viewer_is_system_owner=viewer_is_system_owner)
-        name_allowed = is_self or field_visible_to(m.name_visibility, **vis_kwargs)
-        phone_allowed = is_self or field_visible_to(m.phone_visibility, **vis_kwargs)
-
         role_name = role_display = ""
         try:
             role_name = m.user_role.role.name
@@ -209,15 +186,13 @@ class MemberDetailView(APIView):
             "id": m.id,
             "username": m.username,
             "email": m.email,
-            "first_name": m.first_name if name_allowed else None,
-            "last_name": m.last_name if name_allowed else None,
-            "phone": m.phone if phone_allowed else None,
+            "first_name": m.first_name,
+            "last_name": m.last_name,
+            "phone": m.phone,
             "role_name": role_name,
             "role_display_name": role_display,
             "is_active_member": m.is_active_member,
             "date_joined": m.date_joined,
-            "name_hidden": not name_allowed,
-            "phone_hidden": not phone_allowed,
             "profile_picture_url": request.build_absolute_uri(m.profile_picture.url) if m.profile_picture else None,
         })
 
@@ -305,13 +280,16 @@ class MemberDeactivateView(APIView):
         member.is_active = False
         member.save(update_fields=["is_active_member", "is_active"])
 
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.MEMBER_DEACTIVATE,
             actor=request.user,
-            action=f"Deactivated member '{member.username}'",
-            target_type="user",
+            target_type="User",
             target_id=member.pk,
-            details={"organization": org.name if org else None},
+            target_label=member.username,
+            metadata={"organization": org.name if org else None},
+            request=request,
         )
         return Response({"detail": "Member deactivated."})
 
@@ -331,13 +309,16 @@ class MemberActivateView(APIView):
         member.is_active = True
         member.save(update_fields=["is_active_member", "is_active"])
 
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.MEMBER_ACTIVATE,
             actor=request.user,
-            action=f"Reactivated member '{member.username}'",
-            target_type="user",
+            target_type="User",
             target_id=member.pk,
-            details={"organization": org.name if org else None},
+            target_label=member.username,
+            metadata={"organization": org.name if org else None},
+            request=request,
         )
         return Response({"detail": "Member activated."})
 
@@ -364,13 +345,16 @@ class MemberRemoveView(APIView):
         except ValueError as e:
             return Response({"detail": str(e)}, status=status.HTTP_409_CONFLICT)
 
-        from apps.owner_portal.models import AuditLog
-        AuditLog.objects.create(
+        from services.audit import log_action
+        from apps.roles_permissions.models import AuditLog
+        log_action(
+            action=AuditLog.Action.MEMBER_REMOVE,
             actor=request.user,
-            action=f"Permanently removed member '{username}'",
-            target_type="user",
+            target_type="User",
             target_id=member_pk,
-            details={"organization": org.name if org else None},
+            target_label=username,
+            metadata={"organization": org.name if org else None},
+            request=request,
         )
         return Response(status=status.HTTP_204_NO_CONTENT)
 

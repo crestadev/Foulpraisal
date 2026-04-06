@@ -8,6 +8,8 @@ urlpatterns = [
     path("plans/", views.PlanListView.as_view(), name="plan-list"),
     path("me/", views.MySubscriptionView.as_view(), name="my-subscription"),
     path("upgrade/", views.UpgradeSubscriptionView.as_view(), name="upgrade"),
+    path("cancel/", views.CancelSubscriptionView.as_view(), name="cancel"),
+    path("auto-renew/", views.ToggleAutoRenewView.as_view(), name="auto-renew"),
     path("history/", views.SubscriptionHistoryView.as_view(), name="history"),
     # Khalti payment endpoints
     path("pay/initiate/", payment_views.InitiatePaymentView.as_view(), name="pay-initiate"),

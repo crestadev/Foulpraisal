@@ -163,15 +163,15 @@ FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
 # Platform support contact (used by contact app)
 FOULPRAISAL_SUPPORT = {
-    "email": os.getenv("SUPPORT_EMAIL", "nameofdeev@gmail.com"),
-    "phone": os.getenv("SUPPORT_PHONE", "+977 9803771696"),
-    "whatsapp": os.getenv("SUPPORT_WHATSAPP", "+977 9803771696"),
+    "email": os.getenv("SUPPORT_EMAIL", ""),
+    "phone": os.getenv("SUPPORT_PHONE", ""),
+    "whatsapp": os.getenv("SUPPORT_WHATSAPP", ""),
 }
 
 # Khalti ePayment
 KHALTI_SECRET_KEY = os.getenv("KHALTI_SECRET_KEY", "")
 KHALTI_BASE_URL = os.getenv("KHALTI_BASE_URL", "https://dev.khalti.com/api/v2")
-KHALTI_RETURN_URL = os.getenv("KHALTI_RETURN_URL", f"{FRONTEND_URL}/subscription/payment-return")
+KHALTI_RETURN_URL = os.getenv("KHALTI_RETURN_URL", f"{FRONTEND_URL}/app/subscription/payment-return")
 
 # Logging
 LOGGING = {

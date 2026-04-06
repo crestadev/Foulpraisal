@@ -1,15 +1,13 @@
 """
 Thread status transition rules for the support system.
 
-Statuses: OPEN → IN_PROGRESS → RESOLVED → CLOSED
+Statuses: OPEN → CLOSED
 
 Rules:
 - New request starts as OPEN.
-- Any reply on an OPEN thread moves it to IN_PROGRESS.
-- Requester reply on a RESOLVED thread reopens it to IN_PROGRESS.
-- Admin/Support reply on a RESOLVED thread keeps it RESOLVED.
-- CLOSED threads are locked — no replies allowed (unless system owner reopens).
-- Manual status transitions by admin/owner follow allowed_transitions.
+- Replies keep the thread OPEN (no automatic transitions).
+- CLOSED threads are locked — no replies allowed (unless admin/owner reopens).
+- Manual status transitions by admin/owner: OPEN ↔ CLOSED.
 """
 
 from ..models import ContactRequest
@@ -31,34 +29,15 @@ def apply_reply_status_transition(contact_req, *, is_sender: bool) -> bool:
     """
     Apply automatic status transition after a reply is saved.
     Returns True if the status was changed.
+    With OPEN/CLOSED only, replies don't change the status.
     """
-    changed = False
-
-    if contact_req.status == Status.OPEN:
-        # Any reply on OPEN → IN_PROGRESS
-        contact_req.status = Status.IN_PROGRESS
-        changed = True
-
-    elif contact_req.status == Status.RESOLVED and is_sender:
-        # Requester reply on RESOLVED → reopen to IN_PROGRESS
-        contact_req.status = Status.IN_PROGRESS
-        changed = True
-
-    # Admin/Support reply on RESOLVED → stays RESOLVED (no change)
-    # IN_PROGRESS → stays IN_PROGRESS (no change)
-
-    if changed:
-        contact_req.save(update_fields=["status", "updated_at"])
-
-    return changed
+    return False
 
 
 # Manual status transitions allowed for admin/owner
 ALLOWED_TRANSITIONS = {
-    Status.OPEN: [Status.IN_PROGRESS, Status.RESOLVED, Status.CLOSED],
-    Status.IN_PROGRESS: [Status.OPEN, Status.RESOLVED, Status.CLOSED],
-    Status.RESOLVED: [Status.OPEN, Status.IN_PROGRESS, Status.CLOSED],
-    Status.CLOSED: [Status.OPEN, Status.IN_PROGRESS],  # reopen only by admin/owner
+    Status.OPEN: [Status.CLOSED],
+    Status.CLOSED: [Status.OPEN],
 }
 
 

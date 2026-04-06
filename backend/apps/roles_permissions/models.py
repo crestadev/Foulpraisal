@@ -4,7 +4,7 @@ from django.db import models
 
 class Permission(models.Model):
     """
-    A granular permission, e.g. 'matches.create', 'members.invite'.
+    A granular scoped permission, e.g. 'matches.view:any', 'teams.manage:assigned'.
     """
     codename = models.CharField(max_length=100, unique=True)
     name = models.CharField(max_length=200)
@@ -19,7 +19,8 @@ class Permission(models.Model):
 
 class Role(models.Model):
     """
-    Application-level role: system_owner, org_admin, match_official (referee), analyst.
+    Application-level role: system_owner, org_admin, competition_manager,
+    team_manager, referee, analyst.
     """
     name = models.CharField(max_length=50, unique=True)
     display_name = models.CharField(max_length=100)
@@ -74,11 +75,13 @@ class UserRole(models.Model):
         return f"{self.user.username} → {self.role.display_name}"
 
 
+# ── Assignment Models ─────────────────────────────────────────────────
+
+
 class TeamManagerAssignment(models.Model):
     """
     Assigns a team_manager user to a specific team.
     A team manager can be assigned to multiple teams.
-    Org Admin manages these assignments.
     """
     user = models.ForeignKey(
         "accounts.User",
@@ -106,10 +109,72 @@ class TeamManagerAssignment(models.Model):
         return f"{self.user.username} → {self.team.name}"
 
 
+class AnalystAssignment(models.Model):
+    """
+    Assigns an analyst user to a specific match for analysis/review.
+    """
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="analyst_assignments",
+    )
+    match = models.ForeignKey(
+        "matches.Match",
+        on_delete=models.CASCADE,
+        related_name="analyst_assignments",
+    )
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="analyst_assignments",
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "match")
+        verbose_name = "analyst assignment"
+        verbose_name_plural = "analyst assignments"
+
+    def __str__(self):
+        return f"Analyst {self.user.username} → Match #{self.match_id}"
+
+
+class RefereeAssignment(models.Model):
+    """
+    Assigns a referee user to a specific match for live events / official duties.
+    """
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="referee_assignments",
+    )
+    match = models.ForeignKey(
+        "matches.Match",
+        on_delete=models.CASCADE,
+        related_name="referee_assignments",
+    )
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="referee_assignments",
+    )
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "match")
+        db_table = "roles_permissions_matchofficialassignment"
+        verbose_name = "referee assignment"
+        verbose_name_plural = "referee assignments"
+
+    def __str__(self):
+        return f"Referee {self.user.username} → Match #{self.match_id}"
+
+
+
 class AuditLog(models.Model):
     """
     Audit trail for sensitive actions — publish, sync, review, delete,
-    archive, role changes, membership changes.
+    archive, role changes, membership changes, workflow transitions.
     """
 
     class Action(models.TextChoices):
@@ -119,6 +184,9 @@ class AuditLog(models.Model):
         MATCH_DELETE = "match_delete", "Match Deleted"
         MATCH_SYNC = "match_sync", "Match Live Sync"
         MATCH_SAVE_VIDEO = "match_save_video", "Save Video to Match"
+        MATCH_WORKFLOW_CHANGE = "match_workflow_change", "Match Workflow State Change"
+        MATCH_MANUAL_CREATE = "match_manual_create", "Match Manual Create"
+        MATCH_ATTACH_UPLOAD = "match_attach_upload", "Match Attach Upload"
         FOUL_DECISION_CHANGE = "foul_decision_change", "Foul Decision Change"
         INCIDENT_DELETE = "incident_delete", "Incident Deleted"
         TEAM_DELETE = "team_delete", "Team Deleted"
@@ -126,8 +194,32 @@ class AuditLog(models.Model):
         ROLE_CHANGE = "role_change", "Role Assignment Change"
         MEMBER_INVITE = "member_invite", "Member Invited"
         MEMBER_REMOVE = "member_remove", "Member Removed"
+        MEMBER_DEACTIVATE = "member_deactivate", "Member Deactivated"
+        MEMBER_ACTIVATE = "member_activate", "Member Activated"
+        ASSIGNMENT_CREATE = "assignment_create", "Assignment Created"
+        ASSIGNMENT_DELETE = "assignment_delete", "Assignment Removed"
+        ORG_SUSPEND = "org_suspend", "Organization Suspended"
+        ORG_REACTIVATE = "org_reactivate", "Organization Reactivated"
+        ORG_DELETE = "org_delete", "Organization Deleted"
+        ORG_TRANSFER_OWNERSHIP = "org_transfer_ownership", "Ownership Transferred"
+        ORG_VERIFY_APPROVE = "org_verify_approve", "Verification Approved"
+        ORG_VERIFY_REJECT = "org_verify_reject", "Verification Rejected"
+        ORG_VERIFY_SUBMIT = "org_verify_submit", "Verification Submitted"
+        USER_DEACTIVATE = "user_deactivate", "User Deactivated"
+        USER_REACTIVATE = "user_reactivate", "User Reactivated"
+        USER_REMOVE = "user_remove", "User Removed"
+        USER_DELETE = "user_delete", "User Deleted"
+        SUBSCRIPTION_CHANGE = "subscription_change", "Subscription Changed"
+        PAYMENT_INITIATED = "payment_initiated", "Payment Initiated"
+        PAYMENT_VERIFIED = "payment_verified", "Payment Verified"
+        SUBSCRIPTION_ACTIVATED = "subscription_activated", "Subscription Activated"
+        INVITATION_SENT = "invitation_sent", "Invitation Sent"
+        INVITATION_REVOKED = "invitation_revoked", "Invitation Revoked"
+        INVITATION_ACCEPTED = "invitation_accepted", "Invitation Accepted"
+        SUPPORT_DELETE = "support_delete", "Support Request Deleted"
+        SUPPORT_REPLY = "support_reply", "Support Reply"
 
-    action = models.CharField(max_length=40, choices=Action.choices, db_index=True)
+    action = models.CharField(max_length=50, choices=Action.choices, db_index=True)
     actor = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -161,6 +253,7 @@ class AuditLog(models.Model):
         null=True, blank=True,
         help_text="Extra context / details about the action.",
     )
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:

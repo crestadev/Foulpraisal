@@ -24,8 +24,14 @@ urlpatterns = [
     path("<int:pk>/labels/", views.PlayerLabelListCreateView.as_view(), name="labels"),
     path("<int:pk>/assignments/", views.MatchAssignmentView.as_view(), name="assignments"),
 
+    # ── Publication Requests ─────────────────────────────────────
+    path("publication-requests/", views.PublicationRequestListCreateView.as_view(), name="pub-requests"),
+    path("publication-requests/count/", views.PublicationRequestCountView.as_view(), name="pub-request-count"),
+    path("publication-requests/<int:pk>/review/", views.PublicationRequestReviewView.as_view(), name="pub-request-review"),
+
     # ── Global Teams ─────────────────────────────────────────────
     path("teams/", views.TeamListCreateView.as_view(), name="team-list"),
+    path("teams/analytics/bulk/", views.TeamBulkAnalyticsView.as_view(), name="team-bulk-analytics"),
     path("teams/<int:pk>/", views.TeamDetailView.as_view(), name="team-detail"),
     path("teams/<int:pk>/analytics/", views.TeamAnalyticsView.as_view(), name="team-analytics"),
     path("teams/<int:pk>/logo/", views.TeamLogoView.as_view(), name="team-logo"),

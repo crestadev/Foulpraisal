@@ -8,7 +8,6 @@ Given image ↔ pitch point correspondences, computes:
   - point-distribution warnings
   - overall quality grade (excellent / good / weak / invalid)
 """
-import math
 import logging
 
 logger = logging.getLogger(__name__)

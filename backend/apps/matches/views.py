@@ -1,16 +1,16 @@
 from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from django.conf import settings as django_settings
 from django.db.models import Count, Q, Max
-from collections import defaultdict
 import os
 from apps.roles_permissions.permissions import OrgAccessActive
 from apps.roles_permissions.utils import user_has_permission, get_user_organization
 from apps.roles_permissions.permission_service import (
-    can_hard_delete_temporary, can_hard_delete_any,
+    can_hard_delete_temporary,
     can_archive_match, can_delete_team, can_manage_team, can_create_team,
     is_org_admin, is_system_owner, is_analyst, is_team_manager,
+    is_competition_manager, is_referee, get_assigned_match_ids,
+    is_match_finalized,
 )
 from services.audit import log_action
 from services.storage import delete_file_field
@@ -21,10 +21,10 @@ from .models import (
     RosterPlayer,
     MatchTeamAssignment,
     MatchPlayerAssignment,
-    MatchEvent,
 )
 from .serializers import (
     MatchSerializer,
+    MatchListSerializer,
     MatchCreateSerializer,
     MatchManualCreateSerializer,
     MatchUpdateSerializer,
@@ -41,84 +41,106 @@ from .serializers import (
 from . import services
 
 
-def _org_match_queryset(user, *, scope="all"):
+def _org_match_queryset(user, *, scope="all", lightweight=False):
     """
-    Return Match queryset scoped by org + visibility rules.
+    Return Match queryset scoped by role + assignment.
+
+    Authority comes ONLY from: role + scope + workflow_state.
+    No uploaded_by / creator fallbacks.
 
     scope values:
-      "all"  — default; apply visibility rules per role
-      "mine" — only matches owned/uploaded by this user
-      "org"  — only org_only/public matches (exclude other users' private)
+      "all"      — default; apply role-based visibility
+      "mine"     — only matches created by the user
+      "org"      — org_only/public matches (for org-wide browsing)
+      "assigned" — only matches explicitly assigned to the user
 
-    Access rules:
-      - System Owner (no org): sees everything
-      - Org Admin / System Owner: sees ALL org matches (any visibility)
-      - Analyst: sees own matches + org matches with visibility org_only/public
-      - No matches.view permission: sees own matches only
+    lightweight:
+      True — skip heavy prefetches (player_labels, player_assignments)
+             for list views that don't need them
     """
     org = get_user_organization(user)
-    qs = Match.objects.select_related("uploaded_by").prefetch_related(
+    prefetches = [
         "analysis_jobs",
-        "player_labels",
         "team_assignments__team",
-        "player_assignments__roster_player",
-    )
+    ]
+    if not lightweight:
+        prefetches += [
+            "player_labels",
+            "player_assignments__roster_player",
+        ]
+    qs = Match.objects.select_related("uploaded_by").prefetch_related(*prefetches)
     if getattr(user, "is_system_owner", False) and not org:
         return qs  # system owner without org sees all
 
-    if org:
-        qs = qs.filter(organization=org)
-    else:
-        qs = qs.filter(uploaded_by=user)
+    if not org:
+        return qs.none()  # no org = no access
 
-    # If user lacks matches.view entirely, restrict to own uploads only.
+    qs = qs.filter(organization=org)
+
+    # If user lacks matches.view entirely, no access
     if not user_has_permission(user, "matches.view"):
+        return qs.none()
+
+    # For "org" scope, all org members can browse org_only/public matches
+    if scope == "org":
+        qs = qs.filter(visibility__in=["org_only", "public"], is_archived=False)
+        # Analysts only see completed org matches (not processing/draft)
+        if is_analyst(user):
+            qs = qs.filter(status__in=["completed", "finalized", "published"])
+        return qs
+
+    # For "mine" scope, return matches the user created + assigned (for analyst)
+    if scope == "mine":
+        if is_analyst(user):
+            assigned_ids = get_assigned_match_ids(user)
+            return qs.filter(Q(uploaded_by=user) | Q(pk__in=assigned_ids), is_archived=False)
         return qs.filter(uploaded_by=user, is_archived=False)
 
-    # Apply scope / visibility rules
-    if scope == "mine":
+    # Role-based visibility (no uploaded_by fallbacks)
+    if is_org_admin(user) or is_system_owner(user):
+        pass  # unrestricted within org
+    elif is_competition_manager(user):
+        # CM only sees fixtures they created
         qs = qs.filter(uploaded_by=user)
-    elif scope == "org":
-        qs = qs.filter(visibility__in=["org_only", "public"]).exclude(uploaded_by=user)
-    else:
-        # scope == "all": role-based visibility
-        if is_org_admin(user) or is_system_owner(user):
-            pass  # admin sees everything in the org
-        elif is_team_manager(user):
-            # Team managers see matches linked to their assigned teams
-            from apps.roles_permissions.models import TeamManagerAssignment
-            managed_ids = set(
-                TeamManagerAssignment.objects.filter(user=user)
-                .values_list("team_id", flat=True)
-            )
-            if managed_ids:
-                from apps.matches.models import MatchTeamAssignment as MTA
-                match_ids = set(MTA.objects.filter(team_id__in=managed_ids).values_list("match_id", flat=True))
-                qs = qs.filter(Q(pk__in=match_ids) | Q(uploaded_by=user))
-            else:
-                qs = qs.filter(uploaded_by=user)
-        elif is_analyst(user):
-            # Own matches (any visibility) + others' matches that are org_only/public
-            qs = qs.filter(
-                Q(uploaded_by=user)
-                | Q(visibility__in=["org_only", "public"])
-            )
+    elif is_team_manager(user):
+        # Only org_only/public matches involving assigned teams (no private)
+        from apps.roles_permissions.models import TeamManagerAssignment
+        managed_ids = set(
+            TeamManagerAssignment.objects.filter(user=user)
+            .values_list("team_id", flat=True)
+        )
+        if managed_ids:
+            from apps.matches.models import MatchTeamAssignment as MTA
+            match_ids = set(MTA.objects.filter(team_id__in=managed_ids).values_list("match_id", flat=True))
+            qs = qs.filter(pk__in=match_ids, visibility__in=["org_only", "public"])
         else:
-            # Fallback (e.g. referee) — own matches only
-            qs = qs.filter(uploaded_by=user)
+            qs = qs.none()
+    elif is_analyst(user):
+        # Assigned matches + matches they created (unless scope=assigned)
+        assigned_ids = get_assigned_match_ids(user)
+        if scope == "assigned":
+            qs = qs.filter(pk__in=assigned_ids)
+        else:
+            qs = qs.filter(Q(pk__in=assigned_ids) | Q(uploaded_by=user))
+    elif is_referee(user):
+        # Only assigned matches
+        assigned_ids = get_assigned_match_ids(user)
+        qs = qs.filter(pk__in=assigned_ids)
+    else:
+        qs = qs.none()
 
     return qs.filter(is_archived=False)
 
 
 def _org_team_queryset(user):
-    """Return Team queryset scoped to the user's organization."""
+    """Return Team queryset scoped to the user's organization. No creator fallbacks."""
     org = get_user_organization(user)
     qs = Team.objects.prefetch_related("roster_players")
     if getattr(user, "is_system_owner", False) and not org:
         return qs.all()
     if org:
         return qs.filter(organization=org)
-    return qs.filter(created_by=user)
+    return qs.none()
 
 
 class DashboardSummaryView(APIView):
@@ -137,6 +159,13 @@ class DashboardSummaryView(APIView):
             completed=Count("id", filter=Q(status="completed")),
             failed=Count("id", filter=Q(status="failed")),
             live=Count("id", filter=Q(status="live")),
+            # Workflow state counts
+            wf_draft=Count("id", filter=Q(workflow_state="draft")),
+            wf_scheduled=Count("id", filter=Q(workflow_state="scheduled")),
+            wf_live=Count("id", filter=Q(workflow_state="live")),
+            wf_review=Count("id", filter=Q(workflow_state="review")),
+            wf_finalized=Count("id", filter=Q(workflow_state="finalized")),
+            wf_published=Count("id", filter=Q(workflow_state="published")),
         )
         counts["teams"] = _org_team_queryset(user).count()
         return Response(counts)
@@ -149,17 +178,109 @@ class MatchListView(generics.ListAPIView):
       scope  — "all" (default), "mine", "org"
     """
 
-    serializer_class = MatchSerializer
+    serializer_class = MatchListSerializer
 
     def get_queryset(self):
         scope = self.request.query_params.get("scope", "all")
-        if scope not in ("all", "mine", "org"):
+        if scope not in ("all", "mine", "org", "assigned"):
             scope = "all"
-        return _org_match_queryset(self.request.user, scope=scope)
+        qs = _org_match_queryset(self.request.user, scope=scope, lightweight=True)
+        # Annotate assignment counts to avoid N+1
+        qs = qs.annotate(
+            assigned_official_count=Count("referee_assignments", distinct=True),
+            assigned_analyst_count=Count("analyst_assignments", distinct=True),
+        )
+        # Optional: filter by status (comma-separated)
+        status_param = self.request.query_params.get("status")
+        if status_param:
+            statuses = [s.strip() for s in status_param.split(",") if s.strip()]
+            if statuses:
+                qs = qs.filter(status__in=statuses)
+        # Optional: filter by team IDs (comma-separated)
+        team_ids_param = self.request.query_params.get("team_ids")
+        if team_ids_param:
+            try:
+                tid_list = [int(x) for x in team_ids_param.split(",") if x.strip()]
+                if tid_list:
+                    match_ids = MatchTeamAssignment.objects.filter(
+                        team_id__in=tid_list
+                    ).values_list("match_id", flat=True)
+                    qs = qs.filter(pk__in=match_ids)
+            except (ValueError, TypeError):
+                pass
+        # Optional: limit results
+        limit_param = self.request.query_params.get("limit")
+        if limit_param:
+            try:
+                limit = int(limit_param)
+                if 0 < limit <= 100:
+                    qs = qs[:limit]
+            except (ValueError, TypeError):
+                pass
+        return qs
+
+    @property
+    def paginator(self):
+        """Disable pagination — frontend does client-side filtering, sorting & pagination."""
+        return None
 
     def get_serializer_context(self):
         ctx = super().get_serializer_context()
         ctx["is_list"] = True
+
+        # Pre-compute live event summaries in bulk to avoid N+1 per match
+        qs = self.get_queryset()
+        # Force evaluate to a list if it's a queryset (may already be sliced)
+        try:
+            matches_list = list(qs)
+        except TypeError:
+            matches_list = qs if isinstance(qs, list) else list(qs)
+
+        live_session_ids = []
+        match_session_map = {}  # match_id -> session_id
+        for m in matches_list:
+            if m.source_type != "live":
+                continue
+            ls = None
+            if m.live_session_id:
+                ls = m.live_session
+            elif hasattr(m, "live_session_obj") and m.live_session_obj:
+                ls = m.live_session_obj
+            if ls:
+                live_session_ids.append(ls.pk)
+                match_session_map[m.pk] = ls.pk
+
+        if live_session_ids:
+            from apps.live_mode.models import LiveMatchEvent
+            from django.db.models import Case, When, Value, IntegerField, Sum
+            event_agg = (
+                LiveMatchEvent.objects
+                .filter(live_session_id__in=live_session_ids)
+                .values("live_session_id")
+                .annotate(
+                    goals=Sum(Case(When(event_type="goal", then=1), default=0, output_field=IntegerField())),
+                    yellow_cards=Sum(Case(When(event_type="yellow_card", then=1), default=0, output_field=IntegerField())),
+                    red_cards=Sum(Case(When(event_type="red_card", then=1), default=0, output_field=IntegerField())),
+                    has_full_time=Sum(Case(When(event_type="full_time", then=1), default=0, output_field=IntegerField())),
+                )
+            )
+            session_summaries = {
+                row["live_session_id"]: {
+                    "goals": row["goals"],
+                    "yellow_cards": row["yellow_cards"],
+                    "red_cards": row["red_cards"],
+                    "has_full_time": row["has_full_time"] > 0,
+                }
+                for row in event_agg
+            }
+            # Build match_id -> summary map
+            ctx["live_event_summaries"] = {
+                mid: session_summaries.get(sid)
+                for mid, sid in match_session_map.items()
+            }
+        else:
+            ctx["live_event_summaries"] = {}
+
         return ctx
 
 
@@ -205,12 +326,12 @@ class MatchCreateView(generics.CreateAPIView):
 
 class MatchManualCreateView(APIView):
     """POST /api/matches/manual-create/ — create a match record manually (no video).
-    Only Org Admin (or system owner) can create matches."""
+    Org Admin, Competition Manager, or Analyst can create matches."""
 
     def post(self, request):
-        if not (is_org_admin(request.user) or is_system_owner(request.user)):
+        if not (is_org_admin(request.user) or is_system_owner(request.user) or is_competition_manager(request.user) or is_analyst(request.user)):
             return Response(
-                {"detail": "Only organization admins can create matches."},
+                {"detail": "Only organization admins, competition managers, and analysts can create matches."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         org = getattr(request.user, "organization", None)
@@ -234,10 +355,25 @@ class MatchAttachUploadView(APIView):
     Converts it to an uploaded match ready for analysis."""
 
     def post(self, request, pk):
-        if not user_has_permission(request.user, "matches.create"):
-            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        has_create = user_has_permission(request.user, "matches.create")
+        # Also allow assigned analysts or the match creator to upload
+        analyst_assigned = (
+            is_analyst(request.user)
+            and pk in get_assigned_match_ids(request.user)
+        )
+        if not has_create and not analyst_assigned:
+            # Check if user is the match creator (analysts creating drafts)
+            # Use direct query since _org_match_queryset filters by assignment
+            org = get_user_organization(request.user)
+            is_creator = org and Match.objects.filter(
+                pk=pk, organization=org, uploaded_by=request.user
+            ).exists()
+            if not is_creator:
+                return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        # Load the match — use org-scoped direct query to avoid assignment filtering
+        org = get_user_organization(request.user)
         try:
-            match = _org_match_queryset(request.user).get(pk=pk)
+            match = Match.objects.get(pk=pk, organization=org)
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
@@ -291,16 +427,60 @@ class MatchListDraftView(generics.ListAPIView):
 
 
 class MatchDetailView(generics.RetrieveAPIView):
-    """Retrieve a single match — scoped by organization."""
+    """Retrieve a single match — scoped by organization.
+    Returns 403 for officials/analysts who aren't assigned, 404 for truly missing."""
 
     serializer_class = MatchSerializer
 
     def get_queryset(self):
         return _org_match_queryset(self.request.user)
 
+    def retrieve(self, request, *args, **kwargs):
+        try:
+            return super().retrieve(request, *args, **kwargs)
+        except Exception:
+            # If not in queryset, check if it's an org-visible match the user can read
+            user = request.user
+            org = get_user_organization(user)
+            pk = kwargs.get("pk") or self.kwargs.get("pk")
+            if org:
+                try:
+                    m = Match.objects.get(pk=pk, organization=org)
+                except Match.DoesNotExist:
+                    m = None
+                if m:
+                    # Team managers can only VIEW org_only/public matches of their teams
+                    if is_team_manager(user) and m.visibility in ("org_only", "public"):
+                        from apps.roles_permissions.models import TeamManagerAssignment
+                        from apps.matches.models import MatchTeamAssignment as MTA
+                        managed_ids = set(TeamManagerAssignment.objects.filter(user=user).values_list("team_id", flat=True))
+                        team_match_ids = set(MTA.objects.filter(team_id__in=managed_ids).values_list("match_id", flat=True))
+                        if m.pk in team_match_ids:
+                            serializer = self.get_serializer(m)
+                            return Response(serializer.data)
+                    if is_team_manager(user):
+                        return Response(
+                            {"detail": "This match is not available to you.", "code": "not_assigned"},
+                            status=status.HTTP_403_FORBIDDEN,
+                        )
+                    # Analysts can VIEW completed org_only/public matches (read-only)
+                    if is_analyst(user) and m.visibility in ("org_only", "public") and m.status in ("completed", "finalized", "published"):
+                        serializer = self.get_serializer(m)
+                        return Response(serializer.data)
+                    # Referees can VIEW any org_only/public matches (read-only)
+                    if is_referee(user) and m.visibility in ("org_only", "public"):
+                        serializer = self.get_serializer(m)
+                        return Response(serializer.data)
+                    if is_referee(user) or is_analyst(user):
+                        return Response(
+                            {"detail": "You are not assigned to this fixture.", "code": "not_assigned", "match_title": m.title or ""},
+                            status=status.HTTP_403_FORBIDDEN,
+                        )
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
 
 class MatchUpdateView(APIView):
-    """PATCH /api/matches/<pk>/update/ — update team names, title, etc."""
+    """PATCH /api/matches/<pk>/update/ — role-based update (no creator authority)."""
 
     def patch(self, request, pk):
         if not user_has_permission(request.user, "matches.update"):
@@ -310,13 +490,19 @@ class MatchUpdateView(APIView):
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # Non-admin users can only edit matches they created
-        if not is_org_admin(request.user) and not is_system_owner(request.user):
-            if match.uploaded_by_id != request.user.pk:
-                return Response(
-                    {"detail": "You can only edit matches you created."},
-                    status=status.HTTP_403_FORBIDDEN,
-                )
+        # Finalized/published matches cannot be casually edited
+        if is_match_finalized(match):
+            return Response(
+                {"detail": "Finalized matches cannot be edited. Transition back to review first."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # Authority: only org_admin or competition_manager can edit matches
+        if not is_org_admin(request.user) and not is_system_owner(request.user) and not is_competition_manager(request.user):
+            return Response(
+                {"detail": "Only admins and competition managers can edit matches."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = MatchUpdateSerializer(match, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
@@ -325,29 +511,61 @@ class MatchUpdateView(APIView):
 
 
 class MatchDeleteView(APIView):
-    """DELETE /api/matches/<pk>/delete/ — enforces V1 delete policy."""
+    """DELETE /api/matches/<pk>/delete/ — role-based delete. No creator authority."""
 
     def delete(self, request, pk):
-        if not user_has_permission(request.user, "matches.update"):
+        if not user_has_permission(request.user, "matches.delete"):
             return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         try:
             match = _org_match_queryset(request.user).get(pk=pk)
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        # Analysts (non-admin) can only delete matches they uploaded
-        if not is_org_admin(request.user) and not is_system_owner(request.user):
-            if match.uploaded_by_id != request.user.pk:
-                return Response(
-                    {"detail": "You can only delete matches you uploaded."},
-                    status=status.HTTP_403_FORBIDDEN,
+        # Finalized/published matches cannot be deleted — only archived by org_admin
+        if is_match_finalized(match) and not is_system_owner(request.user):
+            if can_archive_match(request.user, match):
+                match.is_archived = True
+                match.save(update_fields=["is_archived"])
+                log_action(
+                    action="match_archive",
+                    actor=request.user,
+                    target=match,
+                    new_state={"is_archived": True},
+                    metadata={"reason": "auto_archive_on_delete_attempt"},
                 )
-
-        if match.analysis_jobs.filter(status__in=["pending", "running"]).exists():
+                return Response({"detail": "Match archived (finalized records cannot be hard-deleted)."})
             return Response(
-                {"detail": "Cannot delete while analysis is running."},
-                status=status.HTTP_409_CONFLICT,
+                {"detail": "Finalized matches cannot be deleted."},
+                status=status.HTTP_403_FORBIDDEN,
             )
+
+        # Authority: org_admin/system_owner always, CM own drafts only, analyst own drafts only
+        is_cm_own_draft = (
+            is_competition_manager(request.user)
+            and match.uploaded_by_id == request.user.id
+            and match.status == Match.Status.DRAFT
+        )
+        is_analyst_own_draft = (
+            is_analyst(request.user)
+            and match.uploaded_by_id == request.user.id
+            and match.status == Match.Status.DRAFT
+        )
+        if not is_org_admin(request.user) and not is_system_owner(request.user) and not is_cm_own_draft and not is_analyst_own_draft:
+            return Response(
+                {"detail": "Only admins and competition managers can delete matches."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        running_jobs = match.analysis_jobs.filter(status__in=["pending", "running"])
+        if running_jobs.exists():
+            # Org admins and system owners can force-cancel and proceed
+            if is_org_admin(request.user) or is_system_owner(request.user):
+                running_jobs.update(status="failed")
+            else:
+                return Response(
+                    {"detail": "Cannot delete while analysis is running."},
+                    status=status.HTTP_409_CONFLICT,
+                )
 
         # Enforce V1 delete policy
         if not can_hard_delete_temporary(request.user, match):
@@ -435,12 +653,20 @@ class MatchPublishView(APIView):
     def patch(self, request, pk):
         from .services.publication_service import user_can_publish, update_publication
 
-        if not user_can_publish(request.user):
-            return Response({"detail": "Only Organization Admins can change match visibility."}, status=status.HTTP_403_FORBIDDEN)
         try:
             match = _org_match_queryset(request.user).get(pk=pk)
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if not user_can_publish(request.user, match):
+            return Response({"detail": "Only Organization Admins can change match visibility."}, status=status.HTTP_403_FORBIDDEN)
+
+        # Competition Managers can only set private or org_only
+        if is_competition_manager(request.user) and request.data.get("visibility") == "public":
+            return Response(
+                {"detail": "Competition Managers cannot set visibility to public. Use a publication request instead."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         # Collect only provided fields
         kwargs = {}
@@ -499,12 +725,14 @@ class MatchRestoreView(APIView):
     """POST /api/matches/<pk>/restore/ — restore an archived match."""
 
     def post(self, request, pk):
-        if not can_archive_match(request.user, Match.objects.get(pk=pk)):
-            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+        org = get_user_organization(request.user)
         try:
-            match = Match.objects.get(pk=pk, organization=get_user_organization(request.user))
+            match = Match.objects.get(pk=pk, organization=org, is_archived=True)
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if not can_archive_match(request.user, match):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
 
         match.is_archived = False
         match.save(update_fields=["is_archived"])
@@ -599,51 +827,23 @@ class PlayerLabelListCreateView(APIView):
 # ─── Global Teams ────────────────────────────────────────────────────
 
 
-def _build_opponent_map(team_ids):
-    """Build a dict {team_id: [opponent_name, ...]} from real match data.
+from .services.team_analytics_service import (
+    compute_team_analytics as _compute_team_analytics,
+    compute_bulk_team_analytics as _compute_bulk_team_analytics,
+    build_opponent_map as _build_opponent_map,
+)
 
-    Uses a single query to fetch all assignments for the relevant matches,
-    then pairs teams within each match to find opponents.
-    """
-    # Get all assignments for matches in which these teams participate
-    match_ids = (
-        MatchTeamAssignment.objects
-        .filter(team_id__in=team_ids)
-        .values_list("match_id", flat=True)
-        .distinct()
-    )
-    all_assignments = (
-        MatchTeamAssignment.objects
-        .filter(match_id__in=match_ids)
-        .select_related("team", "match")
-        .order_by("-match__created_at")
-    )
 
-    # Group assignments by match
-    match_groups = defaultdict(list)
-    for a in all_assignments:
-        match_groups[a.match_id].append(a)
-
-    # For each target team, find opponents in each match
-    opponent_map = defaultdict(list)
-    team_id_set = set(team_ids)
-    for _mid, group in match_groups.items():
-        for a in group:
-            if a.team_id not in team_id_set:
-                continue
-            for other in group:
-                if other.team_id != a.team_id:
-                    if other.team.name not in opponent_map[a.team_id]:
-                        opponent_map[a.team_id].append(other.team.name)
-
-    # Limit to 5 per team
-    return {tid: names[:5] for tid, names in opponent_map.items()}
+# ─── Team Logo ───────────────────────────────────────────────────────
 
 
 class TeamListCreateView(APIView):
     """
     GET  /api/teams/         — list teams with match stats
     POST /api/teams/         — create a new team
+
+    Query params:
+      ids  — comma-separated team IDs to filter (e.g. ?ids=1,2,3)
     """
 
     def get(self, request):
@@ -664,6 +864,15 @@ class TeamListCreateView(APIView):
                 ),
             )
         )
+        # Optional: filter to specific team IDs
+        ids_param = request.query_params.get("ids")
+        if ids_param:
+            try:
+                id_list = [int(x) for x in ids_param.split(",") if x.strip()]
+                if id_list:
+                    teams = teams.filter(pk__in=id_list)
+            except (ValueError, TypeError):
+                pass
         team_ids = [t.pk for t in teams]
         opponent_map = _build_opponent_map(team_ids) if team_ids else {}
         return Response(
@@ -789,9 +998,6 @@ class TeamDetailView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-# ─── Team Logo ───────────────────────────────────────────────────────
-
-
 class TeamAnalyticsView(APIView):
     """
     GET /api/teams/<pk>/analytics/
@@ -804,122 +1010,32 @@ class TeamAnalyticsView(APIView):
         except Team.DoesNotExist:
             return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        from apps.analysis.models import AnalysisJob
-        from apps.live_mode.models import LiveSession, LiveMatchEvent, LiveIncident
+        return Response(_compute_team_analytics(team))
 
-        entries = []
-        assign_qs = MatchTeamAssignment.objects.filter(team=team).select_related("match")
 
-        for a in assign_qs:
-            m = a.match
+class TeamBulkAnalyticsView(APIView):
+    """
+    GET /api/teams/analytics/bulk/?ids=1,2,3
+    Compute analytics for multiple teams in a single request.
+    """
 
-            # Find opponent
-            opp_assign = MatchTeamAssignment.objects.filter(match=m).exclude(team=team).select_related("team").first()
-            opponent_name = opp_assign.team.name if opp_assign else (
-                m.team_2_name if a.slot == 1 else m.team_1_name
-            ) or "Unknown"
-
-            entry = {
-                "match_id": m.pk,
-                "live_session_id": None,
-                "title": m.title or f"vs {opponent_name}",
-                "opponent": opponent_name,
-                "date": m.created_at.isoformat(),
-                "role": "home" if a.slot == 1 else "away",
-                "source_type": m.source_type or "upload",
-                "status": m.status,
-                "goals_scored": 0,
-                "goals_conceded": 0,
-                "yellow_cards": 0,
-                "red_cards": 0,
-                "result": None,
-                "has_events": False,
-            }
-
-            # For live matches, pull real event data from the LiveSession
-            ls = getattr(m, "live_session_obj", None) or (
-                m.live_session if m.live_session_id else None
-            )
-            if ls:
-                entry["live_session_id"] = ls.pk
-                events = LiveMatchEvent.objects.filter(live_session=ls)
-                team_goals = events.filter(team=team, event_type="goal").count()
-                opp_goals = events.filter(event_type="goal").exclude(team=team).count()
-                team_yc = events.filter(team=team, event_type="yellow_card").count()
-                team_rc = events.filter(team=team, event_type="red_card").count()
-                has_ft = events.filter(event_type="full_time").exists()
-                has_events = events.exists()
-
-                entry["goals_scored"] = team_goals
-                entry["goals_conceded"] = opp_goals
-                entry["yellow_cards"] = team_yc
-                entry["red_cards"] = team_rc
-                entry["has_events"] = has_events
-
-                if has_ft and has_events:
-                    if team_goals > opp_goals:
-                        entry["result"] = "W"
-                    elif team_goals < opp_goals:
-                        entry["result"] = "L"
-                    else:
-                        entry["result"] = "D"
-
-            entries.append(entry)
-
-        entries.sort(key=lambda e: e["date"], reverse=True)
-
-        upload_count = sum(1 for e in entries if e["source_type"] == "upload")
-        live_count = sum(1 for e in entries if e["source_type"] == "live")
-
-        totals = {
-            "played": 0, "wins": 0, "draws": 0, "losses": 0,
-            "goals_scored": 0, "goals_conceded": 0,
-            "yellow_cards": 0, "red_cards": 0,
-            "upload_count": upload_count,
-            "live_count": live_count,
-        }
-
-        form = []
-        form_detail = []
-
-        for e in entries:
-            totals["played"] += 1
-            totals["goals_scored"] += e["goals_scored"]
-            totals["goals_conceded"] += e["goals_conceded"]
-            totals["yellow_cards"] += e["yellow_cards"]
-            totals["red_cards"] += e["red_cards"]
-
-            if e["result"] == "W":
-                totals["wins"] += 1
-            elif e["result"] == "L":
-                totals["losses"] += 1
-            elif e["result"] == "D":
-                totals["draws"] += 1
-
-            if e["result"] and len(form) < 5:
-                form.append(e["result"])
-                form_detail.append({
-                    "result": e["result"],
-                    "opponent": e["opponent"],
-                    "goals_scored": e["goals_scored"],
-                    "goals_conceded": e["goals_conceded"],
-                    "match_id": e.get("match_id"),
-                    "live_session_id": e.get("live_session_id"),
-                    "source_type": e["source_type"],
-                })
-
-        played = totals["played"] or 1
-        avg_cards = round((totals["yellow_cards"] + totals["red_cards"]) / played, 1)
-
-        return Response({
-            "team_id": team.pk,
-            "team_name": team.name,
-            "overview": totals,
-            "form": form,
-            "form_detail": form_detail,
-            "avg_cards_per_match": avg_cards,
-            "matches": entries,
-        })
+    def get(self, request):
+        ids_param = request.query_params.get("ids", "")
+        try:
+            id_list = [int(x) for x in ids_param.split(",") if x.strip()]
+        except (ValueError, TypeError):
+            return Response({"detail": "Invalid ids parameter."}, status=status.HTTP_400_BAD_REQUEST)
+        if not id_list:
+            return Response({})
+        if len(id_list) > 20:
+            return Response({"detail": "Too many teams (max 20)."}, status=status.HTTP_400_BAD_REQUEST)
+        teams = _org_team_queryset(request.user).filter(pk__in=id_list)
+        result = {}
+        # Pre-fetch all data for all teams in bulk to avoid N+1
+        team_map = {t.pk: t for t in teams}
+        if team_map:
+            result = _compute_bulk_team_analytics(list(team_map.values()))
+        return Response(result)
 
 
 class TeamLogoView(APIView):
@@ -1161,3 +1277,117 @@ class MatchAssignmentView(APIView):
             "teams": MatchTeamAssignmentSerializer(team_assigns, many=True).data,
             "players": MatchPlayerAssignmentSerializer(player_assigns, many=True).data,
         })
+
+
+# ─── Publication Requests ────────────────────────────────────────────
+
+
+class PublicationRequestListCreateView(APIView):
+    """
+    GET  /api/matches/publication-requests/  — list requests (analyst: own, admin: all org)
+    POST /api/matches/publication-requests/  — analyst creates request
+    """
+
+    def get(self, request):
+        from .models import PublicationRequest
+        from .serializers import PublicationRequestSerializer
+        org = get_user_organization(request.user)
+        if not org:
+            return Response([], status=status.HTTP_200_OK)
+        if is_org_admin(request.user) or is_system_owner(request.user):
+            qs = PublicationRequest.objects.filter(organization=org)
+        elif is_analyst(request.user) or is_competition_manager(request.user):
+            qs = PublicationRequest.objects.filter(requested_by=request.user, organization=org)
+        else:
+            return Response([], status=status.HTTP_200_OK)
+        qs = qs.select_related("match", "requested_by").prefetch_related("match__team_assignments__team")
+        return Response(PublicationRequestSerializer(qs, many=True).data)
+
+    def post(self, request):
+        from .models import PublicationRequest as PubReq
+        from .serializers import PublicationRequestSerializer
+        if not (is_analyst(request.user) or is_competition_manager(request.user)):
+            return Response(
+                {"detail": "Only analysts and competition managers can request publication."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        match_id = request.data.get("match")
+        reason = request.data.get("reason", "")
+        requested_visibility = request.data.get("requested_visibility", "public")
+        if requested_visibility not in ("org_only", "public"):
+            return Response({"detail": "requested_visibility must be 'org_only' or 'public'."}, status=status.HTTP_400_BAD_REQUEST)
+        if not match_id:
+            return Response({"detail": "match is required."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            match = _org_match_queryset(request.user).get(pk=match_id)
+        except Match.DoesNotExist:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+        # Analysts can only request for their own matches
+        if is_analyst(request.user) and match.uploaded_by_id != request.user.id:
+            return Response(
+                {"detail": "You can only request publication for your own matches."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if match.status in ("finalized", "published"):
+            return Response(
+                {"detail": "This match is already published/finalized."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        # Prevent duplicate pending requests
+        if PubReq.objects.filter(match=match, status="pending").exists():
+            return Response(
+                {"detail": "A pending request already exists for this match."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        org = get_user_organization(request.user)
+        pub_req = PubReq.objects.create(
+            match=match,
+            requested_by=request.user,
+            reason=reason,
+            requested_visibility=requested_visibility,
+            organization=org,
+        )
+        return Response(
+            PublicationRequestSerializer(pub_req).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class PublicationRequestReviewView(APIView):
+    """POST /api/matches/publication-requests/<pk>/review/ — admin approves/rejects."""
+
+    def post(self, request, pk):
+        from .models import PublicationRequest as PubReq
+        from .serializers import PublicationRequestSerializer
+        from django.utils import timezone
+        if not (is_org_admin(request.user) or is_system_owner(request.user)):
+            return Response({"detail": "Only admins can review publication requests."}, status=status.HTTP_403_FORBIDDEN)
+        org = get_user_organization(request.user)
+        try:
+            pub_req = PubReq.objects.get(pk=pk, organization=org)
+        except PubReq.DoesNotExist:
+            return Response({"detail": "Request not found."}, status=status.HTTP_404_NOT_FOUND)
+        action = request.data.get("action")  # "approve" or "reject"
+        if action not in ("approve", "reject"):
+            return Response({"detail": "action must be 'approve' or 'reject'."}, status=status.HTTP_400_BAD_REQUEST)
+        pub_req.status = "approved" if action == "approve" else "rejected"
+        pub_req.reviewed_by = request.user
+        pub_req.reviewed_at = timezone.now()
+        pub_req.save(update_fields=["status", "reviewed_by", "reviewed_at"])
+        # If approved, set match visibility to what was requested
+        if action == "approve":
+            pub_req.match.visibility = pub_req.requested_visibility or "public"
+            pub_req.match.save(update_fields=["visibility"])
+        return Response(PublicationRequestSerializer(pub_req).data)
+
+
+class PublicationRequestCountView(APIView):
+    """GET /api/matches/publication-requests/count/ — pending count for admin badge."""
+
+    def get(self, request):
+        from .models import PublicationRequest
+        org = get_user_organization(request.user)
+        if not org:
+            return Response({"count": 0})
+        count = PublicationRequest.objects.filter(organization=org, status="pending").count()
+        return Response({"count": count})

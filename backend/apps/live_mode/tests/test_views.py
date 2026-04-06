@@ -5,7 +5,7 @@ Covers: access control, session lifecycle, incidents, review, delete, and config
 import json
 import tempfile
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -13,10 +13,10 @@ from rest_framework.test import APIClient
 
 from apps.accounts.models import User
 from apps.organizations.models import Organization
-from apps.roles_permissions.models import Role, UserRole, Permission
-from apps.live_mode.models import LiveSession, LiveIncident, LiveTriggerLog
+from apps.roles_permissions.models import Role, UserRole
+from apps.live_mode.models import LiveSession, LiveIncident
 from apps.matches.models import Team
-from apps.live_mode.utils.constants import PRE_TRIGGER_SECONDS, POST_TRIGGER_SECONDS, MIN_BUFFER_SECONDS
+from apps.live_mode.utils.constants import PRE_TRIGGER_SECONDS, POST_TRIGGER_SECONDS
 from apps.live_mode.utils.ffmpeg_utils import (
     find_ffmpeg, find_ffprobe, require_ffmpeg, FFmpegNotFoundError,
 )

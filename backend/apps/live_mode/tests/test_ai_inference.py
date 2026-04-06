@@ -8,8 +8,6 @@ Verifies the 3 AI result paths:
 
 Uses mocked _run_ai_inference to isolate the result-handling logic.
 """
-import json
-from pathlib import Path
 from unittest.mock import patch, MagicMock, PropertyMock
 
 from django.test import TestCase

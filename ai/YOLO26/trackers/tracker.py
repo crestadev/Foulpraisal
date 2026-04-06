@@ -208,6 +208,11 @@ class Tracker:
 
     def interpolate_ball_positions(self, ball_positions):
         ball_positions = [x.get(1, {}).get('bbox', []) for x in ball_positions]
+
+        # If no ball was detected in any frame, return empty tracks as-is
+        if not any(ball_positions):
+            return [{1: {"bbox": [0, 0, 0, 0]}} for _ in ball_positions]
+
         df_ball_positions = pd.DataFrame(ball_positions, columns=['x1', 'y1', 'x2', 'y2'])
 
         # Interpolate missing values

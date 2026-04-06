@@ -12,7 +12,7 @@ class CanAccessLiveMode(permissions.BasePermission):
     Allow any org member who can view live sessions (Org Admin + Referee).
     Used for read endpoints (list, detail, incidents, events, source-status).
     """
-    message = "Live Mode requires Org Admin or Referee role with a verified, active organization."
+    message = "Live Mode requires an appropriate role with a verified, active organization."
 
     def has_permission(self, request, view):
         user = request.user
@@ -33,7 +33,7 @@ class CanOperateLiveSession(permissions.BasePermission):
     Allow members who can operate (start/stop/trigger/upload) live sessions.
     Used for write endpoints that actively change a running session.
     """
-    message = "Only Org Admins and Referees can operate live sessions."
+    message = "Only Org Admins, Competition Managers, and Referees can operate live sessions."
 
     def has_permission(self, request, view):
         user = request.user

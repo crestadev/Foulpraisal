@@ -5,7 +5,7 @@ All email sending across the backend should use send_mail_with_log().
 import logging
 
 from django.conf import settings
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage
 
 from apps.communications.models import EmailLog
 
@@ -54,22 +54,27 @@ def send_mail_with_log(
     related_object_id=None,
     sent_by=None,
     fail_silently=False,
+    attachments=None,
 ):
     """
     Send an email and create an EmailLog record.
 
+    attachments: optional list of (filename, content_bytes, mimetype) tuples.
     Raises the underlying exception unless fail_silently=True.
     """
     from_email = getattr(settings, "DEFAULT_FROM_EMAIL", "noreply@foulpraisal.com")
     try:
-        send_mail(
+        msg = EmailMessage(
             subject=subject,
-            message=plain_body,
+            body=html_body,
             from_email=from_email,
-            recipient_list=[recipient],
-            html_message=html_body,
-            fail_silently=False,
+            to=[recipient],
         )
+        msg.content_subtype = "html"
+        if attachments:
+            for filename, content, mimetype in attachments:
+                msg.attach(filename, content, mimetype)
+        msg.send(fail_silently=False)
         EmailLog.objects.create(
             recipient_email=recipient,
             subject=subject,

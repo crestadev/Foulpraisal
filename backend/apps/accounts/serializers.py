@@ -72,7 +72,7 @@ class RegisterSerializer(serializers.ModelSerializer):
                     email=validated_data["email"],
                     password=validated_data["password"],
                     organization=org,
-                    role=User.Role.ADMIN,
+                    role=User.Role.ORG_ADMIN,
                 )
 
                 # Set this user as the primary owner of the organization
@@ -120,7 +120,10 @@ class UserSerializer(serializers.ModelSerializer):
     permissions = serializers.SerializerMethodField()
     plan_features = serializers.SerializerMethodField()
     plan_name = serializers.SerializerMethodField()
+    is_premium = serializers.SerializerMethodField()
+    subscription_status = serializers.SerializerMethodField()
     managed_team_ids = serializers.SerializerMethodField()
+    assigned_match_ids = serializers.SerializerMethodField()
     profile_picture_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -134,10 +137,10 @@ class UserSerializer(serializers.ModelSerializer):
             "role_name", "role_display_name",
             "org_role_name", "org_role_display_name",
             "permissions", "plan_features", "plan_name",
-            "managed_team_ids",
+            "is_premium", "subscription_status",
+            "managed_team_ids", "assigned_match_ids",
             "date_joined",
             "theme",
-            "name_visibility", "phone_visibility",
             "has_pending_email_change", "pending_email",
             "profile_picture_url",
         )
@@ -175,7 +178,7 @@ class UserSerializer(serializers.ModelSerializer):
         try:
             return obj.user_role.role.name
         except Exception:
-            return obj.role  # fallback to legacy
+            return obj.role
 
     def get_role_display_name(self, obj):
         if obj.is_system_owner:
@@ -216,15 +219,41 @@ class UserSerializer(serializers.ModelSerializer):
         except Exception:
             return None
 
+    def get_is_premium(self, obj):
+        if obj.is_system_owner:
+            return True
+        org = obj.organization
+        if not org:
+            return False
+        try:
+            sub = org.subscription
+            return sub.is_premium_valid
+        except Exception:
+            return False
+
+    def get_subscription_status(self, obj):
+        """Return subscription status: active, inactive, expired, or None."""
+        if obj.is_system_owner:
+            return "active"
+        org = obj.organization
+        if not org:
+            return None
+        try:
+            sub = org.subscription
+            sub.check_expiry()
+            return sub.status
+        except Exception:
+            return None
+
     def get_managed_team_ids(self, obj):
         """Return list of team IDs this user manages, or null if unrestricted."""
         if obj.is_system_owner:
-            return None  # unrestricted
+            return None
         try:
             role_name = obj.user_role.role.name
         except Exception:
             return []
-        if role_name in ("org_admin", "system_owner"):
+        if role_name in ("org_admin", "competition_manager", "system_owner"):
             return None  # unrestricted
         if role_name == "team_manager":
             from apps.roles_permissions.models import TeamManagerAssignment
@@ -232,7 +261,31 @@ class UserSerializer(serializers.ModelSerializer):
                 TeamManagerAssignment.objects.filter(user=obj)
                 .values_list("team_id", flat=True)
             )
-        return []  # other roles have no team management
+        return []
+
+    def get_assigned_match_ids(self, obj):
+        """Return list of match IDs assigned to this user, or null if unrestricted."""
+        if obj.is_system_owner:
+            return None
+        try:
+            role_name = obj.user_role.role.name
+        except Exception:
+            return []
+        if role_name in ("org_admin", "competition_manager"):
+            return None  # unrestricted
+        if role_name == "analyst":
+            from apps.roles_permissions.models import AnalystAssignment
+            return list(
+                AnalystAssignment.objects.filter(user=obj)
+                .values_list("match_id", flat=True)
+            )
+        if role_name == "referee":
+            from apps.roles_permissions.models import RefereeAssignment
+            return list(
+                RefereeAssignment.objects.filter(user=obj)
+                .values_list("match_id", flat=True)
+            )
+        return []
 
     def get_profile_picture_url(self, obj):
         if obj.is_system_owner or not obj.profile_picture:
@@ -251,18 +304,9 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         fields = (
             "first_name", "last_name", "phone",
             "theme",
-            "name_visibility", "phone_visibility",
         )
 
-    def validate_name_visibility(self, value):
-        """Sync legacy fields when name_visibility is changed."""
-        return value
-
     def update(self, instance, validated_data):
-        name_vis = validated_data.get("name_visibility")
-        if name_vis:
-            validated_data["first_name_visibility"] = name_vis
-            validated_data["last_name_visibility"] = name_vis
         return super().update(instance, validated_data)
 
 

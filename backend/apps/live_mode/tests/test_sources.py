@@ -3,7 +3,7 @@ Tests for multi-source features: source config validation, source types,
 RTSP service mocking, start-with-source-type flow.
 """
 import tempfile
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient

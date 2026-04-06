@@ -25,3 +25,9 @@ def cleanup_foul_review_clips(sender, instance, **kwargs):
     """Remove the entire clips directory when a FoulReviewJob is deleted."""
     if instance.clips_dir:
         delete_directory(instance.clips_dir)
+
+
+@receiver(post_delete, sender="analysis.MatchFoulIncident")
+def cleanup_match_foul_clip(sender, instance, **kwargs):
+    """Remove the clip file when a MatchFoulIncident is deleted."""
+    delete_file_field(instance, "clip_file")

@@ -88,6 +88,15 @@ class Match(models.Model):
         LIVE = "live", "Live"
         ARCHIVED = "archived", "Archived"
 
+    class WorkflowState(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        SCHEDULED = "scheduled", "Scheduled"
+        LIVE = "live", "Live"
+        REVIEW = "review", "Review"
+        FINALIZED = "finalized", "Finalized"
+        PUBLISHED = "published", "Published"
+        CANCELLED = "cancelled", "Cancelled"
+
     class SourceType(models.TextChoices):
         UPLOAD = "upload", "Uploaded"
         LIVE = "live", "Live Source"
@@ -106,6 +115,12 @@ class Match(models.Model):
         choices=Status.choices,
         default=Status.DRAFT,
     )
+    workflow_state = models.CharField(
+        max_length=20,
+        choices=WorkflowState.choices,
+        default=WorkflowState.DRAFT,
+        help_text="Lifecycle state: draft → scheduled → live → review → finalized → published.",
+    )
     source_type = models.CharField(
         max_length=20,
         choices=SourceType.choices,
@@ -122,6 +137,7 @@ class Match(models.Model):
         max_length=100, blank=True, default="",
         help_text="E.g. Group Stage, Semi Final, Final.",
     )
+    venue = models.CharField(max_length=200, blank=True, default="")
     notes = models.TextField(blank=True, default="")
     visibility = models.CharField(
         max_length=20,
@@ -197,6 +213,10 @@ class Match(models.Model):
     was_live_public = models.BooleanField(
         default=False,
         help_text="Whether the originating live session had public visibility.",
+    )
+    cancelled_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="When the match was cancelled. Used for 24h public visibility window.",
     )
     public_publish_confirmed_at = models.DateTimeField(
         null=True, blank=True,
@@ -368,3 +388,56 @@ class MatchEvent(models.Model):
 
     def __str__(self):
         return f"{self.get_event_type_display()} @ {self.offset_seconds}s — Match #{self.match_id}"
+
+
+class PublicationRequest(models.Model):
+    """Analyst requests org admin to publish a draft match."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    match = models.ForeignKey(
+        Match,
+        on_delete=models.CASCADE,
+        related_name="publication_requests",
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="publication_requests",
+    )
+    reason = models.TextField(blank=True, default="")
+    requested_visibility = models.CharField(
+        max_length=20,
+        choices=Match.Visibility.choices,
+        default=Match.Visibility.PUBLIC,
+        help_text="The visibility the requester wants the match changed to.",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="reviewed_publication_requests",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    organization = models.ForeignKey(
+        "organizations.Organization",
+        on_delete=models.CASCADE,
+        related_name="publication_requests",
+        null=True,
+        blank=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Pub request for {self.match.title} by {self.requested_by} ({self.status})"

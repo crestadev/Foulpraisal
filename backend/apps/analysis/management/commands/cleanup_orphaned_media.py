@@ -14,9 +14,12 @@ import os
 from django.conf import settings
 from django.core.management.base import BaseCommand
 
-from apps.analysis.models import AnalysisJob, FoulReviewJob, FoulCandidate
-from apps.matches.models import Match
-from apps.organizations.models import Organization
+from apps.accounts.models import User
+from apps.analysis.models import AnalysisJob, FoulReviewJob, FoulCandidate, MatchFoulIncident
+from apps.live_mode.models import LiveSession, LiveIncident
+from apps.matches.models import Match, Team
+from apps.organizations.models import Organization, OrganizationVerificationRequest
+from apps.subscriptions.models import Invoice
 
 
 class Command(BaseCommand):
@@ -118,27 +121,63 @@ class Command(BaseCommand):
             else:
                 paths.add(os.path.normpath(os.path.join(media_root, rel_or_abs)).lower())
 
-        # Match videos
-        for name in Match.objects.exclude(video="").values_list("video", flat=True):
+        # ── User profile pictures ──
+        for name in User.objects.exclude(profile_picture="").values_list("profile_picture", flat=True):
             _add(name)
 
-        # Organization logos
+        # ── Team logos ──
+        for name in Team.objects.exclude(logo="").values_list("logo", flat=True):
+            _add(name)
+
+        # ── Organization logos ──
         for name in Organization.objects.exclude(logo="").values_list("logo", flat=True):
             _add(name)
 
-        # AnalysisJob result videos and posters
+        # ── Verification documents ──
+        for name in OrganizationVerificationRequest.objects.exclude(
+            proof_document=""
+        ).values_list("proof_document", flat=True):
+            _add(name)
+
+        # ── Match videos ──
+        for name in Match.objects.exclude(video="").values_list("video", flat=True):
+            _add(name)
+
+        # ── Live session recordings ──
+        for name in LiveSession.objects.exclude(
+            full_recording_file=""
+        ).values_list("full_recording_file", flat=True):
+            _add(name)
+
+        # ── Live incident clips ──
+        for name in LiveIncident.objects.exclude(
+            clip_file=""
+        ).values_list("clip_file", flat=True):
+            _add(name)
+
+        # ── AnalysisJob result videos and posters ──
         for rv, rp in AnalysisJob.objects.values_list("result_video", "result_video_poster"):
             _add(rv)
             _add(rp)
 
-        # FoulReviewJob clips directories → mark all files inside
+        # ── MatchFoulIncident clips ──
+        for name in MatchFoulIncident.objects.exclude(
+            clip_file=""
+        ).values_list("clip_file", flat=True):
+            _add(name)
+
+        # ── Invoice PDFs ──
+        for name in Invoice.objects.exclude(pdf_file="").values_list("pdf_file", flat=True):
+            _add(name)
+
+        # ── FoulReviewJob clips directories → mark all files inside ──
         for clips_dir in FoulReviewJob.objects.exclude(clips_dir="").values_list("clips_dir", flat=True):
             if clips_dir and os.path.isdir(clips_dir):
                 for dirpath, _, filenames in os.walk(clips_dir):
                     for fname in filenames:
                         paths.add(os.path.normpath(os.path.join(dirpath, fname)).lower())
 
-        # FoulCandidate clip_path (may be relative to clips_dir or absolute)
+        # ── FoulCandidate clip_path (may be relative to clips_dir or absolute) ──
         for clip_path, job_clips_dir in FoulCandidate.objects.exclude(
             clip_path=""
         ).values_list("clip_path", "foul_review_job__clips_dir"):
@@ -150,10 +189,7 @@ class Command(BaseCommand):
                 else:
                     _add(clip_path)
 
-        # Calibration frames (PitchCalibration stores JSON, not file fields,
-        # but the calibration_frames/ directory holds user-uploaded snapshots
-        # that are referenced by AnalysisJob calibration data — keep them all
-        # as they have no direct FK cleanup path).
+        # ── Calibration frames (no direct FK, keep all) ──
         cal_dir = os.path.join(media_root, "calibration_frames")
         if os.path.isdir(cal_dir):
             for dirpath, _, filenames in os.walk(cal_dir):

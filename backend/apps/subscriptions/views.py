@@ -11,6 +11,10 @@ from .serializers import (
     OrganizationSubscriptionSerializer,
     SubscriptionHistorySerializer,
 )
+from .services.subscription_service import (
+    downgrade_to_free,
+    get_usage_info,
+)
 
 
 class PlanListView(APIView):
@@ -92,3 +96,45 @@ class SubscriptionHistoryView(APIView):
             return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
         history = SubscriptionHistory.objects.filter(organization=org).order_by('-created_at')
         return paginate_queryset(request, history, lambda qs: SubscriptionHistorySerializer(qs, many=True).data)
+
+
+class CancelSubscriptionView(APIView):
+    """POST /api/subscriptions/cancel/ — cancel subscription (downgrade to free immediately)."""
+    permission_classes = [OrgAccessActive]
+
+    @permission_required("subscription.manage")
+    def post(self, request):
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            sub = org.subscription
+        except OrganizationSubscription.DoesNotExist:
+            return Response({"detail": "No subscription."}, status=status.HTTP_404_NOT_FOUND)
+
+        if sub.plan.name == "free":
+            return Response({"detail": "Already on the Free plan."}, status=status.HTTP_400_BAD_REQUEST)
+
+        sub = downgrade_to_free(org, performed_by=request.user, notes="Cancelled by org admin.")
+        return Response(OrganizationSubscriptionSerializer(sub).data)
+
+
+class ToggleAutoRenewView(APIView):
+    """POST /api/subscriptions/auto-renew/ — toggle auto-renew on/off."""
+    permission_classes = [OrgAccessActive]
+
+    @permission_required("subscription.manage")
+    def post(self, request):
+        org = request.user.organization
+        if not org:
+            return Response({"detail": "No organization."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            sub = org.subscription
+        except OrganizationSubscription.DoesNotExist:
+            return Response({"detail": "No subscription."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Allow explicit value or just toggle
+        val = request.data.get("auto_renew")
+        sub.auto_renew = val if isinstance(val, bool) else not sub.auto_renew
+        sub.save(update_fields=["auto_renew", "updated_at"])
+        return Response(OrganizationSubscriptionSerializer(sub).data)

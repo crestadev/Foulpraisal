@@ -23,7 +23,6 @@ from django.utils import timezone
 
 from ..models import LiveSession, LiveIncident, LiveTriggerLog
 from ..utils.constants import (
-    PRE_TRIGGER_SECONDS,
     POST_TRIGGER_SECONDS,
     TRIM_MIN_SECONDS,
     TRIM_MAX_SECONDS,

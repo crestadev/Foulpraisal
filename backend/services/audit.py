@@ -30,12 +30,15 @@ def log_action(
     old_state=None,
     new_state=None,
     metadata=None,
+    ip_address=None,
+    request=None,
 ):
     """
     Create an AuditLog entry.
 
     *target* can be a model instance — target_type, target_id, and
     organization are auto-resolved from it if not given explicitly.
+    *request* can be passed to auto-extract ip_address.
     """
     if target is not None:
         if target_type is None:
@@ -51,6 +54,12 @@ def log_action(
     if organization is None and actor and hasattr(actor, "organization"):
         organization = actor.organization
 
+    if ip_address is None and request is not None:
+        ip_address = (
+            request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0].strip()
+            or request.META.get("REMOTE_ADDR")
+        )
+
     try:
         entry = AuditLog.objects.create(
             action=action,
@@ -62,6 +71,7 @@ def log_action(
             old_state=old_state,
             new_state=new_state,
             metadata=metadata,
+            ip_address=ip_address,
         )
         logger.info(
             "AUDIT: action=%s actor=%s target=%s#%s",

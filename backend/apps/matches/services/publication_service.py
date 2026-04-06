@@ -21,9 +21,9 @@ def validate_visibility(value):
 
 # ── authorization ─────────────────────────────────────────────────────
 
-def user_can_publish(user):
+def user_can_publish(user, match=None):
     """Can *user* change a match's visibility at all?"""
-    return can_publish_match(user)
+    return can_publish_match(user, match=match)
 
 
 # ── mutation ──────────────────────────────────────────────────────────
