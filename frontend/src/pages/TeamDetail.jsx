@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   getTeam,
-  updateTeam,
   deleteTeam,
   uploadTeamLogo,
   removeTeamLogo,

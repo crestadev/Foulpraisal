@@ -36,6 +36,8 @@ import {
 import IncidentMiniPitch from "../analytics/IncidentMiniPitch";
 import StableClipPlayer from "./StableClipPlayer";
 import { formatTime } from "../../utils/format";
+import useSubscriptionGate from "../../hooks/useSubscriptionGate";
+import SubscriptionGateModal from "../ui/SubscriptionGateModal";
 
 /* ── Helpers ── */
 
@@ -61,7 +63,10 @@ function deduplicateCandidates(arr) {
   return [...map.values()];
 }
 
-export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatchVideo }) {
+export default function FoulReviewTab({ matchId, match, analytics, readOnly = false, onOpenInMatchVideo }) {
+  /* ── Subscription gate ── */
+  const { isPremium, isOrgAdmin, gate, gateModal } = useSubscriptionGate();
+
   /* ── Core state ── */
   const [job, setJob] = useState(null);
   const [candidates, setCandidates] = useState([]);
@@ -168,6 +173,7 @@ export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatch
   }, [selectedId]);
 
   const handleStart = async () => {
+    if (!isPremium && !isOrgAdmin) { gate("AI Foul Review"); return; }
     setError("");
     setStarting(true);
     setShowRerunModal(false);
@@ -201,6 +207,7 @@ export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatch
 
   /* ── Review action handler (AI candidates) ── */
   const handleReviewAction = useCallback(async (candidateId, reviewStatus, reviewerNote) => {
+    if (!isPremium && !isOrgAdmin) { gate("Foul Review"); return; }
     try {
       const payload = {};
       if (reviewStatus !== undefined) payload.review_status = reviewStatus;
@@ -210,7 +217,7 @@ export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatch
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to save review.");
     }
-  }, []);
+  }, [isPremium, isOrgAdmin, gate]);
 
   /* ── Selection helpers ── */
   const selectAiCandidate = useCallback((id) => {
@@ -279,7 +286,7 @@ export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatch
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-          {!isRunning && (
+          {!readOnly && !isRunning && (
             <button
               onClick={handleStartClick}
               disabled={starting || !match?.video}
@@ -685,6 +692,7 @@ export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatch
                   analytics={analytics}
                   onReviewAction={handleReviewAction}
                   onOpenInMatchVideo={onOpenInMatchVideo}
+                  readOnly={readOnly}
                 />
               ) : selectedLiveInc ? (
                 <LiveIncidentReviewPanel
@@ -725,6 +733,8 @@ export default function FoulReviewTab({ matchId, match, analytics, onOpenInMatch
           </div>
         </SectionCard>
       )}
+
+      <SubscriptionGateModal {...gateModal} />
     </>
   );
 }
@@ -842,7 +852,7 @@ const CompactRow = forwardRef(function CompactRow({ candidate, rank, selected, r
 });
 
 /* ── Review Panel (right column) ── */
-function ReviewPanel({ candidate, matchVideoUrl, analytics, onReviewAction, onOpenInMatchVideo }) {
+function ReviewPanel({ candidate, matchVideoUrl, analytics, onReviewAction, onOpenInMatchVideo, readOnly = false }) {
   const [clipError, setClipError] = useState(false);
   const [copiedTs, setCopiedTs] = useState(false);
   const [note, setNote] = useState(candidate.reviewer_note || "");
@@ -1117,6 +1127,7 @@ function ReviewPanel({ candidate, matchVideoUrl, analytics, onReviewAction, onOp
         </div>
 
         {/* ── Review Decision ── */}
+        {!readOnly && (
         <div className="border-t border-slate-100 dark:border-slate-700 pt-4">
           <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">Review Decision</p>
           <div className="flex flex-wrap gap-2">
@@ -1153,8 +1164,10 @@ function ReviewPanel({ candidate, matchVideoUrl, analytics, onReviewAction, onOp
             </p>
           )}
         </div>
+        )}
 
         {/* ── Reviewer Note ── */}
+        {!readOnly && (
         <div className="border-t border-slate-100 dark:border-slate-700 pt-4">
           <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Note</p>
           <textarea
@@ -1177,6 +1190,7 @@ function ReviewPanel({ candidate, matchVideoUrl, analytics, onReviewAction, onOp
             Save Note
           </button>
         </div>
+        )}
 
         {/* ── Mini Pitch ── */}
         <div className="border-t border-slate-100 dark:border-slate-700 pt-4">

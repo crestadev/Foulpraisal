@@ -9,8 +9,8 @@
  */
 import { useRef, useEffect, useState, useMemo, useCallback } from "react";
 import {
-  Radio, Square, Database, Monitor, Camera, Video, FileVideo, Wifi,
-  AlertTriangle, Flag, Scissors, Eye, Clock, Pencil, Play, Users, Lock, Globe,
+  Radio, Square, Monitor, Camera, Video, FileVideo, Wifi,
+  Flag, Scissors, Eye, Clock, Pencil, Users, Lock, Globe,
 } from "lucide-react";
 import TrimReviewModal from "./TrimReviewModal";
 import IncidentList from "./IncidentList";
@@ -19,6 +19,7 @@ import EventActionModal from "./EventActionModal";
 import EventTimelineBar from "./EventTimelineBar";
 import MatchEventsList from "./MatchEventsList";
 import { SOURCE_TYPES, getSourceLabel, isServerSource } from "../../utils/live/sourceConfig";
+import useAuth from "../../hooks/useAuth";
 import * as liveApi from "../../api/live";
 
 /* ── Helpers ──────────────────────────────────────────────────────── */
@@ -354,6 +355,8 @@ export default function LiveCaptureView({
 }) {
   const localVideoRef = useRef(null);
   const videoRef = externalVideoRef || localVideoRef;
+  const { user } = useAuth();
+  const userRole = user?.role_name;
   const [showEventModal, setShowEventModal] = useState(false);
   const [quickEventType, setQuickEventType] = useState("");
   const [eventLoading, setEventLoading] = useState(false);
@@ -385,7 +388,9 @@ export default function LiveCaptureView({
     if (session?.visibility) setVisibility(session.visibility);
   }, [session?.visibility]);
 
-  const NEXT_VIS = { private: "org_only", org_only: "public", public: "private" };
+  const NEXT_VIS_FULL = { private: "org_only", org_only: "public", public: "private" };
+  const NEXT_VIS_CM = { private: "org_only", org_only: "private", public: "org_only" };
+  const NEXT_VIS = userRole === "competition_manager" ? NEXT_VIS_CM : NEXT_VIS_FULL;
   const handleCycleVisibility = useCallback(async () => {
     const next = NEXT_VIS[visibility] || "private";
     setTogglingVis(true);

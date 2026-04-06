@@ -16,11 +16,9 @@ import {
 
 const STATUS_STYLES = {
   OPEN: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  IN_PROGRESS: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  RESOLVED: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
   CLOSED: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
 };
-const STATUS_LABELS = { OPEN: "Open", IN_PROGRESS: "In Progress", RESOLVED: "Resolved", CLOSED: "Closed" };
+const STATUS_LABELS = { OPEN: "Open", CLOSED: "Closed" };
 const TARGET_LABELS = { PRODUCT_SUPPORT: "Foulpraisal Support", ORG_ADMIN: "Organization Admin" };
 
 export default function RequestHistory() {
@@ -131,7 +129,6 @@ function RequestRow({ req, expanded, onToggle, onRefresh }) {
     try {
       const { data: replyData } = await replyToContactRequest(req.id, replyText.trim());
       setReplyText("");
-      // Update local status if it changed (e.g. RESOLVED → IN_PROGRESS)
       if (replyData.status_changed && replyData.new_status) {
         setCurrentStatus(replyData.new_status);
       }
@@ -159,7 +156,6 @@ function RequestRow({ req, expanded, onToggle, onRefresh }) {
   };
 
   const isClosed = currentStatus === "CLOSED";
-  const isResolved = currentStatus === "RESOLVED";
   const canReply = !isClosed;
   const canDelete = replies.length === 0;
 
@@ -233,11 +229,6 @@ function RequestRow({ req, expanded, onToggle, onRefresh }) {
           {/* Follow-up input */}
           {canReply ? (
             <div className="space-y-2">
-              {isResolved && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
-                  This request is marked as resolved. Sending a reply will automatically reopen it.
-                </p>
-              )}
               <div className="flex gap-2">
                 <input
                   type="text"

@@ -2,13 +2,16 @@ import http from "./http";
 
 // ── Global Teams ──────────────────────────────────────────────────
 
-export const listTeams = () => http.get("/matches/teams/");
+export const listTeams = (params) => http.get("/matches/teams/", { params });
 
 export const createTeam = (data) => http.post("/matches/teams/", data);
 
 export const getTeam = (id) => http.get(`/matches/teams/${id}/`);
 
 export const getTeamAnalytics = (id) => http.get(`/matches/teams/${id}/analytics/`);
+
+export const getBulkTeamAnalytics = (ids) =>
+  http.get("/matches/teams/analytics/bulk/", { params: { ids: ids.join(",") } });
 
 export const updateTeam = (id, data) => http.patch(`/matches/teams/${id}/`, data);
 

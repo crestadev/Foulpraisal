@@ -1,6 +1,6 @@
-import { useEffect, useState, useCallback, useRef, useMemo } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router-dom";
-import { getMatch, deleteMatch, updateMatch, publishMatch } from "../api/matches";
+import { getMatch, deleteMatch, updateMatch, publishMatch, createPublicationRequest, transitionWorkflow } from "../api/matches";
 import {
   startAnalysis,
   getAnalysisStatus,
@@ -8,7 +8,6 @@ import {
   getMatchAnalyses,
 } from "../api/analysis";
 import {
-  ArrowLeft,
   Loader2,
   Trash2,
   AlertTriangle,
@@ -20,6 +19,7 @@ import {
   Video,
   ChevronDown,
   ExternalLink,
+  XCircle,
 } from "lucide-react";
 import { PageContainer } from "../components/ui";
 import OverviewTab from "../components/match/OverviewTab";
@@ -33,8 +33,10 @@ import FoulReviewTab from "../components/match/FoulReviewTab";
 import MatchSourceBadge from "../components/shared/MatchSourceBadge";
 import useAuth from "../hooks/useAuth";
 import useAccess from "../hooks/useAccess";
+import useSubscriptionGate from "../hooks/useSubscriptionGate";
+import { SubscriptionGateModal } from "../components/ui";
 
-const TABS = [
+const ALL_TABS = [
   { key: "overview", label: "Overview" },
   { key: "video", label: "Video" },
   { key: "players", label: "Players" },
@@ -44,21 +46,38 @@ const TABS = [
   { key: "fouls", label: "Foul Review" },
 ];
 
+// Role → allowed tab keys
+const ROLE_TAB_FILTER = {
+  competition_manager: ["overview"],
+  team_manager: ["overview"],
+  referee: ["overview"],
+};
+
+function getTabsForRole(roleName) {
+  const allowed = ROLE_TAB_FILTER[roleName];
+  if (!allowed) return ALL_TABS; // org_admin, analyst, system_owner → all tabs
+  return ALL_TABS.filter((t) => allowed.includes(t.key));
+}
+
 export default function MatchDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { hasPermission, isSystemOwner } = useAccess();
+  const { isPremium, isOrgAdmin, gate, gateModal } = useSubscriptionGate();
   const [searchParams] = useSearchParams();
   const [match, setMatch] = useState(null);
   const [job, setJob] = useState(null);
   const [analytics, setAnalytics] = useState(null);
   const [activeTab, setActiveTab] = useState(() => {
     const tabParam = searchParams.get("tab");
-    return TABS.some(t => t.key === tabParam) ? tabParam : "overview";
+    const tabs = getTabsForRole(user?.role_name);
+    return tabs.some(t => t.key === tabParam) ? tabParam : "overview";
   });
   const [polling, setPolling] = useState(false);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState(null);
+  const [matchTitle, setMatchTitle] = useState("");
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [videoSeekTo, setVideoSeekTo] = useState(null);
@@ -66,6 +85,11 @@ export default function MatchDetail() {
   const [foulReviewContext, setFoulReviewContext] = useState(null);
   const [showPublish, setShowPublish] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [requestingPub, setRequestingPub] = useState(false);
+  const [pubRequested, setPubRequested] = useState(false);
+  const [showPubPicker, setShowPubPicker] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -80,8 +104,21 @@ export default function MatchDetail() {
           setAnalytics(latestJob.analytics);
         }
       }
-    } catch {
-      setError("Failed to load match.");
+    } catch (err) {
+      const status = err.response?.status;
+      const detail = err.response?.data?.detail;
+      const code = err.response?.data?.code;
+      setErrorCode(code || (status === 403 ? "forbidden" : status === 404 ? "not_found" : "error"));
+      if (code === "not_assigned") {
+        setError("You are not assigned to this fixture. Contact your competition manager.");
+        if (err.response?.data?.match_title) setMatchTitle(err.response.data.match_title);
+      } else if (status === 403) {
+        setError("You don't have permission to view this match.");
+      } else if (status === 404) {
+        setError("Match not found.");
+      } else {
+        setError(detail || "Failed to load match.");
+      }
     }
   }, [id]);
 
@@ -114,11 +151,18 @@ export default function MatchDetail() {
   }, [job?.id, job?.status, loadData]);
 
   const handleStart = async () => {
+    // Non-admin free users: block analysis entirely
+    if (!isPremium && !isOrgAdmin) { gate("Analysis"); return; }
     setError("");
     try {
       const { data } = await startAnalysis(id);
       setJob(data);
     } catch (err) {
+      const code = err.response?.data?.code;
+      if (code === "analysis_limit_reached") {
+        gate("Analysis Runs");
+        return;
+      }
       setError(err.response?.data?.detail || "Failed to start analysis.");
     }
   };
@@ -145,6 +189,19 @@ export default function MatchDetail() {
     }
   };
 
+  const handleCancelFixture = async () => {
+    setCancelling(true);
+    try {
+      await transitionWorkflow(id, "cancelled");
+      setShowCancelConfirm(false);
+      await loadData();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to cancel fixture.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const handleMatchUpdate = async (updates) => {
     try {
       const { data } = await updateMatch(id, updates);
@@ -166,7 +223,53 @@ export default function MatchDetail() {
     }
   };
 
-  const canPublish = hasPermission("matches.publish") || isSystemOwner;
+  const canPublish = hasPermission("publish.manage") || isSystemOwner || user?.role_name === "competition_manager";
+  const isCM = user?.role_name === "competition_manager";
+
+  const isAnalystOwnDraft = user?.role_name === "analyst" && String(match?.uploaded_by) === String(user?.id) && !["finalized", "published"].includes(match?.status) && match?.visibility === "private";
+  const canRequestPublic = isCM && match?.visibility !== "public" && !["finalized", "published"].includes(match?.status);
+
+  const handleRequestPublication = async (requestedVis = "public") => {
+    setRequestingPub(true);
+    try {
+      await createPublicationRequest(id, "Requesting visibility change.", requestedVis);
+      setPubRequested(true);
+      setShowPubPicker(false);
+    } catch (err) {
+      console.error("Publication request error:", err, "response:", err.response?.status, err.response?.data);
+      setError(err.response?.data?.detail || `Failed to request publication. (${err.response?.status || err.message})`);
+    } finally {
+      setRequestingPub(false);
+    }
+  };
+
+  // Error state — show instead of spinner
+  if (error && !match) {
+    return (
+      <PageContainer>
+        <div className="mx-auto max-w-md py-20 text-center">
+          <AlertTriangle size={40} className="mx-auto mb-4 text-slate-400 dark:text-slate-500" />
+          {matchTitle && (
+            <p className="mb-2 text-base font-medium text-slate-500 dark:text-slate-400">{matchTitle}</p>
+          )}
+          <h2 className="text-lg font-semibold text-slate-700 dark:text-slate-200">{error}</h2>
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+            {errorCode === "not_assigned"
+              ? "Your competition manager needs to assign you to this fixture before you can access it."
+              : errorCode === "not_found"
+              ? "This match may have been deleted or doesn't exist in your organisation."
+              : "Something went wrong loading this match."}
+          </p>
+          <button
+            onClick={() => navigate("/app/matches")}
+            className="mt-6 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 transition"
+          >
+            Back to Matches
+          </button>
+        </div>
+      </PageContainer>
+    );
+  }
 
   if (!match) {
     return (
@@ -178,6 +281,11 @@ export default function MatchDetail() {
 
   const isRunning = job && ["pending", "running"].includes(job.status);
   const isCompleted = job?.status === "completed";
+
+  // Read-only mode: analyst/referee viewing an org match they're not assigned to,
+  // or roles that should not access analysis features (CM, TM, referee)
+  const viewOnlyRoles = ["competition_manager", "team_manager", "referee"];
+  const readOnly = match.is_assigned === false || viewOnlyRoles.includes(user?.role_name);
 
   // Derive team names and colors from assignments or legacy fields
   const ta = match.team_assignments || [];
@@ -208,6 +316,11 @@ export default function MatchDetail() {
               <StatusChip status={match.status} />
               <MatchSourceBadge sourceType={match.source_type || "upload"} size="xs" />
               <CalibrationChip analytics={analytics} match={match} />
+              {match.workflow_state === "cancelled" && (
+                <span className="rounded-lg bg-rose-100 px-3 py-1 text-xs font-bold text-rose-600 dark:bg-rose-900/40 dark:text-rose-300">
+                  Cancelled
+                </span>
+              )}
               {(teamNames.team_1 !== "Team 1" || teamNames.team_2 !== "Team 2") && (
                 <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                   <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: t1Color }} />
@@ -217,7 +330,71 @@ export default function MatchDetail() {
                   {teamNames.team_2}
                 </span>
               )}
-              {(user?.role_name === "org_admin" || user?.role_name === "system_owner" || String(match?.uploaded_by) === String(user?.id)) && (
+              {/* Read-only badge for non-assigned analysts viewing org matches */}
+              {readOnly && (
+                <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500 dark:bg-slate-700 dark:text-slate-300">
+                  <Eye size={12} className="mr-1 inline" />
+                  Read Only
+                </span>
+              )}
+              {/* Request Publication — analyst own drafts */}
+              {!readOnly && isAnalystOwnDraft && !pubRequested && (
+                <div className="relative">
+                  <button
+                    onClick={() => setShowPubPicker((v) => !v)}
+                    disabled={requestingPub}
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 transition disabled:opacity-50"
+                  >
+                    {requestingPub ? "Requesting…" : "Request Publication ▾"}
+                  </button>
+                  {showPubPicker && (
+                    <div className="absolute right-0 top-full z-20 mt-1 w-44 rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-600 dark:bg-slate-800 overflow-hidden">
+                      <button
+                        onClick={() => handleRequestPublication("org_only")}
+                        disabled={requestingPub}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700 transition"
+                      >
+                        <Eye size={12} className="text-blue-500" /> Request Org Only
+                      </button>
+                      <button
+                        onClick={() => handleRequestPublication("public")}
+                        disabled={requestingPub}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700 transition"
+                      >
+                        <Globe size={12} className="text-emerald-500" /> Request Public
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!readOnly && isAnalystOwnDraft && pubRequested && (
+                <span className="rounded-lg bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                  Publication Requested
+                </span>
+              )}
+              {/* Cancel button — CM: own draft/scheduled, org_admin: any draft/scheduled */}
+              {["draft", "scheduled"].includes(match?.workflow_state) &&
+                ["draft", "scheduled"].includes(match?.status) &&
+                (user?.role_name === "org_admin" || user?.role_name === "system_owner" || user?.role_name === "competition_manager") && (
+                <button
+                  onClick={() => setShowCancelConfirm(true)}
+                  disabled={cancelling || isRunning}
+                  className="ml-2 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 dark:border-rose-700 dark:text-rose-400 dark:hover:bg-rose-900/30 flex items-center gap-1"
+                  title="Cancel fixture"
+                >
+                  <XCircle size={13} />
+                  {cancelling ? "Cancelling…" : "Cancel"}
+                </button>
+              )}
+              {/* Delete button — role-specific rules:
+                   org_admin/system_owner: always
+                   competition_manager: own drafts only
+                   analyst: own drafts only
+                   referee/team_manager: never */}
+              {(user?.role_name === "org_admin" || user?.role_name === "system_owner" ||
+                (user?.role_name === "competition_manager" && match?.status === "draft") ||
+                (user?.role_name === "analyst" && String(match?.uploaded_by) === String(user?.id) && match?.status === "draft")
+              ) && (
                 <button
                   onClick={() => setShowDeleteConfirm(true)}
                   disabled={isRunning}
@@ -258,7 +435,7 @@ export default function MatchDetail() {
                       {[
                         { value: "private", label: "Private", icon: Lock, desc: "You only" },
                         { value: "org_only", label: "Org Only", icon: Eye, desc: "Your org" },
-                        { value: "public", label: "Public", icon: Globe, desc: "Everyone" },
+                        ...(!isCM ? [{ value: "public", label: "Public", icon: Globe, desc: "Everyone" }] : []),
                       ].map(({ value, label, icon: Icon, desc }) => (
                         <button
                           key={value}
@@ -277,6 +454,28 @@ export default function MatchDetail() {
                       ))}
                     </div>
                   </div>
+
+                  {/* CM: Request Public button */}
+                  {canRequestPublic && !pubRequested && (
+                    <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-700/50 dark:bg-amber-900/20">
+                      <div>
+                        <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Want this match public?</p>
+                        <p className="text-[10px] text-amber-600 dark:text-amber-400">Send a request to the Org Admin</p>
+                      </div>
+                      <button
+                        onClick={() => handleRequestPublication("public")}
+                        disabled={requestingPub}
+                        className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition disabled:opacity-50"
+                      >
+                        {requestingPub ? "Requesting…" : "Request Public"}
+                      </button>
+                    </div>
+                  )}
+                  {canRequestPublic && pubRequested && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-700/50 dark:bg-emerald-900/20">
+                      <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">Public visibility requested — awaiting Org Admin approval</p>
+                    </div>
+                  )}
 
                   {/* Scheduled Kickoff */}
                   <div>
@@ -327,6 +526,17 @@ export default function MatchDetail() {
             </div>
           )}
 
+          {/* Read-only visibility badge for non-admin roles */}
+          {!canPublish && (
+            <div className="flex items-center gap-2 border-t border-slate-100 px-1 py-2 dark:border-slate-700/60">
+              <Lock size={12} className="text-slate-400" />
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Visibility: <span className="font-semibold capitalize">{(match.visibility || "private").replace("_", " ")}</span>
+                <span className="ml-1 text-[10px] opacity-60">(set by admin)</span>
+              </span>
+            </div>
+          )}
+
           {/* Public page link */}
           {match.visibility === "public" && (
             <a
@@ -342,7 +552,7 @@ export default function MatchDetail() {
 
           {/* Tab bar */}
           <nav className="-mb-px flex gap-1 overflow-x-auto">
-            {TABS.map(({ key, label }) => {
+            {getTabsForRole(user?.role_name).map(({ key, label }) => {
               const alwaysEnabled = ["overview"].includes(key);
               const foulsEnabled = key === "fouls";
               const calibrationEnabled = key === "calibration";
@@ -400,6 +610,7 @@ export default function MatchDetail() {
               polling={polling}
               onNavigateTab={setActiveTab}
               onMatchReload={loadData}
+              readOnly={readOnly}
             />
           )}
           {activeTab === "video" && (
@@ -409,6 +620,7 @@ export default function MatchDetail() {
               seekTo={videoSeekTo}
               analytics={analytics}
               foulReviewContext={foulReviewContext}
+              onMatchReload={loadData}
               onBackToFoulReview={() => {
                 setFoulReviewContext(null);
                 setActiveTab("fouls");
@@ -421,19 +633,20 @@ export default function MatchDetail() {
               analytics={analytics}
               teamNames={teamNames}
               onMatchUpdate={handleMatchUpdate}
+              readOnly={readOnly}
             />
           )}
           {activeTab === "tactical" && (
             <TacticalTab analytics={analytics} teamNames={teamNames} />
           )}
           {activeTab === "calibration" && (
-            <CalibrationTab matchId={id} onCalibrationSaved={loadData} />
+            <CalibrationTab matchId={id} onCalibrationSaved={loadData} readOnly={readOnly} />
           )}
           {activeTab === "quality" && (
             <QualityTab analytics={analytics} job={job} />
           )}
           {activeTab === "fouls" && (
-            <FoulReviewTab matchId={id} match={match} analytics={analytics} onOpenInMatchVideo={(candidate) => {
+            <FoulReviewTab matchId={id} match={match} analytics={analytics} readOnly={readOnly} onOpenInMatchVideo={(candidate) => {
               setFoulReviewContext(candidate);
               seekNonceRef.current += 1;
               setVideoSeekTo({ time: candidate.start_time_s, nonce: seekNonceRef.current });
@@ -442,6 +655,19 @@ export default function MatchDetail() {
           )}
         </PageContainer>
       </div>
+
+      {/* Cancel confirmation */}
+      {showCancelConfirm && (
+        <ConfirmDialog
+          title="Cancel Fixture"
+          message={`Cancel "${match.title}"? The fixture will be marked as cancelled and cannot be reversed.`}
+          confirmLabel={cancelling ? "Cancelling…" : "Yes, Cancel Fixture"}
+          onConfirm={handleCancelFixture}
+          onCancel={() => setShowCancelConfirm(false)}
+          loading={cancelling}
+          variant="warning"
+        />
+      )}
 
       {/* Delete confirmation */}
       {showDeleteConfirm && (
@@ -454,6 +680,8 @@ export default function MatchDetail() {
           loading={deleting}
         />
       )}
+
+      <SubscriptionGateModal {...gateModal} />
     </div>
   );
 }
@@ -521,13 +749,15 @@ function CalibrationChip({ analytics, match }) {
 }
 
 /* ── Confirm dialog ── */
-function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, loading }) {
+function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, loading, variant = "danger" }) {
   const backdropRef = useRef(null);
   useEffect(() => {
     const h = (e) => { if (e.key === "Escape") onCancel(); };
     document.addEventListener("keydown", h);
     return () => document.removeEventListener("keydown", h);
   }, [onCancel]);
+
+  const isWarning = variant === "warning";
 
   return (
     <div
@@ -537,8 +767,8 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, load
     >
       <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-slate-800">
         <div className="flex items-start gap-3 mb-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
-            <AlertTriangle size={20} className="text-red-600" />
+          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isWarning ? "bg-amber-100 dark:bg-amber-900/30" : "bg-red-100 dark:bg-red-900/30"}`}>
+            <AlertTriangle size={20} className={isWarning ? "text-amber-600" : "text-red-600"} />
           </div>
           <div>
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
@@ -546,8 +776,8 @@ function ConfirmDialog({ title, message, confirmLabel, onConfirm, onCancel, load
           </div>
         </div>
         <div className="flex justify-end gap-3">
-          <button onClick={onCancel} disabled={loading} className="btn-secondary">Cancel</button>
-          <button onClick={onConfirm} disabled={loading} className="btn-danger">
+          <button onClick={onCancel} disabled={loading} className="btn-secondary">Go Back</button>
+          <button onClick={onConfirm} disabled={loading} className={isWarning ? "btn-warning" : "btn-danger"}>
             {loading && <Loader2 size={14} className="animate-spin" />}
             {confirmLabel}
           </button>

@@ -9,7 +9,7 @@
  *   Footer: Back + Continue to Source button + validation hint
  */
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Plus, ChevronDown, Upload, X, ArrowRight, Info, ArrowLeftRight, Check } from "lucide-react";
+import { ChevronDown, Upload, X, ArrowRight, Info, ArrowLeftRight, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import * as liveApi from "../../api/live";
 import * as teamsApi from "../../api/teams";

@@ -41,7 +41,7 @@ function WhatsAppIcon({ size = 16, className = "" }) {
 }
 
 const INPUT_CLS =
-  "w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 focus:border-blue-300 transition dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:placeholder:text-slate-500";
+  "w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:focus:ring-blue-500/40 focus:border-blue-300 dark:focus:border-blue-500 transition dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:placeholder:text-slate-500";
 
 const EMPTY_FORM = {
   name: "",
@@ -55,15 +55,15 @@ const EMPTY_FORM = {
 /* ── Tab toggle button group ─────────────────────────────── */
 function TabToggle({ tabs, activeTab, onChange }) {
   return (
-    <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+    <div className="inline-flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50">
       {tabs.map((t) => (
         <button
           key={t.value}
           type="button"
           onClick={() => onChange(t.value)}
-          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
             activeTab === t.value
-              ? "bg-white text-slate-800 shadow-sm dark:bg-slate-700 dark:text-white"
+              ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
               : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
           }`}
         >
@@ -228,7 +228,7 @@ export default function Contact() {
           </div>
         )}
 
-        {/* Tab toggle (only for referee/coach/analyst with org) */}
+        {/* Tab toggle (for org members with dual contact channels) */}
         {showTabs && (
           <TabToggle
             tabs={[

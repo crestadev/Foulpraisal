@@ -53,12 +53,31 @@ export const deleteTeamAssignment = (id) => http.delete(`/roles/team-assignments
 export const getTeamAssignmentsByTeam = (teamId) => http.get(`/roles/team-assignments/by-team/${teamId}/`);
 export const getMyManagedTeams = () => http.get("/roles/my-teams/");
 
+// ── Analyst Assignments ───────────────────────────────────────
+export const listAnalystAssignments = () => http.get("/roles/analyst-assignments/");
+export const createAnalystAssignment = (data) => http.post("/roles/analyst-assignments/", data);
+export const deleteAnalystAssignment = (id) => http.delete(`/roles/analyst-assignments/${id}/`);
+
+// ── Referee Assignments ────────────────────────────────
+export const listOfficialAssignments = () => http.get("/roles/official-assignments/");
+export const createOfficialAssignment = (data) => http.post("/roles/official-assignments/", data);
+export const deleteOfficialAssignment = (id) => http.delete(`/roles/official-assignments/${id}/`);
+
+// ── My Assigned Matches ───────────────────────────────────────
+export const getMyAssignedMatches = () => http.get("/roles/my-matches/");
+
+// ── Workflow ──────────────────────────────────────────────────
+export const getWorkflowStates = () => http.get("/roles/workflow/states/");
+export const transitionWorkflow = (matchId, data) => http.post(`/roles/workflow/${matchId}/transition/`, data);
+
 // ── Subscriptions ─────────────────────────────────────────────
 export const listPlans = () => http.get("/subscriptions/plans/");
 export const getMySubscription = () => http.get("/subscriptions/me/");
 export const upgradeSubscription = (planId) =>
   http.post("/subscriptions/upgrade/", { plan_id: planId });
 export const getSubscriptionHistory = (params) => http.get("/subscriptions/history/", { params });
+export const cancelSubscription = () => http.post("/subscriptions/cancel/");
+export const toggleAutoRenew = (autoRenew) => http.post("/subscriptions/auto-renew/", { auto_renew: autoRenew });
 
 // ── Khalti Payment ────────────────────────────────────────────
 export const initiatePayment = () => http.post("/subscriptions/pay/initiate/");

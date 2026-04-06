@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import {
   CreditCard, MoreHorizontal, Check, ArrowUpDown, Shield,
   Building2, Activity, Users, Search, Filter, X, Loader2,
+  Crown, RotateCcw, ArrowDownCircle,
 } from "lucide-react";
 import { listAllSubscriptions, manageSubscription, listPlans } from "../../api/organization";
 import { PageContainer, SectionCard, ConfirmModal, Pagination } from "../../components/ui";
@@ -251,6 +252,19 @@ export default function OwnerSubscriptions() {
     });
   };
 
+  const requestQuickAction = (sub, action) => {
+    closeMenu();
+    const labels = {
+      activate_premium: { title: "Activate Premium", body: `Activate Premium plan for "${sub.organization_name}" (365 days)?` },
+      renew: { title: "Renew Premium", body: `Renew Premium plan for "${sub.organization_name}" for another year?` },
+      downgrade: { title: "Downgrade to Free", body: `Downgrade "${sub.organization_name}" to the Free plan? They will lose premium features immediately.` },
+    };
+    const lbl = labels[action] || { title: cap(action), body: `Perform ${action} on "${sub.organization_name}"?` };
+    const payload = { action };
+    if (action === "activate_premium") payload.duration_days = 365;
+    setConfirm({ subId: sub.id, payload, title: lbl.title, body: lbl.body });
+  };
+
   /* derived stats (from current page) */
   const stats = {
     total: count,
@@ -416,6 +430,7 @@ export default function OwnerSubscriptions() {
                   onCloseMenu={closeMenu}
                   onPlanChange={(planId) => requestPlanChange(s, planId)}
                   onStatusChange={(st) => requestStatusChange(s, st)}
+                  onQuickAction={(action) => requestQuickAction(s, action)}
                 />
               ))}
               {filtered.length === 0 && (
@@ -483,6 +498,7 @@ function SubscriptionRow({
   onCloseMenu,
   onPlanChange,
   onStatusChange,
+  onQuickAction,
 }) {
   const btnRef = useRef(null);
 
@@ -565,6 +581,16 @@ function SubscriptionRow({
           open={isMenuOpen}
           onClose={onCloseMenu}
         >
+          <MenuDivider label="Quick Actions" />
+          {(sub.plan_name || "").toLowerCase() !== "premium" && (
+            <MenuItem icon={Crown} label="Activate Premium" onClick={() => onQuickAction("activate_premium")} />
+          )}
+          {(sub.plan_name || "").toLowerCase() === "premium" && sub.status === "expired" && (
+            <MenuItem icon={RotateCcw} label="Renew Premium" onClick={() => onQuickAction("renew")} />
+          )}
+          {(sub.plan_name || "").toLowerCase() === "premium" && (
+            <MenuItem icon={ArrowDownCircle} label="Downgrade to Free" onClick={() => onQuickAction("downgrade")} />
+          )}
           <MenuDivider label="Change Plan" />
           {plans.map((p) => (
             <MenuItem

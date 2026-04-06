@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  Receipt, Download, FileText, Search, DollarSign, TrendingUp,
+  Receipt, Download, FileText, Search, DollarSign,
   CreditCard, Loader2,
 } from "lucide-react";
 import { getOwnerBilling, getOwnerInvoices, downloadOwnerInvoice } from "../../api/organization";

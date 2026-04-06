@@ -1,7 +1,7 @@
 /**
  * FullSessionPlayer — video player for full session recording with seek-to-incident.
  */
-import { useRef, useEffect, forwardRef, useImperativeHandle } from "react";
+import { useRef, forwardRef, useImperativeHandle } from "react";
 
 const FullSessionPlayer = forwardRef(function FullSessionPlayer({ src }, ref) {
   const videoRef = useRef(null);

@@ -1,115 +1,92 @@
 import { useEffect, useState, useCallback, useRef, useMemo } from "react";
-import { Link, useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { listMatches, deleteMatch } from "../api/matches";
 import { startAnalysis } from "../api/analysis";
-import { Film, Search, Upload, XCircle, Radio, Plus, User, ArrowLeft, SlidersHorizontal, ChevronDown } from "lucide-react";
+import {
+  Search, Plus, XCircle, ChevronRight, AlertTriangle,
+  Clock, Radio, FileText, Eye, Archive, User, ArrowLeft,
+} from "lucide-react";
 import useAuth from "../hooks/useAuth";
 import useAccess from "../hooks/useAccess";
 import Header from "../components/layout/Header";
 import { PageContainer, Pagination } from "../components/ui";
-import CreateMatchModal from "../components/matches/CreateMatchModal";
 import {
   MatchCard,
   EmptyState,
   DeleteConfirmModal,
 } from "../components/dashboard";
+import CreateMatchWizard from "../components/wizards/CreateMatchWizard";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 12;
 
-const STATUS_FILTERS = [
-  { key: "all", label: "All" },
-  { key: "draft", label: "Draft" },
-  { key: "scheduled", label: "Scheduled" },
-  { key: "uploaded", label: "Saved" },
-  { key: "processing", label: "Processing" },
-  { key: "completed", label: "Completed" },
-  { key: "failed", label: "Failed" },
-  { key: "live", label: "Running" },
+/**
+ * Workflow queues — the core operational view.
+ * Each queue maps a set of statuses to an operational concern.
+ */
+const WORKFLOW_QUEUES = [
+  { key: "draft",     label: "Drafts",           statuses: ["draft"],                   icon: FileText,      color: "amber"   },
+  { key: "scheduled", label: "Scheduled",         statuses: ["scheduled"],               icon: Clock,         color: "blue"    },
+  { key: "live",      label: "Live",              statuses: ["live"],                    icon: Radio,         color: "red"     },
+  { key: "processing",label: "Processing",        statuses: ["processing", "uploaded"],  icon: FileText,      color: "indigo"  },
+  { key: "review",    label: "Review Ready",      statuses: ["completed"],               icon: Eye,           color: "emerald" },
+  { key: "failed",    label: "Failed",            statuses: ["failed"],                  icon: AlertTriangle, color: "red"     },
+  { key: "finalized", label: "Finalized",         statuses: ["finalized", "published"],  icon: Archive,       color: "slate"   },
+  { key: "cancelled", label: "Cancelled",         statuses: [],  wfState: "cancelled",   icon: XCircle,       color: "rose"    },
 ];
 
-const SOURCE_FILTERS = [
-  { key: "all", label: "All Sources" },
-  { key: "upload", label: "Uploaded" },
-  { key: "live", label: "Live Source" },
+/* Analyst sees a simpler set of queues focused on analysis work */
+const ANALYST_QUEUES = [
+  { key: "draft",     label: "Drafts",          statuses: ["draft"],                   icon: FileText,      color: "amber"   },
+  { key: "scheduled", label: "Scheduled",       statuses: ["scheduled"],               icon: Clock,         color: "blue"    },
+  { key: "processing",label: "Processing",      statuses: ["processing", "uploaded"],  icon: FileText,      color: "indigo"  },
+  { key: "review",    label: "Review Ready",    statuses: ["completed"],               icon: Eye,           color: "emerald" },
+  { key: "failed",    label: "Failed",          statuses: ["failed"],                  icon: AlertTriangle, color: "red"     },
+  { key: "finalized", label: "Finalized",       statuses: ["finalized", "published"],  icon: Archive,       color: "slate"   },
 ];
 
-const VISIBILITY_FILTERS = [
-  { key: "all", label: "All" },
-  { key: "private", label: "Private" },
-  { key: "org_only", label: "Org Only" },
-  { key: "public", label: "Public" },
+/* Referee sees only fixture-relevant queues */
+const MO_QUEUES = [
+  { key: "draft",     label: "Drafts",          statuses: ["draft"],                   icon: FileText,      color: "amber"   },
+  { key: "scheduled", label: "Scheduled",       statuses: ["scheduled"],               icon: Clock,         color: "blue"    },
+  { key: "live",      label: "Live",            statuses: ["live"],                    icon: Radio,         color: "red"     },
 ];
 
-const SCOPE_TABS = [
-  { key: "mine", label: "My Matches" },
-  { key: "org",  label: "Org Matches" },
+/* Team manager sees team schedule + results only (no drafts, processing, failed) */
+const TM_QUEUES = [
+  { key: "scheduled", label: "Scheduled",       statuses: ["scheduled"],               icon: Clock,         color: "blue"    },
+  { key: "live",      label: "Live",            statuses: ["live"],                    icon: Radio,         color: "red"     },
+  { key: "review",    label: "Completed",       statuses: ["completed"],               icon: Eye,           color: "emerald" },
+  { key: "finalized", label: "Finalized",       statuses: ["finalized", "published"],  icon: Archive,       color: "slate"   },
 ];
 
-/* ── User Profile Card — shown in the Org Matches grid ── */
-function OrgUserCard({ userId, name, profilePicture, role, matchCount, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      className="group relative flex flex-col items-center rounded-2xl border border-slate-200/80 dark:border-slate-700/60 bg-white dark:bg-slate-800/80 pt-10 pb-5 px-4 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 hover:border-blue-300 dark:hover:border-blue-500/60 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60"
-    >
-      {/* Decorative top strip */}
-      <div className="absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+const SORT_OPTIONS = [
+  { key: "newest",  label: "Newest first" },
+  { key: "oldest",  label: "Oldest first" },
+  { key: "kickoff", label: "By kickoff" },
+];
 
-      {profilePicture ? (
-        <img
-          src={profilePicture}
-          alt={name}
-          className="h-[72px] w-[72px] rounded-full object-cover ring-[3px] ring-white dark:ring-slate-700 shadow-md group-hover:ring-blue-100 dark:group-hover:ring-blue-900/40 transition-all duration-200"
-        />
-      ) : (
-        <div className="flex h-[72px] w-[72px] items-center justify-center rounded-full bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-600 ring-[3px] ring-white dark:ring-slate-700 shadow-md group-hover:ring-blue-100 dark:group-hover:ring-blue-900/40 transition-all duration-200">
-          <User size={28} className="text-slate-400 dark:text-slate-500" />
-        </div>
-      )}
-
-      <div className="text-center mt-3 space-y-1">
-        <p className="text-[13px] font-semibold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors leading-tight">
-          {name}
-        </p>
-        {role && (
-          <span className="inline-block rounded-full bg-slate-100 dark:bg-slate-700/70 px-2.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
-            {role}
-          </span>
-        )}
-        <p className="text-xs font-medium text-blue-500 dark:text-blue-400 pt-0.5">
-          {matchCount} match{matchCount !== 1 ? "es" : ""}
-        </p>
-      </div>
-    </button>
-  );
-}
-
-export default function MatchList() {
+export default function MatchList({ scope: scopeProp } = {}) {
   const { user } = useAuth();
   const { hasPermission, isSystemOwner, roleName } = useAccess();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const assignedOnly = scopeProp === "assigned";
 
-  /* Data */
-  const [myMatches, setMyMatches] = useState([]);
+  /* Analyst & OrgAdmin on /app/matches get My/Org tabs */
+  const showMyOrgTabs = !assignedOnly && ["analyst", "org_admin"].includes(roleName);
+  const [viewTab, setViewTab] = useState("my"); // "my" | "org"
+
+  const [matches, setMatches] = useState([]);
   const [orgMatches, setOrgMatches] = useState([]);
+  const [selectedUserId, setSelectedUserId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [retryingId, setRetryingId] = useState(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showWizard, setShowWizard] = useState(false);
 
-  /* Active tab */
-  const [activeTab, setActiveTab] = useState("mine");
-
-  /* Org Matches: selected user drill-down */
-  const [selectedOrgUser, setSelectedOrgUser] = useState(null);
-
-  /* Controls */
+  /* Active queue filter — null means "all" */
+  const [activeQueue, setActiveQueue] = useState(searchParams.get("status") || null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState(searchParams.get("status") || "all");
-  const [sourceFilter, setSourceFilter] = useState("all");
-  const [visibilityFilter, setVisibilityFilter] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [page, setPage] = useState(1);
 
@@ -118,32 +95,22 @@ export default function MatchList() {
   const canDeleteMatch = hasPermission("matches.delete");
   const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
   const isAnalyst = roleName === "analyst";
+  const isMO = roleName === "referee";
+  const isTM = roleName === "team_manager";
+  const queues = isAnalyst ? ANALYST_QUEUES : isMO ? MO_QUEUES : isTM ? TM_QUEUES : WORKFLOW_QUEUES;
 
-  /* ── Fetch logic ── */
+  /* ── Fetch — single call + org scope for My/Org tab roles ── */
   const fetchData = useCallback(async () => {
     try {
-      if (isAdmin) {
-        // Admin: single fetch of "all", then split client-side
-        const { data } = await listMatches("all");
-        const all = data.results || data;
-        setMyMatches(all.filter((m) => m.uploaded_by === user?.id));
-        setOrgMatches(all.filter((m) => m.uploaded_by !== user?.id));
-      } else if (isAnalyst) {
-        // Analyst: fetch both scopes
-        const [mineRes, orgRes] = await Promise.all([
-          listMatches("mine"),
-          listMatches("org"),
-        ]);
-        setMyMatches(mineRes.data.results || mineRes.data);
-        setOrgMatches(orgRes.data.results || orgRes.data);
-      } else {
-        // Referee / fallback: own only
-        const { data } = await listMatches("mine");
-        setMyMatches(data.results || data);
-        setOrgMatches([]);
+      const myScope = showMyOrgTabs ? "mine" : (assignedOnly ? "assigned" : "all");
+      const { data } = await listMatches(myScope);
+      setMatches(data.results || data);
+      if (showMyOrgTabs) {
+        const { data: orgData } = await listMatches("org");
+        setOrgMatches(orgData.results || orgData);
       }
     } catch {}
-  }, [isAdmin, isAnalyst, user?.id]);
+  }, [showMyOrgTabs]);
 
   useEffect(() => {
     setLoading(true);
@@ -152,21 +119,117 @@ export default function MatchList() {
 
   /* Poll for active matches */
   useEffect(() => {
-    const allMatches = [...myMatches, ...orgMatches];
-    const hasActive = allMatches.some((m) => m.status === "processing" || m.status === "live");
+    const hasActive = matches.some((m) => m.status === "processing" || m.status === "live");
     if (hasActive) {
       pollRef.current = setInterval(fetchData, 5000);
     }
     return () => clearInterval(pollRef.current);
-  }, [myMatches, orgMatches, fetchData]);
+  }, [matches, fetchData]);
+
+  /* ── Queue counts (based on active view) ── */
+  const baseMatchList = showMyOrgTabs && viewTab === "org" ? orgMatches : matches;
+
+  // Derive unique uploaders from org matches for browse strip
+  const orgUsers = useMemo(() => {
+    if (viewTab !== "org" || !orgMatches.length) return [];
+    const map = new Map();
+    orgMatches.forEach((m) => {
+      if (!m.uploaded_by || m.uploaded_by === user?.id) return; // skip current user
+      // Skip competition managers — they manage scheduling, not analysis/live
+      if ((m.uploaded_by_role || "").toLowerCase().includes("competition")) return;
+      if (!map.has(m.uploaded_by)) {
+        map.set(m.uploaded_by, {
+          id: m.uploaded_by,
+          username: m.uploaded_by_username || "Unknown",
+          name: m.uploaded_by_first_name || m.uploaded_by_username || "Unknown",
+          picture: m.uploaded_by_profile_picture || null,
+          role: m.uploaded_by_role || "",
+          count: 0,
+        });
+      }
+      map.get(m.uploaded_by).count += 1;
+    });
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [orgMatches, viewTab, user?.id]);
+
+  // Apply user filter for org tab
+  const activeMatchList = useMemo(() => {
+    if (!selectedUserId || viewTab !== "org") return baseMatchList;
+    return baseMatchList.filter((m) => m.uploaded_by === selectedUserId);
+  }, [baseMatchList, selectedUserId, viewTab]);
+
+  const queueCounts = useMemo(() => {
+    let base = activeMatchList;
+    if (assignedOnly) {
+      // Assigned view: hide finished states (analyst sees completed on /app/matches)
+      const DONE = ["completed", "finalized", "published", "cancelled"];
+      base = base.filter((m) => !DONE.includes(m.status));
+    }
+    const counts = {};
+    queues.forEach((q) => {
+      if (q.wfState) {
+        counts[q.key] = base.filter((m) => m.workflow_state === q.wfState).length;
+      } else {
+        counts[q.key] = base.filter((m) => q.statuses.includes(m.status) && m.workflow_state !== "cancelled").length;
+      }
+    });
+    return counts;
+  }, [activeMatchList, assignedOnly, queues]);
+
+  /* ── Filtering ── */
+  const filteredMatches = useMemo(() => {
+    let list = activeMatchList;
+
+    // Assigned view: hide finished states (analyst sees completed on /app/matches)
+    if (assignedOnly) {
+      const DONE = ["completed", "finalized", "published", "cancelled"];
+      list = list.filter((m) => !DONE.includes(m.status));
+    }
+
+    // Queue filter
+    if (activeQueue) {
+      const queue = queues.find((q) => q.key === activeQueue);
+      if (queue) {
+        if (queue.wfState) {
+          list = list.filter((m) => m.workflow_state === queue.wfState);
+        } else {
+          list = list.filter((m) => queue.statuses.includes(m.status) && m.workflow_state !== "cancelled");
+        }
+      }
+    } else {
+      // "All" tab — exclude cancelled
+      list = list.filter((m) => m.workflow_state !== "cancelled");
+    }
+
+    // Search
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter((m) =>
+        [m.title, m.team_1_name, m.team_2_name, m.competition, m.home_team_name, m.away_team_name]
+          .some((f) => (f || "").toLowerCase().includes(q))
+      );
+    }
+
+    // Sort
+    if (sortBy === "oldest") list = [...list].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+    else if (sortBy === "kickoff") list = [...list].sort((a, b) => new Date(a.scheduled_kickoff || 0) - new Date(b.scheduled_kickoff || 0));
+    else list = [...list].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    return list;
+  }, [activeMatchList, assignedOnly, activeQueue, searchQuery, sortBy]);
+
+  useEffect(() => { setPage(1); }, [activeQueue, searchQuery, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredMatches.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pagedMatches = filteredMatches.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
     try {
       await deleteMatch(deleteTarget.id);
-      setMyMatches((prev) => prev.filter((m) => m.id !== deleteTarget.id));
-      setOrgMatches((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+      await fetchData();
     } catch {} finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -183,306 +246,257 @@ export default function MatchList() {
     }
   };
 
-  /* ── The match list that the current view is operating on ── */
-  const activeMatches = activeTab === "mine" ? myMatches : orgMatches;
-
-  /* If in org tab with a selected user, filter to that user's matches */
-  const baseMatches = useMemo(() => {
-    if (activeTab === "org" && selectedOrgUser) {
-      return orgMatches.filter((m) => m.uploaded_by === selectedOrgUser.id);
-    }
-    return activeMatches;
-  }, [activeTab, activeMatches, orgMatches, selectedOrgUser]);
-
-  /* ── Derived data ── */
-  const counts = useMemo(() => ({
-    total: baseMatches.length,
-    draft: baseMatches.filter((m) => m.status === "draft").length,
-    scheduled: baseMatches.filter((m) => m.status === "scheduled").length,
-    uploaded: baseMatches.filter((m) => m.status === "uploaded").length,
-    processing: baseMatches.filter((m) => m.status === "processing").length,
-    completed: baseMatches.filter((m) => m.status === "completed").length,
-    failed: baseMatches.filter((m) => m.status === "failed").length,
-    live: baseMatches.filter((m) => m.status === "live").length,
-  }), [baseMatches]);
-
-  /* Group org matches by user — for the user card grid */
-  const orgUsers = useMemo(() => {
-    const map = new Map();
-    orgMatches.forEach((m) => {
-      if (!m.uploaded_by) return;
-      if (!map.has(m.uploaded_by)) {
-        map.set(m.uploaded_by, {
-          id: m.uploaded_by,
-          name: m.uploaded_by_first_name || m.uploaded_by_username || `User ${m.uploaded_by}`,
-          profilePicture: m.uploaded_by_profile_picture || null,
-          role: m.uploaded_by_role || null,
-          matchCount: 0,
-        });
-      }
-      map.get(m.uploaded_by).matchCount++;
-    });
-    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
-  }, [orgMatches]);
-
-  const filteredMatches = useMemo(() => {
-    let list = baseMatches;
-    if (sourceFilter !== "all") list = list.filter((m) => (m.source_type || "upload") === sourceFilter);
-    if (statusFilter !== "all") list = list.filter((m) => m.status === statusFilter);
-    if (visibilityFilter !== "all") list = list.filter((m) => (m.visibility || "org_only") === visibilityFilter);
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      list = list.filter((m) =>
-        [m.title, m.team_1_name, m.team_2_name].some((f) => (f || "").toLowerCase().includes(q))
-      );
-    }
-    if (sortBy === "oldest") list = [...list].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-    else if (sortBy === "status") list = [...list].sort((a, b) => (a.status || "").localeCompare(b.status || ""));
-    else list = [...list].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    return list;
-  }, [baseMatches, statusFilter, sourceFilter, visibilityFilter, searchQuery, sortBy]);
-
-  /* Reset page when filters change */
-  useEffect(() => { setPage(1); }, [statusFilter, sourceFilter, visibilityFilter, searchQuery, sortBy, activeTab, selectedOrgUser]);
-
-  /* Clear selected user when switching tabs */
-  useEffect(() => { setSelectedOrgUser(null); }, [activeTab]);
-
-  /* Pagination */
-  const totalPages = Math.max(1, Math.ceil(filteredMatches.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const pagedMatches = filteredMatches.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
   const clearFilters = () => {
-    setStatusFilter("all");
-    setSourceFilter("all");
-    setVisibilityFilter("all");
+    setActiveQueue(null);
     setSearchQuery("");
     setSortBy("newest");
+    setSelectedUserId(null);
   };
 
-  const hasActiveFilters = statusFilter !== "all" || sourceFilter !== "all" || visibilityFilter !== "all" || searchQuery.trim() !== "";
+  const hasActiveFilters = activeQueue || searchQuery.trim() || selectedUserId;
 
-  /* Are we in the "org tab, showing user cards" state (no user selected yet)? */
-  const showingOrgUserGrid = activeTab === "org" && !selectedOrgUser;
+  /* Page title varies by role function */
+  const pageTitle = assignedOnly ? "My Assigned Fixtures" : roleName === "org_admin" ? "All Matches" : isTM ? "Team Schedule" : showMyOrgTabs ? "Matches" : "Fixtures";
+
+  /* For analyst: can create draft matches */
+  const canCreateDraft = roleName === "analyst";
 
   return (
     <>
-      <Header title="Matches" />
+      <Header title={pageTitle} />
+
+      {/* ── Inline Create Match Wizard ── */}
+      {showWizard && (
+        <PageContainer className="py-8">
+          <CreateMatchWizard onClose={() => { setShowWizard(false); fetchData(); }} />
+        </PageContainer>
+      )}
+
+      {!showWizard && (
       <PageContainer className="space-y-5">
 
-        {/* ── Toolbar ── */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {myMatches.length + orgMatches.length} match{myMatches.length + orgMatches.length !== 1 ? "es" : ""} total
-          </p>
-          {canWrite && (
-            <div className="flex items-center gap-2">
-              {isAdmin && (
-                <button
-                  onClick={() => setShowCreateModal(true)}
-                  className="btn-secondary shrink-0"
-                >
-                  <Plus size={16} /> Create Match
-                </button>
-              )}
-              <Link to="/app/upload" className="btn-primary shrink-0">
-                <Upload size={16} /> Upload
-              </Link>
+        {/* ── My / Org tab switcher for analyst & org_admin ── */}
+        {showMyOrgTabs && (
+          <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50 self-start">
+            <button
+              onClick={() => { setViewTab("my"); setActiveQueue(null); setPage(1); setSelectedUserId(null); }}
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${
+                viewTab === "my"
+                  ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
+                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              My Matches
+            </button>
+            <button
+              onClick={() => { setViewTab("org"); setActiveQueue(null); setPage(1); setSelectedUserId(null); }}
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${
+                viewTab === "org"
+                  ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
+                  : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              Org Matches
+            </button>
+          </div>
+        )}
+
+        {/* ══════ ORG MATCHES: User browse view ══════ */}
+        {showMyOrgTabs && viewTab === "org" && !selectedUserId && (
+          <>
+            {loading ? (
+              <div className="flex justify-center py-20">
+                <div className="h-9 w-9 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+              </div>
+            ) : orgUsers.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-20 text-center">
+                <User size={36} className="text-slate-300 dark:text-slate-600" />
+                <p className="text-sm text-slate-500 dark:text-slate-400">No other members have shared matches yet.</p>
+              </div>
+            ) : (
+              <div>
+                <p className="mb-3 text-sm text-slate-500 dark:text-slate-400">
+                  {orgUsers.length} member{orgUsers.length !== 1 && "s"} with shared matches
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {orgUsers.map((u) => (
+                    <button
+                      key={u.id}
+                      onClick={() => { setSelectedUserId(u.id); setPage(1); setActiveQueue(null); }}
+                      className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:shadow-md hover:border-blue-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-600 text-left"
+                    >
+                      {u.picture ? (
+                        <img src={u.picture} alt={u.name} className="h-12 w-12 rounded-full object-cover shrink-0" />
+                      ) : (
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700 shrink-0">
+                          <User size={22} className="text-slate-400 dark:text-slate-500" />
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">{u.name}</p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 capitalize">{(u.role || "").replace(/_/g, " ")}</p>
+                      </div>
+                      <div className="flex flex-col items-end shrink-0">
+                        <span className="text-lg font-bold text-slate-700 dark:text-slate-200">{u.count}</span>
+                        <span className="text-[10px] text-slate-400 dark:text-slate-500">match{u.count !== 1 && "es"}</span>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {/* ══════ ORG MATCHES: Selected user — back + header ══════ */}
+        {showMyOrgTabs && viewTab === "org" && selectedUserId && (() => {
+          const su = orgUsers.find((u) => u.id === selectedUserId);
+          return su ? (
+            <div className="flex items-center gap-4">
+              <button
+                onClick={() => { setSelectedUserId(null); setActiveQueue(null); setSearchQuery(""); setPage(1); }}
+                className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500 hover:text-blue-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-blue-400 dark:hover:bg-slate-700 transition"
+              >
+                <ArrowLeft size={14} /> All Members
+              </button>
+              <div className="flex items-center gap-3">
+                {su.picture ? (
+                  <img src={su.picture} alt={su.name} className="h-8 w-8 rounded-full object-cover" />
+                ) : (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-700">
+                    <User size={15} className="text-slate-400 dark:text-slate-500" />
+                  </div>
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{su.name}</p>
+                  <p className="text-[10px] text-slate-400 dark:text-slate-500 capitalize">{(su.role || "").replace(/_/g, " ")}</p>
+                </div>
+              </div>
             </div>
-          )}
+          ) : null;
+        })()}
+
+        {/* ══════ MATCH LIST (My Matches tab, Assigned view, or Org with user selected) ══════ */}
+        {(viewTab !== "org" || selectedUserId || !showMyOrgTabs) && (<>
+
+        {/* ── Top bar: count + actions ── */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              {filteredMatches.length} {assignedOnly ? "fixture" : "match"}{filteredMatches.length !== 1 ? "es" : ""}
+              {activeQueue && (
+                <span className="ml-1">
+                  &middot; showing <span className="font-medium text-slate-700 dark:text-slate-200">
+                    {queues.find((q) => q.key === activeQueue)?.label}
+                  </span>
+                </span>
+              )}
+            </p>
+            {assignedOnly && (
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+                Showing pending fixtures assigned to you
+              </p>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {canWrite && (
+              <Link to="/app/fixtures/create" className="btn-primary shrink-0">
+                <Plus size={16} /> New Fixture
+              </Link>
+            )}
+            {isAdmin && (
+              <button onClick={() => setShowWizard(true)} className="btn-primary shrink-0">
+                <Plus size={16} /> New Match
+              </button>
+            )}
+            {canCreateDraft && (
+              <Link to="/app/matches/draft/create" className="btn-primary shrink-0">
+                <Plus size={16} /> New Draft
+              </Link>
+            )}
+          </div>
         </div>
 
-        {/* ── Scope tabs — both analyst and admin ── */}
-        {(isAnalyst || isAdmin) && (
-          <div className="flex gap-1 rounded-xl bg-slate-100 dark:bg-slate-700/50 p-1 w-fit">
-            {SCOPE_TABS.map(({ key, label }) => {
-              const count = key === "mine" ? myMatches.length : orgMatches.length;
-              return (
-                <button
-                  key={key}
-                  onClick={() => setActiveTab(key)}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${
-                    activeTab === key
-                      ? "bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 shadow-sm"
-                      : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                  }`}
-                >
-                  {label}
-                  {count > 0 && (
-                    <span className={`ml-1.5 text-[11px] ${activeTab === key ? "text-slate-500 dark:text-slate-400" : "text-slate-400 dark:text-slate-500"}`}>
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ── Org tab: Back button when viewing a user's matches ── */}
-        {activeTab === "org" && selectedOrgUser && (
+        {/* ── Workflow Queue Tabs ── */}
+        <div className="flex flex-wrap gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50">
           <button
-            onClick={() => setSelectedOrgUser(null)}
-            className="flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium transition"
+            onClick={() => setActiveQueue(null)}
+            className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+              !activeQueue
+                ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
+                : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
           >
-            <ArrowLeft size={16} />
-            <span>Back to all users</span>
-            <span className="text-slate-400 dark:text-slate-500 font-normal">&middot; Viewing {selectedOrgUser.name}&rsquo;s matches</span>
+            All
+            <span className="ml-0.5 text-[10px] opacity-60">{Object.values(queueCounts).reduce((a, b) => a + b, 0)}</span>
           </button>
-        )}
-
-        {/* ── Controls — hidden when showing org user grid (no user selected) ── */}
-        {!showingOrgUserGrid && (
-          <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/50 bg-white/80 dark:bg-slate-800/60 backdrop-blur-sm shadow-sm">
-            {/* Row 1: Search + Sort */}
-            <div className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-700/40">
-              <div className="relative flex-1 max-w-sm">
-                <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search title or teams…"
-                  className="w-full rounded-lg border-0 bg-slate-50 dark:bg-slate-700/50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40 dark:text-slate-200 dark:placeholder:text-slate-500"
-                />
-              </div>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="ml-auto rounded-lg border-0 bg-slate-50 dark:bg-slate-700/50 px-3 py-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-400/40 dark:text-slate-300"
+          {queues.map((q) => {
+            const Icon = q.icon;
+            const count = queueCounts[q.key];
+            const isActive = activeQueue === q.key;
+            return (
+              <button
+                key={q.key}
+                onClick={() => setActiveQueue(isActive ? null : q.key)}
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  isActive
+                    ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
+                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                }`}
               >
-                <option value="newest">Newest first</option>
-                <option value="oldest">Oldest first</option>
-                <option value="status">By status</option>
-              </select>
-              {hasActiveFilters && (
-                <button
-                  onClick={clearFilters}
-                  className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
-                >
-                  <XCircle size={13} /> Clear
-                </button>
-              )}
-            </div>
+                <Icon size={13} />
+                {q.label}
+                <span className="ml-0.5 text-[10px] opacity-60">{count}</span>
+              </button>
+            );
+          })}
+        </div>
 
-            {/* Row 2: Filter groups */}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5 px-4 py-3">
-              {/* Status */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">Status</span>
-                <div className="flex items-center gap-1 rounded-lg bg-slate-50 dark:bg-slate-700/40 p-0.5">
-                  {STATUS_FILTERS.map(({ key, label }) => (
-                    <button
-                      key={key}
-                      onClick={() => setStatusFilter(key)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition-all ${
-                        statusFilter === key
-                          ? "bg-white dark:bg-slate-600 text-blue-600 dark:text-blue-400 shadow-sm"
-                          : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                      }`}
-                    >
-                      {label}
-                      {key !== "all" && counts[key] > 0 && (
-                        <span className={`ml-0.5 text-[10px] ${
-                          statusFilter === key ? "text-blue-400 dark:text-blue-300" : "text-slate-400 dark:text-slate-500"
-                        }`}>{counts[key]}</span>
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Source */}
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">Source</span>
-                <div className="flex items-center gap-1 rounded-lg bg-slate-50 dark:bg-slate-700/40 p-0.5">
-                  {SOURCE_FILTERS.map(({ key, label }) => (
-                    <button
-                      key={key}
-                      onClick={() => setSourceFilter(key)}
-                      className={`rounded-md px-2 py-1 text-[11px] font-medium transition-all ${
-                        sourceFilter === key
-                          ? "bg-white dark:bg-slate-600 text-indigo-600 dark:text-indigo-400 shadow-sm"
-                          : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Visibility — admin always, analyst only when viewing a user's matches */}
-              {(isAdmin || (isAnalyst && selectedOrgUser)) && (
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 select-none">Visibility</span>
-                  <div className="flex items-center gap-1 rounded-lg bg-slate-50 dark:bg-slate-700/40 p-0.5">
-                    {VISIBILITY_FILTERS.map(({ key, label }) => (
-                      <button
-                        key={key}
-                        onClick={() => setVisibilityFilter(key)}
-                        className={`rounded-md px-2 py-1 text-[11px] font-medium transition-all ${
-                          visibilityFilter === key
-                            ? "bg-white dark:bg-slate-600 text-emerald-600 dark:text-emerald-400 shadow-sm"
-                            : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+        {/* ── Search & Sort ── */}
+        <div className="flex items-center gap-3 rounded-xl border border-slate-200/80 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-sm dark:border-slate-700/50 dark:bg-slate-800/60">
+          <div className="relative flex-1 max-w-sm">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search fixtures…"
+              className="w-full rounded-lg border-0 bg-slate-50 dark:bg-slate-700/50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/40 dark:text-slate-200 dark:placeholder:text-slate-500"
+            />
           </div>
-        )}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="ml-auto rounded-lg border-0 bg-slate-50 dark:bg-slate-700/50 px-3 py-2 text-sm text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-400/40 dark:text-slate-300"
+          >
+            {SORT_OPTIONS.map((opt) => (
+              <option key={opt.key} value={opt.key}>{opt.label}</option>
+            ))}
+          </select>
+          {hasActiveFilters && (
+            <button
+              onClick={clearFilters}
+              className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+            >
+              <XCircle size={13} /> Clear
+            </button>
+          )}
+        </div>
 
         {/* ── Content ── */}
         {loading ? (
           <div className="flex justify-center py-20">
             <div className="h-9 w-9 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
           </div>
-        ) : showingOrgUserGrid ? (
-          /* ── Org tab: User card grid ── */
-          orgUsers.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-600/60 dark:bg-slate-800 max-w-md mx-auto">
-              <div className="flex flex-col items-center gap-3 py-14 px-6 text-center">
-                <User size={32} className="text-slate-300 dark:text-slate-600" />
-                <p className="text-sm text-slate-500 dark:text-slate-400">No other users have shared matches yet.</p>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 px-1">
-                <div className="h-px flex-1 bg-gradient-to-r from-slate-200 dark:from-slate-700 to-transparent" />
-                <p className="text-xs font-medium text-slate-400 dark:text-slate-500 shrink-0">{orgUsers.length} team member{orgUsers.length !== 1 ? "s" : ""}</p>
-                <div className="h-px flex-1 bg-gradient-to-l from-slate-200 dark:from-slate-700 to-transparent" />
-              </div>
-              <div className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                {orgUsers.map((u) => (
-                  <OrgUserCard
-                  key={u.id}
-                  userId={u.id}
-                  name={u.name}
-                  profilePicture={u.profilePicture}
-                  role={u.role}
-                  matchCount={u.matchCount}
-                  onClick={() => setSelectedOrgUser(u)}
-                />
-              ))}
-              </div>
-            </div>
-          )
-        ) : baseMatches.length === 0 ? (
+        ) : activeMatchList.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-600/60 dark:bg-slate-800 max-w-2xl mx-auto">
-            <EmptyState canUpload={canWrite} />
+            <EmptyState canUpload={canWrite} roleName={roleName} />
           </div>
         ) : filteredMatches.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-600/60 dark:bg-slate-800 max-w-md mx-auto">
             <div className="flex flex-col items-center gap-3 py-14 px-6 text-center">
               <XCircle size={32} className="text-slate-300 dark:text-slate-600" />
-              <p className="text-sm text-slate-500 dark:text-slate-400">No matches match your current filters.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">No fixtures match your current filters.</p>
               <button onClick={clearFilters} className="btn-secondary px-4 py-1.5 text-xs">
                 Clear filters
               </button>
@@ -499,6 +513,7 @@ export default function MatchList() {
                   canDeleteMatch={canDeleteMatch}
                   currentUserId={user?.id}
                   isAdmin={isAdmin}
+                  compact={isAnalyst || isMO || isTM}
                   showCreator={false}
                   onDelete={setDeleteTarget}
                   onRetry={handleRetry}
@@ -516,7 +531,8 @@ export default function MatchList() {
             />
           </>
         )}
-      </PageContainer>
+        </>)}      </PageContainer>
+      )}
 
       {deleteTarget && (
         <DeleteConfirmModal
@@ -526,15 +542,6 @@ export default function MatchList() {
           loading={deleting}
         />
       )}
-
-      <CreateMatchModal
-        open={showCreateModal}
-        onCreated={(match) => {
-          setShowCreateModal(false);
-          navigate(`/app/matches/${match.id}`);
-        }}
-        onCancel={() => setShowCreateModal(false)}
-      />
     </>
   );
 }

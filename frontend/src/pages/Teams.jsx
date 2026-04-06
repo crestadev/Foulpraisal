@@ -52,9 +52,9 @@ const SORT_OPTIONS = [
 export default function Teams() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isSystemOwner, roleName, isTeamManager, canManageTeam, hasPermission } = useAccess();
+  const { isSystemOwner, roleName, isTeamManager, managedTeamIds, canManageTeam, hasPermission } = useAccess();
   const isAdmin = isSystemOwner || ["org_admin", "system_owner"].includes(roleName);
-  const canCreateTeams = hasPermission("teams.manage"); // Only org_admin/system_owner
+  const canCreateTeams = hasPermission("teams.manage:any"); // Only org_admin/system_owner
   const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
@@ -77,14 +77,14 @@ export default function Teams() {
 
   useEffect(() => { load(); }, [load]);
 
-  const handleCreated = (team) => {
-    setTeams((prev) => [...prev, team].sort((a, b) => a.name.localeCompare(b.name)));
+  const handleCreated = async () => {
     setShowCreate(false);
+    await load();
   };
 
-  const handleUpdated = (team) => {
-    setTeams((prev) => prev.map((t) => (t.id === team.id ? { ...t, ...team } : t)));
+  const handleUpdated = async () => {
     setEditingTeam(null);
+    await load();
   };
 
   const handleDelete = async () => {
@@ -92,7 +92,7 @@ export default function Teams() {
     setDeleting(true);
     try {
       await deleteTeam(deleteTarget.id);
-      setTeams((prev) => prev.filter((t) => t.id !== deleteTarget.id));
+      await load();
     } catch { /* already gone */ }
     setDeleting(false);
     setDeleteTarget(null);
@@ -101,6 +101,12 @@ export default function Teams() {
   /* ── Derived data ── */
   const filteredTeams = useMemo(() => {
     let list = teams;
+
+    // Team managers only see their assigned teams
+    if (isTeamManager && managedTeamIds?.length > 0) {
+      const idSet = new Set(managedTeamIds);
+      list = list.filter((t) => idSet.has(t.id));
+    }
 
     // ownership filter
     if (viewFilter === "mine" && user?.id) {
@@ -135,7 +141,7 @@ export default function Teams() {
     }
 
     return list;
-  }, [teams, search, sortBy, viewFilter, user?.id]);
+  }, [teams, search, sortBy, viewFilter, user?.id, isTeamManager, managedTeamIds]);
 
   useEffect(() => { setPage(1); }, [search, sortBy, viewFilter]);
 
@@ -145,27 +151,27 @@ export default function Teams() {
 
   return (
     <>
-      <Header title="Teams" />
+      <Header title={isTeamManager ? "My Teams" : "Teams"} />
       <PageContainer className="space-y-5">
 
         {/* ── Toolbar ── */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {teams.length} team{teams.length !== 1 && "s"}
+            {filteredTeams.length} team{filteredTeams.length !== 1 && "s"}
             {search.trim() && ` · ${filteredTeams.length} shown`}
           </p>
 
           {/* View filter chips */}
-          {!isAdmin && !isTeamManager && (
-            <div className="flex gap-1.5">
-              {[{ value: "all", label: "All Teams" }, { value: "mine", label: "My Created Teams" }].map((f) => (
+          {!isAdmin && !isTeamManager && roleName !== "analyst" && (
+            <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50">
+              {[{ value: "all", label: "All Teams" }, { value: "mine", label: "My Created" }].map((f) => (
                 <button
                   key={f.value}
                   onClick={() => setViewFilter(f.value)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
                     viewFilter === f.value
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+                      ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
+                      : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                   }`}
                 >
                   {f.label}
@@ -191,7 +197,7 @@ export default function Teams() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search teams or opponents…"
-                className="rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 w-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
+                className="rounded-lg border border-slate-200 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-400 w-full sm:w-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
               />
             </div>
             <select

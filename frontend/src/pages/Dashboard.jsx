@@ -26,6 +26,10 @@ import {
   DeleteConfirmModal,
 } from "../components/dashboard";
 import RefereeDashboard from "../components/dashboard/RefereeDashboard";
+import CompetitionManagerDashboard from "../components/dashboard/CompetitionManagerDashboard";
+import TeamManagerDashboard from "../components/dashboard/TeamManagerDashboard";
+import AnalystDashboard from "../components/dashboard/AnalystDashboard";
+import { ROLES } from "../config/roles";
 
 const STATUS_COLORS = {
   uploaded: "#f59e0b",
@@ -40,13 +44,46 @@ export default function Dashboard() {
   const { user } = useAuth();
   const { hasPermission, isSystemOwner, roleName } = useAccess();
 
-  /* Referee gets a dedicated live-focused dashboard */
-  if (roleName === "referee" && !isSystemOwner) {
+  /* Role-specific dashboards */
+  if (roleName === ROLES.REFEREE && !isSystemOwner) {
     return (
       <>
         <Header title="Dashboard" />
         <PageContainer className="space-y-5">
           <RefereeDashboard />
+        </PageContainer>
+      </>
+    );
+  }
+
+  if (roleName === ROLES.COMPETITION_MANAGER && !isSystemOwner) {
+    return (
+      <>
+        <Header title="Dashboard" />
+        <PageContainer className="space-y-5">
+          <CompetitionManagerDashboard />
+        </PageContainer>
+      </>
+    );
+  }
+
+  if (roleName === ROLES.TEAM_MANAGER && !isSystemOwner) {
+    return (
+      <>
+        <Header title="Dashboard" />
+        <PageContainer className="space-y-5">
+          <TeamManagerDashboard />
+        </PageContainer>
+      </>
+    );
+  }
+
+  if (roleName === ROLES.ANALYST && !isSystemOwner) {
+    return (
+      <>
+        <Header title="Dashboard" />
+        <PageContainer className="space-y-5">
+          <AnalystDashboard />
         </PageContainer>
       </>
     );
@@ -90,7 +127,7 @@ export default function Dashboard() {
     setDeleting(true);
     try {
       await deleteMatch(deleteTarget.id);
-      setMatches((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+      await fetchMatches();
     } catch {
       // match may already be gone
     } finally {
@@ -172,12 +209,12 @@ export default function Dashboard() {
                 )}
                 <div>
                   <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-                    Welcome back, {user?.username}
+                    Welcome back, {user?.first_name || user?.username}
                   </h1>
                   <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                     {user?.organization_name
-                      ? `${user.organization_name} — analysis workspace for uploaded matches, AI review, and system status.`
-                      : "Your analysis workspace for uploaded matches, AI review, and system status."}
+                      ? `${user.organization_name} — your organization workspace.`
+                      : "Your organization workspace."}
                   </p>
                 </div>
               </div>
@@ -204,8 +241,8 @@ export default function Dashboard() {
                 <Eye size={15} /> View Matches
               </Link>
               {canWrite && (
-                <Link to="/app/upload" className="btn-primary px-4 py-2 text-sm">
-                  <Upload size={15} /> Upload New Match
+                <Link to="/app/fixtures/create" className="btn-primary px-4 py-2 text-sm">
+                  <Upload size={15} /> Create Fixture
                 </Link>
               )}
             </div>
@@ -223,9 +260,9 @@ export default function Dashboard() {
             <div className="flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50/50 px-4 py-3 dark:border-blue-800 dark:bg-blue-900/20">
               <Upload size={18} className="text-blue-600 dark:text-blue-400 shrink-0" />
               <div>
-                <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">Uploads Left</p>
+                <p className="text-xs font-medium text-blue-600 dark:text-blue-400 uppercase tracking-wide">Uploads This Month</p>
                 <p className="text-lg font-bold text-blue-700 dark:text-blue-300">
-                  {Math.max(0, (usageInfo.upload_limit || 5) - (usageInfo.uploads_used || 0))} / {usageInfo.upload_limit || 5}
+                  {usageInfo.uploads_used || 0} / {usageInfo.upload_limit || 5}
                 </p>
               </div>
             </div>
@@ -355,7 +392,7 @@ export default function Dashboard() {
             </div>
           ) : matches.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-600/60 dark:bg-slate-800 max-w-2xl mx-auto">
-              <EmptyState canUpload={canWrite} />
+              <EmptyState canUpload={canWrite} roleName={roleName} />
             </div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

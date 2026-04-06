@@ -1,16 +1,19 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getSessions } from "../../api/live";
+import { listMatches } from "../../api/matches";
 import {
   Radio,
   Play,
   Eye,
-  Clock,
   AlertCircle,
   CheckCircle2,
   ArrowRight,
   ShieldAlert,
   CalendarDays,
+  Trophy,
+  Clock,
+  Swords,
 } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 
@@ -27,6 +30,7 @@ export default function RefereeDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [sessions, setSessions] = useState([]);
+  const [fixtures, setFixtures] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const fetchSessions = useCallback(() => {
@@ -35,9 +39,19 @@ export default function RefereeDashboard() {
       .catch(() => {});
   }, []);
 
+  const fetchFixtures = useCallback(() => {
+    const HIDDEN = ["completed", "finalized", "published", "failed", "cancelled"];
+    return listMatches("all")
+      .then(({ data }) => {
+        const all = Array.isArray(data) ? data : data.results || [];
+        setFixtures(all.filter((f) => !HIDDEN.includes(f.status)));
+      })
+      .catch(() => {});
+  }, []);
+
   useEffect(() => {
-    fetchSessions().finally(() => setLoading(false));
-  }, [fetchSessions]);
+    Promise.all([fetchSessions(), fetchFixtures()]).finally(() => setLoading(false));
+  }, [fetchSessions, fetchFixtures]);
 
   /* Derived */
   const activeSessions = useMemo(
@@ -60,57 +74,80 @@ export default function RefereeDashboard() {
   return (
     <div className="space-y-5">
       {/* ── Hero ── */}
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800">
-        <div className="flex flex-col gap-5 px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <div className="flex items-center gap-3">
-              {user?.organization_logo && (
-                <img src={user.organization_logo} alt="" className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-600" />
-              )}
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-white">
-                  Welcome back, {user?.username}
-                </h1>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                  {user?.organization_name
-                    ? `${user.organization_name} — your live match workspace.`
-                    : "Your live match workspace."}
+      <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex items-center gap-3">
+            {user?.organization_logo && (
+              <img src={user.organization_logo} alt="" className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-cover dark:border-slate-600" />
+            )}
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                Welcome back, {user?.first_name || user?.username}
+              </h1>
+              <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                {user?.organization_name || "Your officiating workspace"}
+              </p>
+            </div>
+          </div>
+        </div>
+        <Link to="/app/my-matches" className="btn-primary shrink-0 px-4 py-2 text-sm">
+          <CalendarDays size={15} /> View All Fixtures
+        </Link>
+      </section>
+
+      {/* ── KPI Row ── */}
+      {!loading && (
+        <div className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+          <KpiCard icon={Trophy} label="Fixtures" value={fixtures.length} />
+          <KpiCard icon={Radio} label="Sessions" value={sessions.length} />
+          <KpiCard icon={ShieldAlert} label="Incidents" value={totalIncidents} accent={pendingIncidents > 0 ? "amber" : null} sub={pendingIncidents > 0 ? `${pendingIncidents} pending` : null} />
+          <KpiCard icon={CheckCircle2} label="Reviewed" value={reviewedIncidents} />
+        </div>
+      )}
+
+      {/* ── Assigned Fixtures ── */}
+      {!loading && (
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+              <Trophy size={15} className="text-slate-400" /> Assigned Fixtures
+              <span className="text-[11px] font-normal text-slate-400">{fixtures.length}</span>
+            </h2>
+            {fixtures.length > 4 && (
+              <Link to="/app/my-matches" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
+                View all <ArrowRight size={12} />
+              </Link>
+            )}
+          </div>
+
+          {fixtures.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 max-w-md mx-auto">
+              <div className="flex flex-col items-center gap-2 py-12 px-6 text-center">
+                <Trophy size={28} className="text-slate-300 dark:text-slate-600" />
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No fixtures assigned yet</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500">
+                  Your competition manager will assign fixtures to you.
                 </p>
               </div>
             </div>
-            <div className="mt-2.5 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
-                {user?.org_role_display_name || "Match Official"}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] text-slate-500 dark:bg-slate-700 dark:text-slate-300">
-                <Radio size={10} />
-                {sessions.length} session{sessions.length !== 1 ? "s" : ""} total
-              </span>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {fixtures.slice(0, 6).map((f) => (
+                <FixtureCard key={f.id} fixture={f} navigate={navigate} />
+              ))}
             </div>
-          </div>
-          <Link to="/app/live-mode" className="btn-primary shrink-0 px-4 py-2 text-sm">
-            <Radio size={15} /> Go to Live Mode
-          </Link>
-        </div>
-      </section>
-
-      {/* ── KPI Cards ── */}
-      {!loading && sessions.length > 0 && (
-        <div className="grid gap-3 sm:grid-cols-4">
-          <KpiCard icon={Radio} label="Total Sessions" value={sessions.length} color="blue" />
-          <KpiCard icon={ShieldAlert} label="Total Incidents" value={totalIncidents} color="amber" />
-          <KpiCard icon={AlertCircle} label="Pending Review" value={pendingIncidents} color="red" />
-          <KpiCard icon={CheckCircle2} label="Reviewed" value={reviewedIncidents} color="emerald" />
-        </div>
+          )}
+        </section>
       )}
 
       {/* ── Active Sessions ── */}
       {!loading && activeSessions.length > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-slate-800 dark:text-white flex items-center gap-2">
+          <h2 className="mb-3 text-sm font-semibold text-slate-800 dark:text-white flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" /> Active Sessions
+            <span className="text-[11px] font-normal text-slate-400">{activeSessions.length}</span>
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {activeSessions.map((s) => (
               <SessionCard key={s.id} session={s} navigate={navigate} formatDate={formatDate} />
             ))}
@@ -121,33 +158,39 @@ export default function RefereeDashboard() {
       {/* ── Recent Completed Sessions ── */}
       <section>
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800 dark:text-white">Recent Sessions</h2>
+          <h2 className="text-sm font-semibold text-slate-800 dark:text-white">Recent Sessions</h2>
           {sessions.length > 6 && (
-            <Link to="/app/live-mode" className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
-              View all <ArrowRight size={14} />
+            <Link to="/app/live-mode" className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
+              View all <ArrowRight size={12} />
             </Link>
           )}
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-20">
-            <div className="h-9 w-9 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
+          <div className="flex justify-center py-16">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" />
           </div>
         ) : sessions.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-600/60 dark:bg-slate-800 max-w-md mx-auto">
-            <div className="flex flex-col items-center gap-3 py-14 px-6 text-center">
-              <Radio size={32} className="text-slate-300 dark:text-slate-600" />
+          <div className="rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 max-w-md mx-auto">
+            <div className="flex flex-col items-center gap-2 py-12 px-6 text-center">
+              <Radio size={28} className="text-slate-300 dark:text-slate-600" />
               <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No live sessions yet</p>
-              <p className="text-xs text-slate-400 dark:text-slate-500">Start your first live session from Live Mode.</p>
-              <Link to="/app/live-mode" className="btn-primary px-4 py-1.5 text-xs mt-1">
-                <Radio size={14} /> Go to Live Mode
-              </Link>
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                {fixtures.length > 0
+                  ? "Select an assigned fixture to start a live session."
+                  : "Once you're assigned a fixture, you can start a live session from it."}
+              </p>
+              {fixtures.length > 0 && (
+                <Link to="/app/my-matches" className="btn-primary px-4 py-1.5 text-xs mt-1">
+                  <CalendarDays size={14} /> View Fixtures
+                </Link>
+              )}
             </div>
           </div>
         ) : completedSessions.length === 0 ? (
           <p className="py-4 text-center text-sm text-slate-400 dark:text-slate-500">No completed sessions yet.</p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {completedSessions.map((s) => (
               <SessionCard key={s.id} session={s} navigate={navigate} formatDate={formatDate} />
             ))}
@@ -160,20 +203,23 @@ export default function RefereeDashboard() {
 
 /* ── Sub-components ── */
 
-function KpiCard({ icon: Icon, label, value, color }) {
-  const colors = {
-    blue: "bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400",
-    amber: "bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400",
-    red: "bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400",
-    emerald: "bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400",
-  };
+function KpiCard({ icon: Icon, label, value, accent, sub }) {
   return (
-    <div className={`flex items-center gap-3 rounded-xl border px-4 py-3 ${colors[color]}`}>
-      <Icon size={20} className="shrink-0" />
-      <div>
-        <p className="text-xs font-medium uppercase tracking-wide opacity-80">{label}</p>
-        <p className="text-lg font-bold">{value}</p>
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-700">
+          <Icon size={15} className="text-slate-500 dark:text-slate-400" />
+        </div>
+        <div className="min-w-0">
+          <p className="text-lg font-bold text-slate-800 dark:text-white leading-none">{value}</p>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{label}</p>
+        </div>
       </div>
+      {sub && (
+        <p className={`mt-1.5 text-[10px] font-medium ${accent === "amber" ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`}>
+          {sub}
+        </p>
+      )}
     </div>
   );
 }
@@ -190,7 +236,7 @@ function SessionCard({ session: s, navigate, formatDate }) {
       tabIndex={0}
       onClick={() => navigate(`/app/live-mode/session/${s.id}`)}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/app/live-mode/session/${s.id}`); } }}
-      className={`group flex flex-col rounded-2xl border ${style.border} ${style.bg} shadow-sm transition hover:shadow-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60 min-h-[140px]`}
+      className={`group flex flex-col rounded-xl border ${style.border} bg-white shadow-sm transition hover:shadow-md cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:bg-slate-800`}
     >
       <div className="flex-1 px-4 py-3.5">
         {/* Title + status */}
@@ -252,6 +298,73 @@ function SessionCard({ session: s, navigate, formatDate }) {
             <Eye size={12} /> Review
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+function FixtureCard({ fixture: f, navigate }) {
+  const statusColors = {
+    draft: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
+    scheduled: "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+    uploaded: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300",
+    in_review: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
+    finalized: "bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300",
+  };
+  const statusLabel = (f.status || "draft").replace(/_/g, " ");
+  const kickoff = f.scheduled_kickoff
+    ? new Date(f.scheduled_kickoff).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
+    : null;
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={() => navigate(`/app/live-control/${f.id}`)}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); navigate(`/app/live-control/${f.id}`); } }}
+      className="group flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md hover:border-blue-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-blue-700"
+    >
+      <div className="flex-1 px-4 py-3.5">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+            {f.title || "Untitled Fixture"}
+          </p>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium capitalize ${statusColors[f.status] || statusColors.draft}`}>
+            {statusLabel}
+          </span>
+        </div>
+
+        {/* Team matchup */}
+        {(() => {
+          const ta = f.team_assignments || [];
+          const t1 = ta.find((a) => a.slot === 1)?.team_name || f.team_1_name;
+          const t2 = ta.find((a) => a.slot === 2)?.team_name || f.team_2_name;
+          return (t1 || t2) ? (
+            <div className="flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-slate-700/50 px-3 py-1.5 mb-2">
+              <Swords size={12} className="shrink-0 text-slate-400 dark:text-slate-500" />
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">{t1 || "TBD"}</span>
+              <span className="text-[10px] text-slate-400 dark:text-slate-500">vs</span>
+              <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">{t2 || "TBD"}</span>
+            </div>
+          ) : null;
+        })()}
+
+        {f.competition && (
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">{f.competition}{f.stage ? ` — ${f.stage}` : ""}</p>
+        )}
+        {kickoff && (
+          <div className="flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <Clock size={10} /> {kickoff}
+          </div>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5 border-t border-slate-100 dark:border-slate-700/50 px-4 py-2">
+        <button
+          onClick={(e) => { e.stopPropagation(); navigate(`/app/live-control/${f.id}`); }}
+          className="btn-secondary px-2.5 py-1 text-[11px]"
+        >
+          <Play size={12} /> Go Live
+        </button>
       </div>
     </div>
   );

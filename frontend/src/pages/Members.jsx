@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  UserPlus, Mail, Shield, MoreVertical, Search,
+  UserPlus, Mail, Shield, Search,
   CheckCircle, XCircle, Clock, RefreshCw, Trash2, UserMinus,
-  Eye, X, Loader2, EyeOff,
+  Eye, X, Loader2,
 } from "lucide-react";
 import { formatDate } from "../utils/format";
 import useAccess from "../hooks/useAccess";
@@ -12,17 +12,14 @@ import {
   updateMemberRole, deactivateMember, activateMember, removeMember,
   listRoles, getMemberDetail,
   listTeamAssignments, createTeamAssignment, deleteTeamAssignment,
+  listAnalystAssignments, createAnalystAssignment, deleteAnalystAssignment,
+  listOfficialAssignments, createOfficialAssignment, deleteOfficialAssignment,
 } from "../api/organization";
 import { listTeams } from "../api/teams";
-import { PageContainer, SectionCard, ConfirmModal, UserAvatar } from "../components/ui";
+import { listMatches } from "../api/matches";
+import { PageContainer, SectionCard, ConfirmModal, UserAvatar, SubscriptionGateModal } from "../components/ui";
+import useSubscriptionGate from "../hooks/useSubscriptionGate";
 
-function HiddenField() {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-400 dark:bg-slate-700 dark:text-slate-500">
-      <EyeOff size={11} /> Hidden by user preference
-    </span>
-  );
-}
 
 const STATUS_STYLES = {
   pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300",
@@ -33,6 +30,7 @@ const STATUS_STYLES = {
 
 export default function Members() {
   const { hasPermission, hasPlanFeature } = useAccess();
+  const { isPremium, gate, gateModal } = useSubscriptionGate();
   const [tab, setTab] = useState("members");
   const [members, setMembers] = useState([]);
   const [invitations, setInvitations] = useState([]);
@@ -60,6 +58,12 @@ export default function Members() {
   const [assignmentsLoading, setAssignmentsLoading] = useState(false);
   const [assigningTeam, setAssigningTeam] = useState("");
 
+  // Match assignment state (for analyst and referee members)
+  const [allMatches, setAllMatches] = useState([]);
+  const [memberMatchAssignments, setMemberMatchAssignments] = useState([]);
+  const [matchAssignmentsLoading, setMatchAssignmentsLoading] = useState(false);
+  const [assigningMatch, setAssigningMatch] = useState("");
+
   // Confirm modal state
   const [confirmModal, setConfirmModal] = useState({
     open: false, title: "", body: "", confirmText: "", onConfirm: null,
@@ -70,16 +74,19 @@ export default function Members() {
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const [membersRes, invitationsRes, rolesRes, teamsRes] = await Promise.all([
+      const [membersRes, invitationsRes, rolesRes, teamsRes, matchesRes] = await Promise.all([
         listMembers().catch(() => ({ data: [] })),
         listInvitations().catch(() => ({ data: [] })),
         listRoles().catch(() => ({ data: [] })),
         listTeams().catch(() => ({ data: [] })),
+        listMatches().catch(() => ({ data: [] })),
       ]);
       setMembers(membersRes.data);
       setInvitations(invitationsRes.data);
       setRoles(rolesRes.data);
       setAllTeams(Array.isArray(teamsRes.data) ? teamsRes.data : teamsRes.data?.results || []);
+      const mData = matchesRes.data;
+      setAllMatches(Array.isArray(mData) ? mData : mData?.results || []);
     } finally {
       setLoading(false);
     }
@@ -89,6 +96,7 @@ export default function Members() {
 
   const handleInvite = async (e) => {
     e.preventDefault();
+    if (!isPremium) { gate("Member Management"); return; }
     setInviteError("");
     setInviteSuccess("");
     setInviting(true);
@@ -139,6 +147,7 @@ export default function Members() {
   };
 
   const handleRoleChange = async (memberId, roleId) => {
+    if (!isPremium) { gate("Member Management"); return; }
     setActionFeedback({ type: "", msg: "" });
     try {
       await updateMemberRole(memberId, roleId);
@@ -150,6 +159,7 @@ export default function Members() {
   };
 
   const handleDeactivate = async (id) => {
+    if (!isPremium) { gate("Member Management"); return; }
     setConfirmModal({
       open: true,
       title: "Deactivate member",
@@ -179,6 +189,7 @@ export default function Members() {
   };
 
   const handleRemove = async (id) => {
+    if (!isPremium) { gate("Member Management"); return; }
     setConfirmModal({
       open: true,
       title: "Remove member permanently",
@@ -205,6 +216,7 @@ export default function Members() {
     setDetailLoading(true);
     setDetailMember(null);
     setMemberAssignments([]);
+    setMemberMatchAssignments([]);
     try {
       const { data } = await getMemberDetail(id);
       setDetailMember(data);
@@ -217,6 +229,26 @@ export default function Members() {
           setMemberAssignments(filtered);
         } catch { /* silent */ }
         setAssignmentsLoading(false);
+      }
+      // Fetch match assignments if this member is an analyst
+      if (data.role_name === "analyst") {
+        setMatchAssignmentsLoading(true);
+        try {
+          const aRes = await listAnalystAssignments();
+          const filtered = (aRes.data || []).filter((a) => a.user === data.id);
+          setMemberMatchAssignments(filtered);
+        } catch { /* silent */ }
+        setMatchAssignmentsLoading(false);
+      }
+      // Fetch match assignments if this member is a referee
+      if (data.role_name === "referee") {
+        setMatchAssignmentsLoading(true);
+        try {
+          const aRes = await listOfficialAssignments();
+          const filtered = (aRes.data || []).filter((a) => a.user === data.id);
+          setMemberMatchAssignments(filtered);
+        } catch { /* silent */ }
+        setMatchAssignmentsLoading(false);
       }
     } catch {
       setDetailMember(null);
@@ -248,6 +280,35 @@ export default function Members() {
     }
   };
 
+  const handleAssignMatch = async (userId) => {
+    if (!assigningMatch || !detailMember) return;
+    const roleName = detailMember.role_name;
+    try {
+      const createFn = roleName === "analyst" ? createAnalystAssignment : createOfficialAssignment;
+      await createFn({ user: userId, match: parseInt(assigningMatch) });
+      setAssigningMatch("");
+      // Refresh assignments
+      const listFn = roleName === "analyst" ? listAnalystAssignments : listOfficialAssignments;
+      const aRes = await listFn();
+      const filtered = (aRes.data || []).filter((a) => a.user === userId);
+      setMemberMatchAssignments(filtered);
+    } catch (err) {
+      setActionFeedback({ type: "error", msg: err.response?.data?.detail || "Failed to assign match." });
+    }
+  };
+
+  const handleUnassignMatch = async (assignmentId) => {
+    if (!detailMember) return;
+    const roleName = detailMember.role_name;
+    try {
+      const deleteFn = roleName === "analyst" ? deleteAnalystAssignment : deleteOfficialAssignment;
+      await deleteFn(assignmentId);
+      setMemberMatchAssignments((prev) => prev.filter((a) => a.id !== assignmentId));
+    } catch (err) {
+      setActionFeedback({ type: "error", msg: err.response?.data?.detail || "Failed to remove assignment." });
+    }
+  };
+
   const filteredMembers = members.filter(
     (m) =>
       m.username.toLowerCase().includes(search.toLowerCase()) ||
@@ -271,6 +332,7 @@ export default function Members() {
   }
 
   return (
+    <>
     <PageContainer className="space-y-5">
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Members</h1>
 
@@ -286,22 +348,22 @@ export default function Members() {
 
       {/* Header */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-2">
+        <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50">
           <button
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === "members" ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              tab === "members" ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
             onClick={() => setTab("members")}
           >
-            Members ({members.length})
+            Members <span className="ml-1 text-[11px] opacity-60">{members.length}</span>
           </button>
           <button
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === "invitations" ? "bg-blue-600 text-white" : "bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              tab === "invitations" ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white" : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
             onClick={() => setTab("invitations")}
           >
-            Invitations ({invitations.filter(i => i.status === "pending").length})
+            Invitations <span className="ml-1 text-[11px] opacity-60">{invitations.filter(i => i.status === "pending").length}</span>
           </button>
         </div>
         <div className="flex gap-3">
@@ -317,7 +379,7 @@ export default function Members() {
           </div>
           {hasPermission("members.invite") && (
             <button
-              onClick={() => { setShowInviteForm(true); setInviteError(""); setInviteSuccess(""); }}
+              onClick={() => { if (!isPremium) { gate("Member Management"); return; } setShowInviteForm(true); setInviteError(""); setInviteSuccess(""); }}
               className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
               <UserPlus size={16} />
@@ -623,39 +685,39 @@ export default function Members() {
 
       {/* Member detail drawer */}
       {(detailMember || detailLoading) && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => { setDetailMember(null); setDetailLoading(false); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4" onClick={() => { setDetailMember(null); setDetailLoading(false); }}>
           <div
-            className="h-full w-full max-w-sm overflow-y-auto bg-white shadow-2xl dark:bg-slate-800"
+            className="relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-700">
-              <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wide">Member Details</h2>
-              <button onClick={() => { setDetailMember(null); setDetailLoading(false); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition">
-                <X size={16} />
-              </button>
-            </div>
-
             {detailLoading ? (
-              <div className="flex justify-center py-20">
-                <Loader2 size={22} className="animate-spin text-blue-500" />
+              <div className="flex flex-col items-center justify-center py-20 gap-3">
+                <Loader2 size={28} className="animate-spin text-blue-500" />
+                <p className="text-sm text-slate-400">Loading member…</p>
               </div>
             ) : detailMember ? (
-              <div className="px-5 py-4 space-y-4">
-                {/* Profile card */}
-                <div className="flex items-center gap-3.5">
-                  <UserAvatar src={detailMember.profile_picture_url} name={detailMember.username} size="lg" />
+              <>
+                {/* Close button */}
+                <button onClick={() => { setDetailMember(null); setDetailLoading(false); }} className="absolute top-4 right-4 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition">
+                  <X size={18} />
+                </button>
+
+                {/* Profile header */}
+                <div className="flex items-center gap-4 px-6 pt-6 pb-4">
+                  <div className="shrink-0">
+                    <UserAvatar src={detailMember.profile_picture_url} name={detailMember.username} size="lg" />
+                  </div>
                   <div className="min-w-0">
-                    <h3 className="text-base font-semibold text-slate-900 dark:text-white truncate">{detailMember.username}</h3>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate">{detailMember.username}</h3>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         detailMember.role_name === "org_admin"
                           ? "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300"
                           : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
                       }`}>
-                        <Shield size={10} /> {detailMember.role_display_name}
+                        <Shield size={11} /> {detailMember.role_display_name}
                       </span>
-                      <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                         detailMember.is_active_member
                           ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
                           : "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400"
@@ -666,108 +728,162 @@ export default function Members() {
                   </div>
                 </div>
 
-                {/* Contact section */}
-                <div>
-                  <h4 className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Contact</h4>
-                  <div className="rounded-lg border border-slate-100 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700">
-                    <div className="px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Email</p>
-                      <p className="text-sm text-slate-800 dark:text-slate-100">{detailMember.email}</p>
-                    </div>
-                    <div className="px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Full Name</p>
-                      {detailMember.name_hidden
-                        ? <HiddenField />
-                        : <p className="text-sm text-slate-800 dark:text-slate-100">{[detailMember.first_name, detailMember.last_name].filter(Boolean).join(" ") || "—"}</p>
-                      }
-                    </div>
-                    <div className="px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Phone</p>
-                      {detailMember.phone_hidden
-                        ? <HiddenField />
-                        : <p className="text-sm text-slate-800 dark:text-slate-100">{detailMember.phone || "—"}</p>
-                      }
-                    </div>
-                  </div>
-                </div>
+                <div className="border-t border-slate-100 dark:border-slate-700" />
 
-                {/* Account section */}
-                <div>
-                  <h4 className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Account</h4>
-                  <div className="rounded-lg border border-slate-100 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-700">
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500">Username</p>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{detailMember.username}</p>
+                {/* Two-column info grid */}
+                <div className="px-6 py-5 grid grid-cols-2 gap-x-6 gap-y-4">
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Email</p>
+                    <p className="text-sm text-slate-800 dark:text-slate-100 break-all">{detailMember.email}</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Username</p>
+                    <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{detailMember.username}</p>
+                  </div>
+                  {[detailMember.first_name, detailMember.last_name].filter(Boolean).join(" ") && (
+                    <div>
+                      <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Full Name</p>
+                      <p className="text-sm text-slate-800 dark:text-slate-100">{[detailMember.first_name, detailMember.last_name].filter(Boolean).join(" ")}</p>
                     </div>
-                    <div className="flex items-center justify-between px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500">Joined</p>
-                      <p className="text-sm text-slate-700 dark:text-slate-200">{formatDate(detailMember.date_joined)}</p>
+                  )}
+                  {detailMember.phone && (
+                    <div>
+                      <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Phone</p>
+                      <p className="text-sm text-slate-800 dark:text-slate-100">{detailMember.phone}</p>
                     </div>
+                  )}
+                  <div>
+                    <p className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-1">Joined</p>
+                    <p className="text-sm text-slate-700 dark:text-slate-200">{formatDate(detailMember.date_joined)}</p>
                   </div>
                 </div>
 
                 {/* Team Assignments section (team_manager only) */}
                 {detailMember.role_name === "team_manager" && (
-                  <div>
-                    <h4 className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Assigned Teams</h4>
-                    <div className="rounded-lg border border-slate-100 dark:border-slate-700 p-3 space-y-2">
-                      {assignmentsLoading ? (
-                        <div className="flex justify-center py-3">
-                          <Loader2 size={16} className="animate-spin text-blue-500" />
-                        </div>
-                      ) : (
-                        <>
-                          {memberAssignments.length === 0 && (
-                            <p className="text-xs text-slate-400 dark:text-slate-500 italic">No teams assigned yet.</p>
-                          )}
-                          {memberAssignments.map((a) => (
-                            <div key={a.id} className="flex items-center justify-between rounded-lg bg-teal-50 px-3 py-2 dark:bg-teal-900/20">
-                              <span className="text-sm font-medium text-teal-800 dark:text-teal-200">{a.team_name}</span>
-                              {hasPermission("members.update_role") && (
-                                <button
-                                  onClick={() => handleUnassignTeam(a.id, detailMember.id)}
-                                  className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                                  title="Remove assignment"
+                  <>
+                    <div className="border-t border-slate-100 dark:border-slate-700" />
+                    <div className="px-6 py-5">
+                      <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Assigned Teams</h4>
+                      <div className="space-y-2">
+                        {assignmentsLoading ? (
+                          <div className="flex justify-center py-3">
+                            <Loader2 size={16} className="animate-spin text-blue-500" />
+                          </div>
+                        ) : (
+                          <>
+                            {memberAssignments.length === 0 && (
+                              <p className="text-xs text-slate-400 dark:text-slate-500 italic">No teams assigned yet.</p>
+                            )}
+                            {memberAssignments.map((a) => (
+                              <div key={a.id} className="flex items-center justify-between rounded-lg bg-teal-50 px-3 py-2 dark:bg-teal-900/20">
+                                <span className="text-sm font-medium text-teal-800 dark:text-teal-200">{a.team_name}</span>
+                                {hasPermission("members.update_role") && (
+                                  <button
+                                    onClick={() => handleUnassignTeam(a.id, detailMember.id)}
+                                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                    title="Remove assignment"
+                                  >
+                                    <X size={13} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            {hasPermission("members.update_role") && (
+                              <div className="flex items-center gap-2 pt-1">
+                                <select
+                                  value={assigningTeam}
+                                  onChange={(e) => setAssigningTeam(e.target.value)}
+                                  className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
                                 >
-                                  <X size={13} />
+                                  <option value="">Select team...</option>
+                                  {allTeams
+                                    .filter((t) => !memberAssignments.some((a) => a.team === t.id))
+                                    .map((t) => (
+                                      <option key={t.id} value={t.id}>{t.name}</option>
+                                    ))}
+                                </select>
+                                <button
+                                  onClick={() => handleAssignTeam(detailMember.id)}
+                                  disabled={!assigningTeam}
+                                  className="rounded bg-teal-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-teal-700 disabled:opacity-40"
+                                >
+                                  Assign
                                 </button>
-                              )}
-                            </div>
-                          ))}
-                          {/* Add team assignment */}
-                          {hasPermission("members.update_role") && (
-                            <div className="flex items-center gap-2 pt-1">
-                              <select
-                                value={assigningTeam}
-                                onChange={(e) => setAssigningTeam(e.target.value)}
-                                className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
-                              >
-                                <option value="">Select team...</option>
-                                {allTeams
-                                  .filter((t) => !memberAssignments.some((a) => a.team === t.id))
-                                  .map((t) => (
-                                    <option key={t.id} value={t.id}>{t.name}</option>
-                                  ))}
-                              </select>
-                              <button
-                                onClick={() => handleAssignTeam(detailMember.id)}
-                                disabled={!assigningTeam}
-                                className="rounded bg-teal-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-teal-700 disabled:opacity-40"
-                              >
-                                Assign
-                              </button>
-                            </div>
-                          )}
-                        </>
-                      )}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
-              </div>
+
+                {/* Match Assignments section (analyst and referee) */}
+                {(detailMember.role_name === "analyst" || detailMember.role_name === "referee") && (
+                  <>
+                    <div className="border-t border-slate-100 dark:border-slate-700" />
+                    <div className="px-6 py-5">
+                      <h4 className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3">Assigned Matches</h4>
+                      <div className="space-y-2">
+                        {matchAssignmentsLoading ? (
+                          <div className="flex justify-center py-3">
+                            <Loader2 size={16} className="animate-spin text-blue-500" />
+                          </div>
+                        ) : (
+                          <>
+                            {memberMatchAssignments.length === 0 && (
+                              <p className="text-xs text-slate-400 dark:text-slate-500 italic">No matches assigned yet.</p>
+                            )}
+                            {memberMatchAssignments.map((a) => (
+                              <div key={a.id} className="flex items-center justify-between rounded-lg bg-blue-50 px-3 py-2 dark:bg-blue-900/20">
+                                <span className="text-sm font-medium text-blue-800 dark:text-blue-200">{a.match_title || `Match #${a.match}`}</span>
+                                {hasPermission("members.update_role") && (
+                                  <button
+                                    onClick={() => handleUnassignMatch(a.id)}
+                                    className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                                    title="Remove assignment"
+                                  >
+                                    <X size={13} />
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                            {hasPermission("members.update_role") && (
+                              <div className="flex items-center gap-2 pt-1">
+                                <select
+                                  value={assigningMatch}
+                                  onChange={(e) => setAssigningMatch(e.target.value)}
+                                  className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-xs dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+                                >
+                                  <option value="">Select match...</option>
+                                  {allMatches
+                                    .filter((m) => !memberMatchAssignments.some((a) => a.match === m.id))
+                                    .map((m) => (
+                                      <option key={m.id} value={m.id}>{m.title || `Match #${m.id}`}</option>
+                                    ))}
+                                </select>
+                                <button
+                                  onClick={() => handleAssignMatch(detailMember.id)}
+                                  disabled={!assigningMatch}
+                                  className="rounded bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40"
+                                >
+                                  Assign
+                                </button>
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </>
             ) : null}
           </div>
         </div>
       )}
     </PageContainer>
+    <SubscriptionGateModal {...gateModal} />
+  </>
   );
 }

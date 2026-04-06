@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Play,
@@ -16,10 +16,14 @@ import {
   Radio,
   Eye,
   Flag,
+  Video,
+  MapPin,
 } from "lucide-react";
 import { SummaryCards, BallControlBar, TeamComparison } from "../analytics";
 import { SectionCard } from "../ui";
 import { getCalibration, getMatchFoulReviews } from "../../api/analysis";
+import { attachUpload } from "../../api/matches";
+import useAuth from "../../hooks/useAuth";
 
 export default function OverviewTab({
   match,
@@ -31,6 +35,7 @@ export default function OverviewTab({
   polling,
   onNavigateTab,
   onMatchReload,
+  readOnly = false,
 }) {
   const navigate = useNavigate();
   const a = analytics;
@@ -89,6 +94,16 @@ export default function OverviewTab({
                 {teamNames.team_2}
               </span>
             </div>
+            {/* Match details */}
+            {(match.competition || match.stage || match.venue || match.scheduled_kickoff || match.notes) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-slate-400 dark:text-slate-500">
+                {match.competition && <span className="flex items-center gap-1"><Shield size={11} /> {match.competition}{match.stage ? ` · ${match.stage}` : ""}</span>}
+                {!match.competition && match.stage && <span className="flex items-center gap-1"><Flag size={11} /> {match.stage}</span>}
+                {match.venue && <span className="flex items-center gap-1"><MapPin size={11} className="shrink-0" /> {match.venue}</span>}
+                {match.scheduled_kickoff && <span className="flex items-center gap-1"><Clock size={11} /> {new Date(match.scheduled_kickoff).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
+                {match.notes && <span className="flex items-center gap-1"><Info size={11} /> {match.notes}</span>}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {a && (
@@ -105,14 +120,19 @@ export default function OverviewTab({
         </div>
       </SectionCard>
 
+      {/* Video upload zone — shown when match has no video and is draft/scheduled */}
+      {!readOnly && !match.video && !isLive && ["draft", "scheduled"].includes(match.status) && (
+        <VideoUploadZone matchId={match.id} onUploaded={onMatchReload} />
+      )}
+
       {/* Live match overview */}
-      {isLive && <LiveMatchOverview match={match} liveCtx={liveCtx} onNavigateTab={onNavigateTab} navigate={navigate} />}
+      {isLive && <LiveMatchOverview match={match} liveCtx={liveCtx} onNavigateTab={onNavigateTab} navigate={navigate} readOnly={readOnly} />}
 
       {/* Analysis controls */}
-      <AnalysisPanel job={job} onStart={onStart} onCancel={onCancel} polling={polling} />
+      {!readOnly && <AnalysisPanel job={job} onStart={onStart} onCancel={onCancel} polling={polling} />}
 
       {/* Calibration notice */}
-      <CalibrationStatusCard analytics={a} calData={calData} matchId={match.id} onNavigateTab={onNavigateTab} />
+      {!readOnly && <CalibrationStatusCard analytics={a} calData={calData} matchId={match.id} onNavigateTab={onNavigateTab} />}
 
       {/* Workflow readiness card — only before analysis completes */}
       {(!job || job.status !== "completed") && (
@@ -169,7 +189,7 @@ function QuickBadge({ label, color }) {
 
 /* ── Live Match Overview (rich summary for live-source matches) ── */
 
-function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate }) {
+function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate, readOnly }) {
   const imported = !!match.imported_from_live_at;
   const isRunning = match.status === "live";
   const sessionId = liveCtx?.session_id;
@@ -210,33 +230,25 @@ function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate }) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {sessionId && (
-              <button
-                onClick={() => navigate(`/app/live-mode/session/${sessionId}`)}
-                className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition ${
-                  isRunning ? "bg-rose-600 hover:bg-rose-700" : "bg-slate-600 hover:bg-slate-700"
-                }`}
-              >
-                <Eye size={13} />
-                {isRunning ? "Open Session" : "Post-Live Review"}
-              </button>
-            )}
-          </div>
+          {!readOnly && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {sessionId && (
+                <button
+                  onClick={() => navigate(`/app/live-mode/session/${sessionId}`)}
+                  className={`flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition ${
+                    isRunning ? "bg-rose-600 hover:bg-rose-700" : "bg-slate-600 hover:bg-slate-700"
+                  }`}
+                >
+                  <Eye size={13} />
+                  {isRunning ? "Open Session" : "Post-Live Review"}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Imported live video */}
-      {imported && match.video && (
-        <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 overflow-hidden">
-          <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-700">
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">Imported Live Recording</span>
-          </div>
-          <div className="aspect-video bg-black">
-            <video src={match.video} controls className="w-full h-full" />
-          </div>
-        </div>
-      )}
+      {/* Imported live video — hidden; raw live recordings are not useful for playback */}
 
       {/* Summary stat cards */}
       {imported && <LiveSummaryCards match={match} />}
@@ -247,7 +259,7 @@ function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate }) {
           <div className="flex items-center gap-2 mb-3">
             <Shield size={16} className="text-amber-500" />
             <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Foul Review Summary</h3>
-            {onNavigateTab && (
+            {onNavigateTab && !readOnly && (
               <button onClick={() => onNavigateTab("fouls")} className="ml-auto text-xs font-medium text-amber-600 hover:text-amber-700 flex items-center gap-1">
                 View details <ArrowRight size={12} />
               </button>
@@ -262,7 +274,7 @@ function LiveMatchOverview({ match, liveCtx, onNavigateTab, navigate }) {
       )}
 
       {/* Quick links */}
-      {!isRunning && sessionId && (
+      {!readOnly && !isRunning && sessionId && (
         <div className="flex flex-wrap gap-2">
           <QuickLink icon={Eye} label="Post-Live Review" onClick={() => navigate(`/app/live-mode/session/${sessionId}`)} />
           <QuickLink icon={Flag} label="Foul Review" onClick={() => onNavigateTab?.("fouls")} />
@@ -877,6 +889,148 @@ function MatchRecordEventList({ events, homeTeamName, awayTeamName }) {
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/* ── Video Upload Zone ───────────────────────────────────────────────── */
+
+function VideoUploadZone({ matchId, onUploaded }) {
+  const [file, setFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState(null);
+  const [dragActive, setDragActive] = useState(false);
+  const inputRef = useRef(null);
+
+  const ACCEPTED = ".mp4,.mov,.avi,.mkv,.webm";
+
+  const handleFile = (f) => {
+    setError(null);
+    if (f && f.size > 5 * 1024 * 1024 * 1024) {
+      setError("File too large (max 5 GB).");
+      return;
+    }
+    setFile(f);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setDragActive(false);
+    const f = e.dataTransfer.files?.[0];
+    if (f) handleFile(f);
+  };
+
+  const handleUpload = async () => {
+    if (!file) return;
+    setUploading(true);
+    setError(null);
+    setProgress(0);
+    try {
+      const formData = new FormData();
+      formData.append("video", file);
+      await attachUpload(matchId, formData);
+      setFile(null);
+      onUploaded?.();
+    } catch (err) {
+      const detail = err.response?.data?.detail;
+      setError(detail || "Upload failed. Please try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800 overflow-hidden">
+      <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700/50">
+        <div className="flex items-center gap-2">
+          <Video size={16} className="text-blue-500" />
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Upload Match Video</h3>
+        </div>
+        <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+          Upload a video file to start analysis on this fixture.
+        </p>
+      </div>
+
+      <div className="p-5">
+        {!file ? (
+          <div
+            role="button"
+            tabIndex={0}
+            onClick={() => inputRef.current?.click()}
+            onDrop={handleDrop}
+            onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+            onDragLeave={() => setDragActive(false)}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") inputRef.current?.click(); }}
+            className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed py-12 px-6 cursor-pointer transition ${
+              dragActive
+                ? "border-blue-400 bg-blue-50 dark:bg-blue-900/20 dark:border-blue-500"
+                : "border-slate-200 dark:border-slate-600 hover:border-blue-300 hover:bg-slate-50 dark:hover:bg-slate-700/30 dark:hover:border-blue-700"
+            }`}
+          >
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-50 dark:bg-blue-900/30">
+              <Video size={24} className="text-blue-500" />
+            </div>
+            <div className="text-center">
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+                Drop video file here or <span className="text-blue-600 dark:text-blue-400">browse</span>
+              </p>
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                MP4, MOV, AVI, MKV, WebM — up to 5 GB
+              </p>
+            </div>
+            <input
+              ref={inputRef}
+              type="file"
+              accept={ACCEPTED}
+              className="hidden"
+              onChange={(e) => handleFile(e.target.files?.[0])}
+            />
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/40 px-4 py-3">
+              <Video size={20} className="shrink-0 text-blue-500" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{file.name}</p>
+                <p className="text-xs text-slate-400">{(file.size / (1024 * 1024)).toFixed(1)} MB</p>
+              </div>
+              {!uploading && (
+                <button
+                  onClick={() => setFile(null)}
+                  className="text-slate-400 hover:text-red-500 transition"
+                >
+                  <XCircle size={18} />
+                </button>
+              )}
+            </div>
+
+            {uploading && (
+              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+                <div className="h-full rounded-full bg-blue-600 animate-pulse" style={{ width: "100%" }} />
+              </div>
+            )}
+
+            <button
+              onClick={handleUpload}
+              disabled={uploading}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {uploading ? (
+                <><Loader2 size={16} className="animate-spin" /> Uploading…</>
+              ) : (
+                <><Play size={16} /> Upload & Continue</>
+              )}
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-3 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-700 dark:bg-red-900/30 dark:text-red-300">
+            <AlertTriangle size={14} /> {error}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

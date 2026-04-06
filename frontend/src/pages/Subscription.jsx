@@ -1,28 +1,47 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import { CreditCard, Check, Zap, Clock, Crown, Shield, AlertTriangle, Download, FileText, Lock } from "lucide-react";
+import { CreditCard, Check, Zap, Clock, Crown, Shield, AlertTriangle, Download, FileText, Lock, RefreshCw } from "lucide-react";
 import useAuth from "../hooks/useAuth";
 import useAccess from "../hooks/useAccess";
 import {
   getMySubscription, listPlans, getSubscriptionHistory,
   initiatePayment, getPaymentHistory, getInvoices, downloadInvoice,
+  cancelSubscription,
+  toggleAutoRenew,
 } from "../api/organization";
 import { PageContainer, SectionCard, Pagination } from "../components/ui";
 
 /* Map codenames to user-friendly labels */
 const FEATURE_LABELS = {
-  basic_dashboard: "Dashboard Access",
-  basic_match_upload: "Match Video Upload",
+  basic_dashboard: "Dashboard",
+  basic_match_upload: "Upload Videos",
   basic_analysis: "Match Analysis",
   limited_review_history: "Review History",
   full_dashboard: "Full Dashboard",
   full_match_upload: "Unlimited Uploads",
   full_analysis: "Advanced Analysis",
   review_workflow: "Foul Review Workflow",
-  member_management: "Team Member Management",
+  member_management: "Team Management",
   advanced_analytics: "Advanced Analytics",
   foul_review: "AI Foul Review",
 };
+
+/* Curated feature bullets for plan comparison cards */
+const FREE_PLAN_BULLETS = [
+  "5 uploads / month",
+  "5 analysis runs / month",
+  "Basic dashboard",
+  "Match analysis",
+  "Team access",
+];
+const PREMIUM_PLAN_BULLETS = [
+  "Unlimited uploads & analysis",
+  "AI foul detection & review",
+  "Advanced analytics & heatmaps",
+  "Full team management",
+  "Live mode & streaming",
+  "Priority support",
+];
 
 /* Features that are premium-only (shown as locked for free orgs) */
 const PREMIUM_ONLY_FEATURES = [
@@ -81,6 +100,10 @@ export default function Subscription() {
   const [invTotalPages, setInvTotalPages] = useState(1);
   const [invCount, setInvCount] = useState(0);
   const [downloadingInv, setDownloadingInv] = useState(null);
+  const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+  const [togglingRenew, setTogglingRenew] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -154,6 +177,34 @@ export default function Subscription() {
     setInvPage(data.page || p);
   };
 
+  const handleCancel = async () => {
+    setCancelling(true);
+    setCancelError("");
+    try {
+      await cancelSubscription();
+      setCancelConfirm(false);
+      // Refresh subscription data
+      const { data } = await getMySubscription().catch(() => ({ data: null }));
+      setSubscription(data);
+    } catch (err) {
+      setCancelError(err?.response?.data?.detail || "Failed to cancel subscription.");
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const handleToggleAutoRenew = async () => {
+    setTogglingRenew(true);
+    try {
+      const { data } = await toggleAutoRenew(!subscription?.auto_renew);
+      setSubscription(data);
+    } catch {
+      // silent
+    } finally {
+      setTogglingRenew(false);
+    }
+  };
+
   const handleDownloadInvoice = async (inv) => {
     setDownloadingInv(inv.id);
     try {
@@ -186,6 +237,7 @@ export default function Subscription() {
   const currentPlanName = subscription?.plan_name || "Free";
   const currentFeatures = subscription?.plan_features || [];
   const isPremiumActive = currentPlanName.toLowerCase() === "premium" && subscription?.status === "active";
+  const isPendingRenewal = subscription?.status === "pending_renewal";
   const isExpired = subscription?.status === "expired";
   const premiumPlan = plans.find((p) => p.name === "premium");
   const premiumPrice = premiumPlan ? Number(premiumPlan.price) : 0;
@@ -215,6 +267,50 @@ export default function Subscription() {
         </div>
       )}
 
+      {/* Pending Renewal — Khalti Payment Required Banner */}
+      {isPendingRenewal && hasPermission("subscription.manage") && (
+        <div className="rounded-2xl border-2 border-amber-400 bg-gradient-to-r from-amber-50 to-orange-50 p-5 dark:border-amber-600 dark:from-amber-900/20 dark:to-orange-900/20">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/40">
+                <Clock size={20} className="text-amber-600 dark:text-amber-400" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-amber-900 dark:text-amber-200">
+                  Renewal Payment Required
+                </h3>
+                <p className="mt-1 text-sm text-amber-800 dark:text-amber-300">
+                  Your Premium subscription has expired. Pay via Khalti to renew.
+                  {subscription?.renewal_grace_until && (
+                    <> Premium features remain active until{" "}
+                      <strong>{new Date(subscription.renewal_grace_until).toLocaleString()}</strong>.
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={handleUpgrade}
+              disabled={paying}
+              className="flex shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-500 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-amber-600 disabled:opacity-50"
+            >
+              {paying ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                  Redirecting to Khalti...
+                </>
+              ) : (
+                <>
+                  <CreditCard size={16} />
+                  Pay Now — Rs. {premiumPrice.toLocaleString()}
+                </>
+              )}
+            </button>
+          </div>
+          {payError && <p className="mt-2 text-xs text-red-600">{payError}</p>}
+        </div>
+      )}
+
       {/* Current Plan Card */}
       <SectionCard>
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
@@ -234,32 +330,43 @@ export default function Subscription() {
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                   isPremiumActive
                     ? "bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-300"
+                    : isPendingRenewal
+                    ? "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
                     : isExpired
                     ? "bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300"
                     : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-400"
                 }`}>
-                  {cap(subscription?.status || "active")}
+                  {isPendingRenewal ? "Renewal Required" : cap(subscription?.status || "active")}
                 </span>
               </div>
               <p className="text-sm text-slate-500 dark:text-slate-400">
                 {user?.organization_name}
-                {subscription?.expires_at && (
+                {subscription?.expires_at && !isPendingRenewal && (
                   <> &middot; {isPremiumActive ? "Expires" : "Expired"}: {new Date(subscription.expires_at).toLocaleDateString()}</>
+                )}
+                {isPendingRenewal && subscription?.renewal_grace_until && (
+                  <> &middot; Grace until: {new Date(subscription.renewal_grace_until).toLocaleDateString()}</>
                 )}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Features */}
-        {currentFeatures.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {currentFeatures.map((f) => (
-              <span key={f} className="inline-flex items-center gap-1 rounded-full bg-green-50 dark:bg-green-900/30 px-3 py-1 text-xs font-medium text-green-700 dark:text-green-300">
-                <Check size={12} /> {featureLabel(f)}
-              </span>
-            ))}
-          </div>
+        {/* Plan summary */}
+        {isPremiumActive && (
+          <p className="mt-3 text-sm text-green-600 dark:text-green-400 font-medium">
+            All features unlocked — unlimited uploads, AI foul review, advanced analytics, live mode
+          </p>
+        )}
+        {isPendingRenewal && (
+          <p className="mt-3 text-sm text-amber-600 dark:text-amber-400 font-medium">
+            Premium features active during grace period — complete Khalti payment to renew
+          </p>
+        )}
+        {!isPremiumActive && !isPendingRenewal && !isExpired && (
+          <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+            5 uploads &amp; 5 analysis runs per month — upgrade to Premium for full access
+          </p>
         )}
 
         {/* Expired warning */}
@@ -274,11 +381,22 @@ export default function Subscription() {
 
         {/* Usage Info (Free plan) */}
         {subscription?.usage_info && !subscription.usage_info.is_premium && (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Uploads This Month</p>
               <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
                 {subscription.usage_info.uploads_used} / {subscription.usage_info.upload_limit}
+              </p>
+              {subscription.usage_info.reset_date && (
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                  Resets {new Date(subscription.usage_info.reset_date).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide">Analysis Runs This Month</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                {subscription.usage_info.analysis_runs_used ?? 0} / {subscription.usage_info.analysis_limit ?? 5}
               </p>
               {subscription.usage_info.reset_date && (
                 <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
@@ -395,10 +513,10 @@ export default function Subscription() {
                 </div>
 
                 <ul className="mt-4 space-y-2">
-                  {(plan.features || []).map((f) => (
-                    <li key={f} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                  {(isPremium ? PREMIUM_PLAN_BULLETS : FREE_PLAN_BULLETS).map((label) => (
+                    <li key={label} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                       <Check size={14} className="text-green-500 shrink-0" />
-                      <span className="capitalize">{featureLabel(f)}</span>
+                      {label}
                     </li>
                   ))}
                 </ul>
@@ -455,13 +573,91 @@ export default function Subscription() {
                   </div>
                 )}
 
+                {/* Pending renewal — Pay via Khalti */}
+                {isPremium && isCurrent && isPendingRenewal && hasPermission("subscription.manage") && (
+                  <div className="mt-5 space-y-3">
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-900/20">
+                      <p className="flex items-center gap-2 text-sm font-medium text-amber-700 dark:text-amber-300">
+                        <Clock size={16} />
+                        Grace period — pay via Khalti to renew
+                        {subscription?.renewal_grace_until && (
+                          <span className="ml-1 text-xs font-normal">
+                            (until {new Date(subscription.renewal_grace_until).toLocaleString()})
+                          </span>
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      onClick={handleUpgrade}
+                      disabled={paying}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3 text-sm font-bold text-white shadow transition hover:bg-amber-600 disabled:opacity-50"
+                    >
+                      {paying ? (
+                        <>
+                          <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                          Redirecting to Khalti...
+                        </>
+                      ) : (
+                        <>
+                          <CreditCard size={16} />
+                          Pay Now via Khalti — Rs. {Number(plan.price).toLocaleString()}/year
+                        </>
+                      )}
+                    </button>
+                    {payError && <p className="mt-2 text-xs text-red-500">{payError}</p>}
+                  </div>
+                )}
+
                 {/* Already premium and active */}
                 {isPremium && isCurrent && isPremiumActive && (
-                  <div className="mt-5 rounded-xl border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-900/20">
-                    <p className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-300">
-                      <Check size={16} />
-                      Premium active until {subscription?.expires_at ? new Date(subscription.expires_at).toLocaleDateString() : "N/A"}
-                    </p>
+                  <div className="mt-5 space-y-3">
+                    <div className="rounded-xl border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-900/20">
+                      <p className="flex items-center gap-2 text-sm font-medium text-green-700 dark:text-green-300">
+                        <Check size={16} />
+                        Premium active until {subscription?.expires_at ? new Date(subscription.expires_at).toLocaleString() : "N/A"}
+                      </p>
+                    </div>
+
+                    {/* Auto-renew toggle */}
+                    {hasPermission("subscription.manage") && (
+                      <div className="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700 p-3">
+                        <div className="flex items-center gap-2">
+                          <RefreshCw size={14} className="text-slate-400" />
+                          <div>
+                            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Auto-Renew</p>
+                            <p className="text-xs text-slate-400 dark:text-slate-500">
+                              {subscription?.auto_renew
+                                ? "You'll receive a Khalti payment link when subscription expires"
+                                : "Subscription will expire and downgrade to Free"}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={handleToggleAutoRenew}
+                          disabled={togglingRenew}
+                          className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out disabled:opacity-50 ${
+                            subscription?.auto_renew
+                              ? "bg-green-500"
+                              : "bg-slate-300 dark:bg-slate-600"
+                          }`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                              subscription?.auto_renew ? "translate-x-5" : "translate-x-0.5"
+                            } mt-0.5`}
+                          />
+                        </button>
+                      </div>
+                    )}
+
+                    {hasPermission("subscription.manage") && (
+                      <button
+                        onClick={() => setCancelConfirm(true)}
+                        className="text-xs font-medium text-slate-400 hover:text-red-500 dark:text-slate-500 dark:hover:text-red-400 transition"
+                      >
+                        Cancel subscription
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -469,6 +665,44 @@ export default function Subscription() {
           })}
         </div>
       </div>
+
+      {/* Cancel Confirmation Modal */}
+      {cancelConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-xl">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100 dark:bg-red-900/30">
+                <AlertTriangle size={20} className="text-red-600 dark:text-red-400" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Cancel Subscription</h3>
+            </div>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mb-2">
+              Are you sure you want to cancel your Premium subscription? Your organization will be downgraded to the Free plan immediately.
+            </p>
+            <ul className="mb-4 space-y-1 text-xs text-slate-500 dark:text-slate-400">
+              <li>- Upload limit reduced to 5/month</li>
+              <li>- Advanced features will be locked</li>
+              <li>- Non-admin members will lose access to most pages</li>
+            </ul>
+            {cancelError && <p className="mb-3 text-xs text-red-500">{cancelError}</p>}
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => { setCancelConfirm(false); setCancelError(""); }}
+                className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+              >
+                Keep Premium
+              </button>
+              <button
+                onClick={handleCancel}
+                disabled={cancelling}
+                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50 transition"
+              >
+                {cancelling ? "Cancelling..." : "Yes, Cancel"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Payment History */}
       {payments.length > 0 && (

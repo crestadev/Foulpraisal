@@ -1,64 +1,31 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard, Upload, LogOut, Shield, Users, Eye, Film, Settings,
-  UsersRound, Mail, UserPlus, CreditCard, Crown, Building2, ShieldCheck,
-  Radio, MonitorPlay,
-} from "lucide-react";
+import * as Icons from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import useAccess from "../../hooks/useAccess";
 import ThemeToggle from "../ui/ThemeToggle";
 import AppLogo from "../ui/AppLogo";
+import { ROLES, ROLE_LABELS, ROLE_COLORS } from "../../config/roles";
+import { getNavForRole } from "../../config/navigation";
 
-/* Organisation-role badge config (no system_owner here — owner has its own layout). */
-const ORG_ROLE_LABELS = {
-  org_admin: "Organization Admin",
-  team_manager: "Team Manager",
-  referee: "Match Official",
-  analyst: "Analyst",
-  admin: "Administrator",
-};
+const {
+  LogOut, Shield, Users, Eye, Crown, Building2, ShieldCheck,
+  Trophy, ClipboardList, UsersRound,
+} = Icons;
 
-const ORG_ROLE_COLORS = {
-  org_admin: "bg-purple-500/20 text-purple-300",
-  team_manager: "bg-teal-500/20 text-teal-300",
-  referee: "bg-emerald-500/20 text-emerald-300",
-  analyst: "bg-blue-500/20 text-blue-300",
-  admin: "bg-purple-500/20 text-purple-300",
-};
-
+/* Role icon mapping */
 const ORG_ROLE_ICONS = {
-  org_admin: Shield,
-  team_manager: UsersRound,
-  referee: Eye,
-  analyst: Users,
-  admin: Shield,
+  [ROLES.ORG_ADMIN]: Shield,
+  [ROLES.COMPETITION_MANAGER]: Trophy,
+  [ROLES.TEAM_MANAGER]: UsersRound,
+  [ROLES.REFEREE]: Eye,
+  [ROLES.ANALYST]: ClipboardList,
 };
 
-/** Organization-scoped navigation items — workspace section. */
-const orgWorkspaceItems = [
-  { to: "/app/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "dashboard.view" },
-  { to: "/app/matches", label: "Matches", icon: Film, permission: "matches.view", hideRoles: ["referee", "team_manager"] },
-  { to: "/app/upload", label: "Upload / Analyze", icon: Upload, permission: "matches.create", hideRoles: ["analyst", "referee", "team_manager"] },
-  { to: "/app/live-mode", label: "Live Mode", icon: Radio, roles: ["org_admin", "referee"] },
-  { to: "/app/watch-live", label: "Watch Live", icon: MonitorPlay },
-  { to: "/app/teams", label: "Teams", icon: UsersRound, permission: "teams.view" },
-  { to: "/app/contact", label: "Contact Us", icon: Mail },
-  { to: "/app/settings", label: "Settings", icon: Settings },
-];
-
-/** Organization admin-only items. */
-const orgAdminItems = [
-  { to: "/app/members", label: "Members", icon: UserPlus, permission: "members.view", feature: "member_management" },
-  { to: "/app/support-inbox", label: "Support Inbox", icon: Mail, permission: "members.view" },
-  { to: "/app/subscription", label: "Subscription", icon: CreditCard, permission: "subscription.view", roles: ["org_admin"] },
-];
-
-function NavItem({ to, label, icon: Icon }) {
+function NavItem({ to, label, iconName }) {
+  const Icon = Icons[iconName] || Icons.Circle;
   return (
     <NavLink
-      key={to}
       to={to}
-      end={to === "/owner"}
       className={({ isActive }) =>
         `flex items-center justify-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition lg:justify-start lg:px-3.5 ${
           isActive
@@ -75,57 +42,40 @@ function NavItem({ to, label, icon: Icon }) {
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
-  const { hasPermission, hasPlanFeature, isSystemOwner } = useAccess();
+  const { hasPlanFeature, isSystemOwner, roleName } = useAccess();
   const navigate = useNavigate();
 
-  // For org context, use the dedicated org_role fields from /me/ payload
-  const orgRoleName = user?.org_role_name || user?.role || "analyst";
+  const orgRoleName = roleName || "analyst";
   const orgRoleDisplay = user?.org_role_display_name;
-
   const RoleIcon = ORG_ROLE_ICONS[orgRoleName] || Users;
-  const roleLabel = orgRoleDisplay || ORG_ROLE_LABELS[orgRoleName] || orgRoleName;
-  const roleColor = ORG_ROLE_COLORS[orgRoleName] || ORG_ROLE_COLORS.analyst;
-
+  const roleLabel = orgRoleDisplay || ROLE_LABELS[orgRoleName] || orgRoleName;
+  const roleColor = ROLE_COLORS[orgRoleName] || "bg-blue-500/20 text-blue-300";
   const restricted = user?.organization_access_status === "restricted";
 
   // Paths blocked when the org is restricted (unverified)
-  const restrictedPaths = ["/app/upload", "/app/members", "/app/subscription", "/app/live-mode"];
+  const restrictedPaths = ["/app/members", "/app/subscription", "/app/live-mode", "/app/fixtures/create"];
 
-  const visibleWorkspaceItems = orgWorkspaceItems.filter((item) => {
-    if (item.permission && !hasPermission(item.permission)) return false;
-    if (item.feature && !hasPlanFeature(item.feature)) return false;
-    if (item.role && orgRoleName !== item.role && !isSystemOwner) return false;
-    if (item.roles && !item.roles.includes(orgRoleName) && !isSystemOwner) return false;
-    if (item.hideRoles && item.hideRoles.includes(orgRoleName) && !isSystemOwner) return false;
-    if (restricted && restrictedPaths.includes(item.to)) return false;
-    return true;
-  });
-
-  const visibleAdminItems = orgAdminItems.filter((item) => {
-    if (item.permission && !hasPermission(item.permission)) return false;
-    if (item.feature && !hasPlanFeature(item.feature)) return false;
-    if (item.role && orgRoleName !== item.role && !isSystemOwner) return false;
-    if (item.roles && !item.roles.includes(orgRoleName) && !isSystemOwner) return false;
-    if (restricted && restrictedPaths.includes(item.to)) return false;
-    return true;
-  });
+  // Get role-specific navigation config
+  const navConfig = getNavForRole(orgRoleName);
 
   return (
     <aside className="flex h-screen w-20 shrink-0 flex-col border-r border-slate-800/70 bg-slate-900 text-slate-100 sm:w-24 lg:w-72">
-      {/* Brand */}
-      <div className="flex items-center justify-center border-b border-slate-800 px-3 py-4 lg:justify-start lg:px-5 lg:py-5">
-        <span className="lg:hidden">
-          <AppLogo variant="sidebar" iconOnly className="text-white" />
-        </span>
-        <span className="hidden lg:inline-flex">
-          <AppLogo variant="sidebar" className="text-white" />
-        </span>
+      {/* Brand + Shell Label */}
+      <div className="border-b border-slate-800 px-3 py-4 lg:px-5 lg:py-5">
+        <div className="flex items-center justify-center lg:justify-start">
+          <span className="lg:hidden">
+            <AppLogo variant="sidebar" iconOnly className="text-white" />
+          </span>
+          <span className="hidden lg:inline-flex">
+            <AppLogo variant="sidebar" className="text-white" />
+          </span>
+        </div>
       </div>
 
-      {/* Navigation */}
+      {/* Role-specific navigation */}
       <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-4 lg:px-4">
-        {/* Verification needed banner */}
-        {restricted && (
+        {/* Verification banner (org_admin only when unverified) */}
+        {restricted && orgRoleName === ROLES.ORG_ADMIN && (
           <NavLink
             to="/app/verification"
             className={({ isActive }) =>
@@ -141,24 +91,32 @@ export default function Sidebar() {
           </NavLink>
         )}
 
-        {visibleWorkspaceItems.map((item) => (
-          <NavItem key={item.to} {...item} />
-        ))}
+        {navConfig.sections.map((section, si) => {
+          const items = section.items.filter((item) => {
+            if (item.feature && !hasPlanFeature(item.feature)) return false;
+            if (restricted && restrictedPaths.includes(item.to)) return false;
+            return true;
+          });
+          if (items.length === 0) return null;
+          return (
+            <div key={si}>
+              {section.label && (
+                <>
+                  {si > 0 && <div className="my-3 border-t border-slate-700/60" />}
+                  <p className="mb-1 hidden px-3.5 text-[10px] font-bold uppercase tracking-widest text-slate-500 lg:block">
+                    {section.label}
+                  </p>
+                </>
+              )}
+              {!section.label && si > 0 && <div className="my-3 border-t border-slate-700/60" />}
+              {items.map((item) => (
+                <NavItem key={item.to} to={item.to} label={item.label} iconName={item.icon} />
+              ))}
+            </div>
+          );
+        })}
 
-        {/* Admin Controls section */}
-        {visibleAdminItems.length > 0 && (
-          <>
-            <div className="my-3 border-t border-slate-700/60" />
-            <p className="mb-1 hidden px-3.5 text-[10px] font-bold uppercase tracking-widest text-slate-500 lg:block">
-              Admin Controls
-            </p>
-            {visibleAdminItems.map((item) => (
-              <NavItem key={item.to} {...item} />
-            ))}
-          </>
-        )}
-
-        {/* Link to owner portal if system owner */}
+        {/* Owner portal link */}
         {isSystemOwner && (
           <>
             <div className="my-3 border-t border-slate-700/60" />
@@ -173,27 +131,21 @@ export default function Sidebar() {
         )}
       </nav>
 
-      {/* User / Logout — org identity only */}
+      {/* User / Logout */}
       <div className="border-t border-slate-800 px-2 py-4 lg:px-4 lg:py-5">
         <div className="mb-3 hidden rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-2.5 lg:block">
           <p className="text-xs font-medium text-slate-200">{user?.username}</p>
           {user?.organization_name && (
             <div className="mt-1 flex items-center gap-1.5">
               {user.organization_logo ? (
-                <img
-                  src={user.organization_logo}
-                  alt=""
-                  className="h-5 w-5 shrink-0 rounded object-cover"
-                />
+                <img src={user.organization_logo} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
               ) : (
                 <Building2 size={12} className="shrink-0 text-slate-400" />
               )}
               <span className="truncate text-[10px] text-slate-400">{user.organization_name}</span>
             </div>
           )}
-          <span
-            className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleColor}`}
-          >
+          <span className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${roleColor}`}>
             <RoleIcon size={10} />
             {roleLabel}
           </span>

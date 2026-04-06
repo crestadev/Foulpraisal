@@ -1,7 +1,7 @@
 /**
  * useLiveSession — orchestrates session lifecycle: create, start, stop.
  */
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useEffect } from "react";
 import * as liveApi from "../api/live";
 
 export default function useLiveSession() {

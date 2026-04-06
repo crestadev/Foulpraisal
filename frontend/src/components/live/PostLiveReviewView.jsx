@@ -220,10 +220,14 @@ export default function PostLiveReviewView({
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isReferee = user?.role_name === "referee";
   const canDelete =
+    !isReferee && (
     user?.role_name === "org_admin" ||
     user?.role_name === "system_owner" ||
-    String(session?.created_by) === String(user?.id);
+    String(session?.created_by) === String(user?.id));
+  const canViewMatchRecord = !isReferee && !!session?.match;
+  const canViewFoulReview = !isReferee && !!session?.match;
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showEventModal, setShowEventModal] = useState(false);
   const [eventLoading, setEventLoading] = useState(false);
@@ -309,7 +313,7 @@ export default function PostLiveReviewView({
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          {session?.match && (
+          {canViewMatchRecord && (
             <button
               onClick={() => navigate(`/app/matches/${session.match}`)}
               className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 transition shadow-sm"
@@ -318,7 +322,7 @@ export default function PostLiveReviewView({
               View Match Record
             </button>
           )}
-          {session?.match && (
+          {canViewFoulReview && (
             <button
               onClick={() => navigate(`/app/matches/${session.match}?tab=fouls`)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-300 dark:border-slate-600 px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition"

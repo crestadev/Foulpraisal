@@ -23,19 +23,15 @@ import { PageContainer, SectionCard } from "../components/ui";
 import { Pagination } from "../components/ui";
 import ConfirmModal from "../components/ui/ConfirmModal";
 
-const STATUS_OPTIONS = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
+const STATUS_OPTIONS = ["OPEN", "CLOSED"];
 
 const STATUS_STYLES = {
   OPEN: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  IN_PROGRESS: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  RESOLVED: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
   CLOSED: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
 };
 
 const STATUS_LABELS = {
   OPEN: "Open",
-  IN_PROGRESS: "In Progress",
-  RESOLVED: "Resolved",
   CLOSED: "Closed",
 };
 
@@ -90,7 +86,6 @@ export default function AdminSupportInbox() {
   const counts = {
     total: requests.length,
     open: requests.filter((r) => r.status === "OPEN").length,
-    in_progress: requests.filter((r) => r.status === "IN_PROGRESS").length,
   };
 
   if (loading) {
@@ -114,8 +109,7 @@ export default function AdminSupportInbox() {
           <div>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Messages from your organization's members &middot;{" "}
-              {counts.total} total &middot; {counts.open} open &middot;{" "}
-              {counts.in_progress} in progress
+              {counts.total} total &middot; {counts.open} open
             </p>
           </div>
 

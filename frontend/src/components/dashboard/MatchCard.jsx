@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Trash2,
   RefreshCw,
@@ -15,14 +15,9 @@ import {
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import MatchSourceBadge from "../shared/MatchSourceBadge";
+import useAccess from "../../hooks/useAccess";
 
-const ACCENT = {
-  uploaded: "border-l-amber-400 dark:border-l-amber-500",
-  processing: "border-l-blue-500 dark:border-l-blue-400",
-  completed: "border-l-emerald-500 dark:border-l-emerald-400",
-  failed: "border-l-red-500 dark:border-l-red-400",
-  live: "border-l-rose-500 dark:border-l-rose-400",
-};
+
 
 export default function MatchCard({
   match,
@@ -31,17 +26,26 @@ export default function MatchCard({
   currentUserId,
   isAdmin,
   showCreator = false,
+  compact = false,
   onDelete,
   onRetry,
   retrying,
 }) {
   const navigate = useNavigate();
+  const { isReferee, roleName } = useAccess();
   const isProcessing = match.status === "processing";
   const isFailed = match.status === "failed";
   const isCompleted = match.status === "completed";
   const isLive = match.status === "live";
   const isLiveSource = match.source_type === "live";
-  const canDelete = (canDeleteMatch || (canWrite && match.uploaded_by === currentUserId)) && match.status !== "completed";
+  // Delete rules: admin can delete any, CM own drafts only, analyst own drafts only
+  const isProtectedState = ["finalized", "published", "processing"].includes(match.status);
+  const isDraft = match.status === "draft";
+  const canDelete = canDeleteMatch && (
+    isAdmin ||
+    (!isProtectedState && roleName === "competition_manager" && isDraft) ||
+    (!isProtectedState && roleName === "analyst" && isDraft && String(match.uploaded_by) === String(currentUserId))
+  );
   const job = match.latest_job;
   const lc = match.live_context;
 
@@ -61,6 +65,8 @@ export default function MatchCard({
   const handleClick = () => {
     if (isLive && lc?.session_id) {
       navigate(`/app/live-mode/session/${lc.session_id}`);
+    } else if (isReferee) {
+      navigate(`/app/live-control/${match.id}`);
     } else {
       navigate(`/app/matches/${match.id}`);
     }
@@ -74,7 +80,7 @@ export default function MatchCard({
       tabIndex={0}
       onClick={handleClick}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); handleClick(); } }}
-      className={`group flex flex-col rounded-2xl border border-l-[3px] ${ACCENT[match.status] || ACCENT.uploaded} border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700 dark:shadow-black/20 dark:hover:shadow-black/30 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60`}
+      className={`group flex flex-col rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 shadow-sm transition hover:shadow-lg hover:shadow-blue-600/5 hover:border-blue-300 dark:hover:border-blue-700 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/60`}
     >
       {/* Card body */}
       <div className="flex-1 px-4 pt-4 pb-3">
@@ -92,31 +98,34 @@ export default function MatchCard({
               <p className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-blue-400 leading-tight">
                 {match.title}
               </p>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-tight mt-0.5 h-[14px]">
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-tight mt-0.5">
                 {dateStr}
                 {match.uploaded_by_username && (
                   <span className="ml-1">&middot; {match.uploaded_by_username}</span>
                 )}
               </p>
+              {currentUserId && match.uploaded_by && match.uploaded_by !== currentUserId && (
+                <span className="mt-0.5 inline-flex items-center rounded bg-blue-50 dark:bg-blue-900/30 px-1 py-px text-[9px] font-medium text-blue-600 dark:text-blue-400">Assigned</span>
+              )}
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            {(match.visibility === "public" || match.visibility === "PUBLIC") && (
+            {!compact && (match.visibility === "public" || match.visibility === "PUBLIC") && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 dark:bg-emerald-900/30 px-1.5 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
                 <Globe size={10} /> Public
               </span>
             )}
-            {(match.visibility === "org_only" || match.visibility === "ORG_ONLY") && (
+            {!compact && (match.visibility === "org_only" || match.visibility === "ORG_ONLY") && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-50 dark:bg-blue-900/30 px-1.5 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400">
                 <Building2 size={10} /> Org
               </span>
             )}
-            {(match.visibility === "private" || match.visibility === "PRIVATE") && (
+            {!compact && (match.visibility === "private" || match.visibility === "PRIVATE") && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:text-slate-400">
                 <Lock size={10} /> Private
               </span>
             )}
-            <MatchSourceBadge sourceType={match.source_type} size="xs" />
+            {!compact && <MatchSourceBadge sourceType={match.source_type} size="xs" />}
             <StatusBadge status={match.status} />
           </div>
         </div>

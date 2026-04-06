@@ -1,85 +1,90 @@
 /**
- * PublicSearch — Search matches and teams across the public surface.
+ * PublicSearch — Global search page for teams + matches.
  */
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search, Film, Users } from "lucide-react";
+import { Search as SearchIcon, Film, Users } from "lucide-react";
 import { searchPublic } from "../../api/publicApi";
 import { PublicMatchCard, PublicTeamCard, EmptyStateBlock } from "../../components/public";
+import usePublicOrg from "../../contexts/PublicOrgContext";
+
+const GLASS = "rounded-2xl border border-slate-200/40 bg-white/45 backdrop-blur-md dark:border-slate-700/40 dark:bg-slate-900/45";
 
 export default function PublicSearch() {
-  const [params, setParams] = useSearchParams();
-  const q = params.get("q") || "";
-  const [input, setInput] = useState(q);
-  const [matches, setMatches] = useState([]);
-  const [teams, setTeams] = useState([]);
+  const { orgSlug } = usePublicOrg();
+  const [sp, setSp] = useSearchParams();
+  const [data, setData] = useState({ teams: [], matches: [] });
   const [loading, setLoading] = useState(false);
+  const [q, setQ] = useState(sp.get("q") || "");
 
-  const doSearch = useCallback(() => {
-    if (!q || q.length < 2) { setMatches([]); setTeams([]); return; }
+  const query = sp.get("q") || "";
+
+  useEffect(() => {
+    if (!query) { setData({ teams: [], matches: [] }); return; }
     setLoading(true);
-    searchPublic(q)
-      .then((r) => { setMatches(r.data.matches || []); setTeams(r.data.teams || []); })
-      .catch(() => {})
+    searchPublic(orgSlug, query)
+      .then((r) => setData(r.data))
+      .catch(() => setData({ teams: [], matches: [] }))
       .finally(() => setLoading(false));
-  }, [q]);
+  }, [query]);
 
-  useEffect(() => { doSearch(); }, [doSearch]);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (input.trim()) setParams({ q: input.trim() });
-  };
+  const submit = (e) => { e.preventDefault(); const n = new URLSearchParams(); if (q.trim()) n.set("q", q.trim()); setSp(n); };
+  const hasResults = data.teams.length > 0 || data.matches.length > 0;
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={handleSubmit} className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-800/80">
-        <div className="relative flex-1">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input
-            type="text"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Search teams, matches..."
-            className="w-full bg-transparent py-3 pl-10 pr-3 text-sm text-white placeholder-slate-500 outline-none"
-            autoFocus
-          />
-        </div>
-        <button type="submit" className="bg-blue-600 px-6 text-sm font-semibold text-white transition hover:bg-blue-500">Search</button>
+    <div className="space-y-8">
+      {/* ── Search Bar ── */}
+      <form onSubmit={submit} className="relative">
+        <SearchIcon size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        <input
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Search matches, teams…"
+          autoFocus
+          className={`h-12 w-full pl-11 pr-4 text-sm text-slate-800 transition-shadow duration-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 dark:text-white dark:placeholder:text-slate-500 ${GLASS}`}
+        />
       </form>
 
-      {loading && <div className="flex justify-center py-10"><div className="h-6 w-6 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>}
+      {/* ── Loading ── */}
+      {loading && (
+        <div className="flex justify-center py-16"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>
+      )}
 
-      {!loading && q && (
-        <>
-          {/* Teams */}
-          {teams.length > 0 && (
-            <section>
-              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-400"><Users size={14} /> Teams ({teams.length})</h2>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {teams.map((t) => <PublicTeamCard key={t.id} team={t} compact />)}
-              </div>
-            </section>
-          )}
+      {/* ── Results ── */}
+      {!loading && query && !hasResults && (
+        <EmptyStateBlock icon={SearchIcon} title="No results" description={`Nothing matched "${query}".`} />
+      )}
 
-          {/* Matches */}
-          {matches.length > 0 && (
-            <section>
-              <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-400"><Film size={14} /> Matches ({matches.length})</h2>
-              <div className="space-y-2">
-                {matches.map((m) => <PublicMatchCard key={m.id} match={m} showStatus />)}
-              </div>
-            </section>
-          )}
+      {/* Teams */}
+      {data.teams.length > 0 && (
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 border-b-2 border-blue-500 pb-0.5 text-lg font-bold tracking-tight text-slate-900 [text-shadow:_0_1px_6px_rgb(255_255_255_/_60%),_0_0px_2px_rgb(255_255_255_/_80%)] dark:text-white dark:[text-shadow:_0_1px_8px_rgb(0_0_0_/_40%),_0_1px_2px_rgb(0_0_0_/_60%)]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/80 shadow-md backdrop-blur-sm dark:bg-slate-800/80">
+              <Users size={14} className="text-blue-600 dark:text-blue-400" />
+            </div>
+            Teams
+            <span className="text-[10px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">{data.teams.length}</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {data.teams.map((t) => <PublicTeamCard key={t.id} team={t} orgSlug={orgSlug} />)}
+          </div>
+        </section>
+      )}
 
-          {matches.length === 0 && teams.length === 0 && (
-            <EmptyStateBlock
-              icon={Search}
-              title={`No Results for "${q}"`}
-              description="Try a different search term."
-            />
-          )}
-        </>
+      {/* Matches */}
+      {data.matches.length > 0 && (
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 border-b-2 border-blue-500 pb-0.5 text-lg font-bold tracking-tight text-slate-900 [text-shadow:_0_1px_6px_rgb(255_255_255_/_60%),_0_0px_2px_rgb(255_255_255_/_80%)] dark:text-white dark:[text-shadow:_0_1px_8px_rgb(0_0_0_/_40%),_0_1px_2px_rgb(0_0_0_/_60%)]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/80 shadow-md backdrop-blur-sm dark:bg-slate-800/80">
+              <Film size={14} className="text-blue-600 dark:text-blue-400" />
+            </div>
+            Matches
+            <span className="text-[10px] font-semibold tabular-nums text-slate-500 dark:text-slate-400">{data.matches.length}</span>
+          </h2>
+          <div className="space-y-2.5">
+            {data.matches.map((m) => <PublicMatchCard key={m.id} match={m} showDate showStatus orgSlug={orgSlug} />)}
+          </div>
+        </section>
       )}
     </div>
   );

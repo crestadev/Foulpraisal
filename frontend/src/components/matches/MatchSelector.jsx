@@ -37,14 +37,16 @@ export default function MatchSelector({ value, onChange, onCreateNew, matches = 
             ))}
           </select>
         </div>
-        <button
-          type="button"
-          onClick={onCreateNew}
-          className="shrink-0 flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition"
-          title="Create a new match record first"
-        >
-          <Plus size={14} /> New Match
-        </button>
+        {onCreateNew && (
+          <button
+            type="button"
+            onClick={onCreateNew}
+            className="shrink-0 flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 transition"
+            title="Create a new match record first"
+          >
+            <Plus size={14} /> New Match
+          </button>
+        )}
       </div>
     </div>
   );

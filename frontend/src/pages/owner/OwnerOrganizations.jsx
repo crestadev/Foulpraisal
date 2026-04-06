@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Building2, Search, Ban, CheckCircle, Trash2, AlertTriangle, Loader2 } from "lucide-react";
+import { Building2, Search, Ban, CheckCircle, Trash2, Loader2, Filter, X } from "lucide-react";
 import { listAllOrganizations, getOrganizationDetail, orgAction } from "../../api/organization";
 import { PageContainer, SectionCard, ConfirmModal, Pagination } from "../../components/ui";
 import { formatDate } from "../../utils/format";
@@ -8,6 +8,7 @@ export default function OwnerOrganizations() {
   const [orgs, setOrgs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [count, setCount] = useState(0);
@@ -20,7 +21,10 @@ export default function OwnerOrganizations() {
   const fetchOrgs = useCallback(async (p = 1) => {
     setLoading(true);
     try {
-      const { data } = await listAllOrganizations({ page: p });
+      const params = { page: p };
+      if (search.trim()) params.search = search.trim();
+      if (statusFilter) params.status = statusFilter;
+      const { data } = await listAllOrganizations(params);
       setOrgs(data.results || []);
       setTotalPages(data.total_pages || 1);
       setCount(data.count || 0);
@@ -28,13 +32,9 @@ export default function OwnerOrganizations() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search, statusFilter]);
 
   useEffect(() => { fetchOrgs(1); }, [fetchOrgs]);
-
-  const filtered = orgs.filter((o) =>
-    o.name.toLowerCase().includes(search.toLowerCase())
-  );
 
   const showDetail = async (id) => {
     const { data } = await getOrganizationDetail(id);
@@ -123,14 +123,36 @@ export default function OwnerOrganizations() {
         </div>
       )}
 
-      <div className="relative max-w-md">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search organizations…"
-          className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500"
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1 max-w-md">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search organizations…"
+            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500"
+          />
+        </div>
+        <div className="relative">
+          <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+          >
+            <option value="">All statuses</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+          </select>
+        </div>
+        {(search || statusFilter) && (
+          <button
+            onClick={() => { setSearch(""); setStatusFilter(""); }}
+            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+          >
+            <X size={14} /> Clear
+          </button>
+        )}
       </div>
 
       <SectionCard>
@@ -147,7 +169,7 @@ export default function OwnerOrganizations() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-              {filtered.map((org) => (
+              {orgs.map((org) => (
                 <tr key={org.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50">
                   <td className="py-3 font-medium text-slate-900 dark:text-white flex items-center gap-2">
                     <Building2 size={14} className="text-slate-400" /> {org.name}
@@ -193,7 +215,7 @@ export default function OwnerOrganizations() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
+              {orgs.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-12 text-center">
                     <Building2 size={36} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />

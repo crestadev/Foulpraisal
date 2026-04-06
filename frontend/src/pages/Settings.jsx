@@ -39,7 +39,7 @@ import {
 import { getMyOrganization, updateMyOrganization } from "../api/organization";
 
 const INPUT_CLS =
-  "w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 focus:border-blue-300 transition";
+  "w-full rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 dark:focus:ring-blue-500/40 focus:border-blue-300 dark:focus:border-blue-500 transition";
 
 const TABS = [
   { key: "profile", label: "Profile", icon: User },
@@ -100,22 +100,11 @@ export default function Settings() {
 
 /* ─── Profile Section ──────────────────────────────────── */
 
-const VISIBILITY_OPTIONS = [
-  { value: "org_admin_and_owner", label: "Org admin & system owner" },
-  { value: "org_admin_only", label: "Org admin only" },
-  { value: "system_owner_only", label: "System owner only" },
-  { value: "private", label: "Only me (private)" },
-];
-
 function ProfileSection({ user, refreshUser }) {
   const [form, setForm] = useState({
     first_name: user?.first_name || "",
     last_name: user?.last_name || "",
     phone: user?.phone || "",
-  });
-  const [visForm, setVisForm] = useState({
-    name_visibility: user?.name_visibility || "org_admin_and_owner",
-    phone_visibility: user?.phone_visibility || "org_admin_and_owner",
   });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState({ type: "", text: "" });
@@ -127,7 +116,7 @@ function ProfileSection({ user, refreshUser }) {
     setSaving(true);
     setMsg({ type: "", text: "" });
     try {
-      await updateProfile({ ...form, ...visForm });
+      await updateProfile({ ...form });
       await refreshUser();
       setMsg({ type: "success", text: "Profile updated successfully." });
     } catch (err) {
@@ -185,41 +174,7 @@ function ProfileSection({ user, refreshUser }) {
         </div>
       </div>
 
-      {/* Card 2: Personal Visibility */}
-      <div className="app-section-card">
-        <div className="border-b border-slate-100 dark:border-slate-700 px-5 py-4 sm:px-6">
-          <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <Eye size={16} className="text-blue-500" /> Personal Visibility
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-400">Control who can see your personal details when admins view your profile</p>
-        </div>
-        <div className="px-5 py-5 sm:px-6 space-y-5 max-w-xl">
-          <div>
-            <label className="app-label">Who can see your full name</label>
-            <select
-              value={visForm.name_visibility}
-              onChange={(e) => setVisForm((p) => ({ ...p, name_visibility: e.target.value }))}
-              className={INPUT_CLS}
-            >
-              {VISIBILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-slate-400">Controls visibility of your first and last name together.</p>
-          </div>
-          <div>
-            <label className="app-label">Who can see your phone number</label>
-            <select
-              value={visForm.phone_visibility}
-              onChange={(e) => setVisForm((p) => ({ ...p, phone_visibility: e.target.value }))}
-              className={INPUT_CLS}
-            >
-              {VISIBILITY_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-            <p className="mt-1 text-xs text-slate-400">Controls visibility of your personal phone number.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Save button for both cards */}
+      {/* Save button */}
       <div>
         <button type="submit" disabled={saving} className="btn-primary inline-flex items-center gap-2 disabled:opacity-50">
           {saving ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />}

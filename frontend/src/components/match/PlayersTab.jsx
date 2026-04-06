@@ -26,7 +26,7 @@ const COLOR_PRESETS = [
   "#ec4899", "#06b6d4", "#f97316", "#14b8a6", "#6366f1",
 ];
 
-export default function PlayersTab({ match, analytics, teamNames, onMatchUpdate }) {
+export default function PlayersTab({ match, analytics, teamNames, onMatchUpdate, readOnly = false }) {
   const [teams, setTeams] = useState([]);
   const [teamsLoading, setTeamsLoading] = useState(true);
 
@@ -149,6 +149,7 @@ export default function PlayersTab({ match, analytics, teamNames, onMatchUpdate 
         title="Team Assignment"
         subtitle="Map detected teams to your global team database"
         action={
+          !readOnly && (
           <div className="flex items-center gap-3">
             {(slot1TeamId || slot2TeamId) && (
               <span className="text-xs text-slate-400">
@@ -164,6 +165,7 @@ export default function PlayersTab({ match, analytics, teamNames, onMatchUpdate 
               {saving ? "Saving…" : saved ? "Saved!" : "Save All"}
             </button>
           </div>
+          )
         }
       >
         {error && (

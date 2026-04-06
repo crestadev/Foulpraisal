@@ -1,16 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, UserMinus, CheckCircle, Trash2, Crown, Loader2, Users, Eye, X, EyeOff, Shield } from "lucide-react";
+import { Search, UserMinus, CheckCircle, Trash2, Crown, Loader2, Users, Eye, Shield } from "lucide-react";
 import { listAllUsers, userAction, getUserDetail } from "../../api/organization";
 import { PageContainer, SectionCard, ConfirmModal, Pagination, UserAvatar } from "../../components/ui";
 import { formatDate } from "../../utils/format";
-
-function HiddenField() {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-400 dark:bg-slate-700 dark:text-slate-500">
-      <EyeOff size={11} /> Hidden by user preference
-    </span>
-  );
-}
 
 const ACTION_META = {
   deactivate: { title: "Deactivate user", body: "This user will no longer be able to sign in until reactivated.", btn: "Deactivate", variant: "warning" },
@@ -37,7 +29,9 @@ export default function OwnerUsers() {
   const fetchUsers = useCallback(async (p = 1) => {
     setLoading(true);
     try {
-      const { data } = await listAllUsers({ page: p });
+      const params = { page: p };
+      if (search.trim()) params.search = search.trim();
+      const { data } = await listAllUsers(params);
       setUsers(data.results || []);
       setTotalPages(data.total_pages || 1);
       setCount(data.count || 0);
@@ -45,7 +39,7 @@ export default function OwnerUsers() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [search]);
 
   useEffect(() => { fetchUsers(1); }, [fetchUsers]);
 
@@ -121,12 +115,6 @@ export default function OwnerUsers() {
     }
   };
 
-  const filtered = users.filter(
-    (u) =>
-      u.username.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase())
-  );
-
   if (loading) {
     return (
       <PageContainer>
@@ -176,7 +164,7 @@ export default function OwnerUsers() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-              {filtered.map((u) => (
+              {users.map((u) => (
                 <tr key={u.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50">
                   <td className="py-3 font-medium text-slate-900 dark:text-white">
                     <span className="flex items-center gap-2">
@@ -243,7 +231,7 @@ export default function OwnerUsers() {
                   </td>
                 </tr>
               ))}
-              {filtered.length === 0 && (
+              {users.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-12 text-center">
                     <Users size={36} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
@@ -275,32 +263,24 @@ export default function OwnerUsers() {
         loading={actionLoading}
       />
 
-      {/* User detail drawer */}
+      {/* User detail modal */}
       {(detailUser || detailLoading) && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/30" onClick={() => { setDetailUser(null); setDetailLoading(false); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => { setDetailUser(null); setDetailLoading(false); }}>
           <div
-            className="h-full w-full max-w-sm overflow-y-auto bg-white shadow-2xl dark:bg-slate-800"
+            className="w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl bg-white shadow-xl dark:bg-slate-800 p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-700">
-              <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200 uppercase tracking-wide">User Details</h2>
-              <button onClick={() => { setDetailUser(null); setDetailLoading(false); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300 transition">
-                <X size={16} />
-              </button>
-            </div>
-
             {detailLoading ? (
-              <div className="flex justify-center py-20">
+              <div className="flex justify-center py-16">
                 <Loader2 size={22} className="animate-spin text-blue-500" />
               </div>
             ) : detailUser ? (
-              <div className="px-5 py-4 space-y-4">
-                {/* Profile card */}
+              <div className="space-y-5">
+                {/* Profile header */}
                 <div className="flex items-center gap-3.5">
                   <UserAvatar src={detailUser.profile_picture_url} name={detailUser.username} size="lg" />
                   <div className="min-w-0">
-                    <h3 className="text-base font-semibold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white truncate flex items-center gap-1.5">
                       {detailUser.username}
                       {detailUser.is_primary_owner && <Crown size={13} className="text-amber-500 shrink-0" title="Primary Organization Owner" />}
                     </h3>
@@ -327,20 +307,18 @@ export default function OwnerUsers() {
                       <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Email</p>
                       <p className="text-sm text-slate-800 dark:text-slate-100">{detailUser.email}</p>
                     </div>
-                    <div className="px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Full Name</p>
-                      {detailUser.name_hidden
-                        ? <HiddenField />
-                        : <p className="text-sm text-slate-800 dark:text-slate-100">{[detailUser.first_name, detailUser.last_name].filter(Boolean).join(" ") || "—"}</p>
-                      }
-                    </div>
-                    <div className="px-3.5 py-2.5">
-                      <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Phone</p>
-                      {detailUser.phone_hidden
-                        ? <HiddenField />
-                        : <p className="text-sm text-slate-800 dark:text-slate-100">{detailUser.phone || "—"}</p>
-                      }
-                    </div>
+                    {[detailUser.first_name, detailUser.last_name].filter(Boolean).join(" ") && (
+                      <div className="px-3.5 py-2.5">
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Full Name</p>
+                        <p className="text-sm text-slate-800 dark:text-slate-100">{[detailUser.first_name, detailUser.last_name].filter(Boolean).join(" ")}</p>
+                      </div>
+                    )}
+                    {detailUser.phone && (
+                      <div className="px-3.5 py-2.5">
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Phone</p>
+                        <p className="text-sm text-slate-800 dark:text-slate-100">{detailUser.phone}</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -358,6 +336,10 @@ export default function OwnerUsers() {
                     </div>
                   </div>
                 </div>
+
+                <button onClick={() => { setDetailUser(null); setDetailLoading(false); }} className="w-full rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-600 dark:hover:bg-slate-500">
+                  Close
+                </button>
               </div>
             ) : null}
           </div>

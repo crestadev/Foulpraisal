@@ -1,7 +1,7 @@
 /**
  * SessionSummaryCard — shows session metadata and Delete Session action.
  */
-import { Clock, Monitor, AlertTriangle, CheckCircle, Trash2 } from "lucide-react";
+import { Monitor, Trash2 } from "lucide-react";
 import { formatDuration, formatTime } from "../../utils/live/formatters";
 
 export default function SessionSummaryCard({ session, eventCount, onDelete }) {

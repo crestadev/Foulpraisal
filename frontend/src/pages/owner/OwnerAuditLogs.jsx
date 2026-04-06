@@ -3,10 +3,10 @@ import { Search, Filter, X, Loader2, ChevronDown, ChevronRight, Building2, User,
 import { getAuditLogs, getAuditLogFilters } from "../../api/organization";
 import { PageContainer, SectionCard, Pagination } from "../../components/ui";
 
-/* ── Category badge config ─────────────────────────────────── */
 const CATEGORY_CONFIG = {
   organization: { label: "Organization", icon: Building2, cls: "bg-blue-50 text-blue-700 ring-blue-600/10 dark:bg-blue-900/30 dark:text-blue-300 dark:ring-blue-400/20" },
   user:         { label: "User",         icon: User,      cls: "bg-emerald-50 text-emerald-700 ring-emerald-600/10 dark:bg-emerald-900/30 dark:text-emerald-300 dark:ring-emerald-400/20" },
+  match:        { label: "Match",        icon: Activity,  cls: "bg-indigo-50 text-indigo-700 ring-indigo-600/10 dark:bg-indigo-900/30 dark:text-indigo-300 dark:ring-indigo-400/20" },
   subscription: { label: "Subscription", icon: CreditCard, cls: "bg-purple-50 text-purple-700 ring-purple-600/10 dark:bg-purple-900/30 dark:text-purple-300 dark:ring-purple-400/20" },
   payment:      { label: "Payment",      icon: CreditCard, cls: "bg-orange-50 text-orange-700 ring-orange-600/10 dark:bg-orange-900/30 dark:text-orange-300 dark:ring-orange-400/20" },
   support:      { label: "Support",      icon: MessageSquare, cls: "bg-rose-50 text-rose-700 ring-rose-600/10 dark:bg-rose-900/30 dark:text-rose-300 dark:ring-rose-400/20" },
@@ -24,14 +24,17 @@ function CategoryBadge({ category }) {
   );
 }
 
-/* ── Expandable technical details ───────────────────────────── */
-function DetailPanel({ details, techRefs }) {
+function DetailPanel({ details, techRefs, oldState, newState }) {
   const entries = [];
-  // Show tech refs first
   if (techRefs && Object.keys(techRefs).length > 0) {
     Object.entries(techRefs).forEach(([k, v]) => entries.push([k, v]));
   }
-  // Then other details
+  if (oldState && typeof oldState === "object") {
+    Object.entries(oldState).forEach(([k, v]) => entries.push([`old ${k}`, v]));
+  }
+  if (newState && typeof newState === "object") {
+    Object.entries(newState).forEach(([k, v]) => entries.push([`new ${k}`, v]));
+  }
   if (details && typeof details === "object") {
     Object.entries(details).forEach(([k, v]) => entries.push([k, v]));
   }
@@ -52,14 +55,12 @@ function DetailPanel({ details, techRefs }) {
   );
 }
 
-/* ── Date helpers ───────────────────────────────────────────── */
 function formatDate(iso) {
   const d = new Date(iso);
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
     + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 }
 
-/* ── Group consecutive logs that share the same group_key ──── */
 function groupLogs(logs) {
   const groups = [];
   for (const log of logs) {
@@ -73,7 +74,6 @@ function groupLogs(logs) {
   return groups;
 }
 
-/* ── Single audit item (used in both primary display & nested) */
 function AuditItem({ log, isNested = false, isExpanded, onToggle }) {
   return (
     <div className={isNested ? "" : ""}>
@@ -86,14 +86,12 @@ function AuditItem({ log, isNested = false, isExpanded, onToggle }) {
             : "py-2.5 px-2 hover:bg-slate-50/80 dark:hover:bg-slate-700/20"
         }`}
       >
-        {/* Expand indicator */}
         <ChevronRight
           size={12}
           className={`mt-1 shrink-0 text-slate-300 dark:text-slate-600 transition-transform ${isExpanded ? "rotate-90" : ""}`}
         />
 
         <div className="min-w-0 flex-1 space-y-0.5">
-          {/* Line 1: action label + badge */}
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`font-semibold text-slate-800 dark:text-slate-100 ${isNested ? "text-xs" : "text-[13px]"}`}>
               {log.action_label}
@@ -101,14 +99,12 @@ function AuditItem({ log, isNested = false, isExpanded, onToggle }) {
             <CategoryBadge category={log.action_category} />
           </div>
 
-          {/* Line 2: clean summary */}
           {log.summary && log.summary !== log.action_label && (
             <p className={`text-slate-500 dark:text-slate-400 leading-snug ${isNested ? "text-[11px]" : "text-xs"}`}>
               {log.summary}
             </p>
           )}
 
-          {/* Line 3: meta — actor · org · date */}
           <div className={`flex flex-wrap items-center gap-x-2 text-slate-400 dark:text-slate-500 ${isNested ? "text-[10px]" : "text-[11px]"}`}>
             <span className="font-medium text-slate-500 dark:text-slate-400">{log.actor_username || "System"}</span>
             {log.actor_org && (
@@ -123,11 +119,10 @@ function AuditItem({ log, isNested = false, isExpanded, onToggle }) {
         </div>
       </button>
 
-      {/* Expanded tech details */}
       {isExpanded && (
         <div className={`pb-2 ${isNested ? "pl-7 pr-2" : "pl-7 pr-2"}`}>
           <div className="rounded-lg border border-slate-100 bg-slate-50/80 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/60">
-            <DetailPanel details={log.details} techRefs={log.tech_refs} />
+            <DetailPanel details={log.details} techRefs={log.tech_refs} oldState={log.old_state} newState={log.new_state} />
           </div>
         </div>
       )}
@@ -135,21 +130,18 @@ function AuditItem({ log, isNested = false, isExpanded, onToggle }) {
   );
 }
 
-/* ── A group of related audit events ───────────────────────── */
 function AuditGroup({ group, expandedId, setExpandedId }) {
   const [childrenOpen, setChildrenOpen] = useState(false);
   const hasRelated = group.items.length > 1;
 
   return (
     <div className="relative">
-      {/* Primary event */}
       <AuditItem
         log={group.primary}
         isExpanded={expandedId === group.primary.id}
         onToggle={() => setExpandedId(expandedId === group.primary.id ? null : group.primary.id)}
       />
 
-      {/* Related events toggle */}
       {hasRelated && (
         <div className="pl-7 pb-1">
           <button
@@ -181,7 +173,6 @@ function AuditGroup({ group, expandedId, setExpandedId }) {
   );
 }
 
-/* ════════════════════════════════════════════════════════════ */
 export default function OwnerAuditLogs() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -256,14 +247,12 @@ export default function OwnerAuditLogs() {
 
   const hasFilters = search || targetType || actor || dateFrom || dateTo;
 
-  // Group consecutive logs sharing the same payment reference
   const groups = useMemo(() => groupLogs(logs), [logs]);
 
   const inputCls = "rounded-lg border border-slate-200 bg-white py-2 px-3 text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200";
 
   return (
     <PageContainer className="space-y-5">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Audit Logs</h1>
         {count > 0 && !loading && (
@@ -271,9 +260,7 @@ export default function OwnerAuditLogs() {
         )}
       </div>
 
-      {/* ── Search & Filter toolbar ──────────────────────────── */}
       <SectionCard className="p-5">
-        {/* Row 1: Search */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1 max-w-lg">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -292,7 +279,6 @@ export default function OwnerAuditLogs() {
           )}
         </div>
 
-        {/* Row 2: Filters */}
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-700/60">
           <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Filter size={13} /> Filters:
@@ -318,7 +304,6 @@ export default function OwnerAuditLogs() {
         </div>
       </SectionCard>
 
-      {/* ── Log list ─────────────────────────────────────────── */}
       <SectionCard>
         {loading ? (
           <div className="flex justify-center py-16">
@@ -344,7 +329,6 @@ export default function OwnerAuditLogs() {
           </div>
         )}
 
-        {/* ── Pagination footer ─────────────────────────────── */}
         {totalPages > 1 && (
           <div className="mt-3 border-t border-slate-100 pt-3 dark:border-slate-700/60">
             <Pagination

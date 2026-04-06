@@ -24,12 +24,15 @@ import useAuth from "../../hooks/useAuth";
 import PublishConfirmationModal from "../../components/live/PublishConfirmationModal";
 import { isBrowserSource, isServerSource } from "../../utils/live/sourceConfig";
 import * as liveApi from "../../api/live";
+import useSubscriptionGate from "../../hooks/useSubscriptionGate";
+import SubscriptionGateModal from "../../components/ui/SubscriptionGateModal";
 
 export default function LiveSessionPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
+  const { isPremium, isOrgAdmin, gate, gateModal } = useSubscriptionGate();
   const matchId = location.state?.matchId;
 
   const [session, setSession] = useState(null);
@@ -404,8 +407,8 @@ export default function LiveSessionPage() {
       manualTrigger.resumePollingForActive(incs);
       setForcePhase("review");
 
-      // Show publish confirmation if session was public
-      if (freshSession.visibility === "public") {
+      // Show publish confirmation if session was public (not for referees)
+      if (freshSession.visibility === "public" && user?.role_name !== "referee") {
         setShowPublishModal(true);
       }
     } catch (err) {
@@ -413,7 +416,7 @@ export default function LiveSessionPage() {
     } finally {
       stoppingRef.current = false;
     }
-  }, [id, masterRecorder, rollingBuffer, source, manualTrigger, session?.source_type]);
+  }, [id, masterRecorder, rollingBuffer, source, manualTrigger, session?.source_type, user?.role_name]);
 
   const handlePublishConfirm = useCallback(async (publish) => {
     try {
@@ -425,8 +428,9 @@ export default function LiveSessionPage() {
   }, [id]);
 
   const handleTrigger = useCallback(() => {
+    if (!isPremium && !isOrgAdmin) { gate("Flag Incident"); return; }
     manualTrigger.trigger();
-  }, [manualTrigger]);
+  }, [manualTrigger, isPremium, isOrgAdmin, gate]);
 
   const handleDeleteSession = useCallback(async () => {
     try {
@@ -580,6 +584,7 @@ export default function LiveSessionPage() {
           videoRef={previewVideoRef}
         />
         </div>
+        <SubscriptionGateModal {...gateModal} />
       </>
     );
   }

@@ -6,8 +6,6 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ArrowLeft,
-  Radio,
-  Swords,
   Clock,
   AlertTriangle,
   Loader2,
@@ -195,7 +193,7 @@ export default function WatchSessionPage() {
         </Link>
 
         {/* Main layout: Video + sidebar */}
-        <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+        <div className="grid gap-5 lg:grid-cols-[1fr_320px] xl:grid-cols-[1fr_360px]">
 
           {/* ── Left: Video + match info ── */}
           <div className="space-y-4">

@@ -1,7 +1,7 @@
 import http from "./http";
 
-export const listMatches = (scope) => {
-  const params = scope ? { scope } : {};
+export const listMatches = (scope, filters = {}) => {
+  const params = scope ? { scope, ...filters } : { ...filters };
   return http.get("/matches/", { params });
 };
 
@@ -38,3 +38,14 @@ export const importLiveData = (matchId) =>
 
 export const publishMatch = (id, data) =>
   http.patch(`/matches/${id}/publish/`, data);
+
+export const transitionWorkflow = (matchId, targetState) =>
+  http.post(`/roles/workflow/${matchId}/transition/`, { target_state: targetState });
+
+// Publication Requests
+export const listPublicationRequests = () => http.get("/matches/publication-requests/");
+export const createPublicationRequest = (matchId, reason, requestedVisibility = "public") =>
+  http.post("/matches/publication-requests/", { match: matchId, reason, requested_visibility: requestedVisibility });
+export const getPublicationRequestCount = () => http.get("/matches/publication-requests/count/");
+export const reviewPublicationRequest = (id, action) =>
+  http.post(`/matches/publication-requests/${id}/review/`, { action });

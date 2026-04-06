@@ -3,7 +3,7 @@ import { Play, Maximize2, X, XCircle, Loader2, AlertTriangle, ArrowLeft, RotateC
 import IncidentMiniPitch from "../analytics/IncidentMiniPitch";
 import { formatTime } from "../../utils/format";
 
-export default function VideoTab({ job, match, seekTo, analytics, foulReviewContext, onBackToFoulReview }) {
+export default function VideoTab({ job, match, seekTo, analytics, foulReviewContext, onBackToFoulReview, onMatchReload }) {
   const videoUrl = job?.result_video_url;
   const posterUrl = job?.result_video_poster_url;
   const matchVideoUrl = match?.video;
@@ -13,14 +13,17 @@ export default function VideoTab({ job, match, seekTo, analytics, foulReviewCont
   const isAnnotated = !!videoUrl;
 
   if (!activeUrl) {
+    const canUpload = !match?.video && ["draft", "scheduled"].includes(match?.status) && match?.source_type !== "live";
     return (
       <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-600/60 bg-white dark:bg-slate-800 py-20 text-center shadow-sm transition hover:shadow-md hover:border-blue-300 dark:hover:border-blue-700">
         <AlertTriangle size={32} className="text-slate-300 dark:text-slate-600" />
         <h3 className="text-sm font-semibold text-slate-600 dark:text-slate-300">
-          Video not available
+          {canUpload ? "No video uploaded yet" : "Video not available"}
         </h3>
         <p className="text-xs text-slate-400 dark:text-slate-500 max-w-sm">
-          No video is available for this match yet.
+          {canUpload
+            ? "Go to the Overview tab to upload a match video file."
+            : "No video is available for this match yet."}
         </p>
       </div>
     );

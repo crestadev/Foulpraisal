@@ -1,4 +1,4 @@
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useEffect } from "react";
 import { AlertTriangle } from "lucide-react";
 
 const DEFAULT_LABELS = { 1: "Team 1", 2: "Team 2" };

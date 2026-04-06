@@ -18,7 +18,6 @@ import {
   SOURCE_TYPES,
   SOURCE_TYPE_LIST,
   SOURCE_LABELS,
-  SOURCE_DESCRIPTIONS,
   getDefaultSourceConfig,
 } from "../../utils/live/sourceConfig";
 import * as liveApi from "../../api/live";

@@ -7,7 +7,7 @@
  * Reusable — can later be used from live mode if needed.
  */
 import { useEffect, useCallback, useState } from "react";
-import { X, Clock, Video, ChevronDown, AlertTriangle, ExternalLink } from "lucide-react";
+import { X, Video, ChevronDown, AlertTriangle, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import IncidentMiniPlayer from "./IncidentMiniPlayer";
 import AIEvidenceCard from "./AIEvidenceCard";

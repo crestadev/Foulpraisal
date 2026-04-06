@@ -10,6 +10,7 @@ import {
   Send,
   MessageCircle,
   Trash2,
+  Search,
 } from "lucide-react";
 import {
   getOwnerContactRequests,
@@ -23,19 +24,15 @@ import { PageContainer, SectionCard } from "../../components/ui";
 import { Pagination } from "../../components/ui";
 import ConfirmModal from "../../components/ui/ConfirmModal";
 
-const STATUS_OPTIONS = ["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"];
+const STATUS_OPTIONS = ["OPEN", "CLOSED"];
 
 const STATUS_STYLES = {
   OPEN: "bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300",
-  IN_PROGRESS: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300",
-  RESOLVED: "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300",
   CLOSED: "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300",
 };
 
 const STATUS_LABELS = {
   OPEN: "Open",
-  IN_PROGRESS: "In Progress",
-  RESOLVED: "Resolved",
   CLOSED: "Closed",
 };
 
@@ -51,6 +48,7 @@ export default function OwnerSupportMessages() {
   const [updatingId, setUpdatingId] = useState(null);
   const [activeTab, setActiveTab] = useState("support");
   const [statusFilter, setStatusFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [expandedId, setExpandedId] = useState(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -59,9 +57,11 @@ export default function OwnerSupportMessages() {
   const fetchData = useCallback(async (p = 1) => {
     setLoading(true);
     try {
+      const params = { page: p };
+      if (search.trim()) params.search = search.trim();
       const { data } = activeTab === "support"
-        ? await getOwnerContactRequests({ page: p })
-        : await getOwnerAllContactRequests({ page: p });
+        ? await getOwnerContactRequests(params)
+        : await getOwnerAllContactRequests(params);
       setRequests(data.results || []);
       setTotalPages(data.total_pages || 1);
       setCount(data.count || 0);
@@ -69,7 +69,7 @@ export default function OwnerSupportMessages() {
     } finally {
       setLoading(false);
     }
-  }, [activeTab]);
+  }, [activeTab, search]);
 
   useEffect(() => {
     fetchData(1);
@@ -109,7 +109,6 @@ export default function OwnerSupportMessages() {
   const counts = {
     total: requests.length,
     open: requests.filter((r) => r.status === "OPEN").length,
-    in_progress: requests.filter((r) => r.status === "IN_PROGRESS").length,
   };
 
   if (loading) {
@@ -131,38 +130,48 @@ export default function OwnerSupportMessages() {
             Support Messages
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {counts.total} total &middot; {counts.open} open &middot;{" "}
-            {counts.in_progress} in progress
+            {counts.total} total &middot; {counts.open} open
           </p>
         </div>
 
-        {/* Status filter */}
-        <div className="relative">
-          <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-          >
-            <option value="">All statuses</option>
-            {STATUS_OPTIONS.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
+        {/* Search + Status filter */}
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search name, email, subject…"
+              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500 min-w-[200px]"
+            />
+          </div>
+          <div className="relative">
+            <Filter size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="appearance-none rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-8 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <option value="">All statuses</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+      <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => { setActiveTab(tab.key); setExpandedId(null); setPage(1); }}
-            className={`flex-1 rounded-lg px-4 py-2 text-xs font-semibold transition ${
+            className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition ${
               activeTab === tab.key
-                ? "bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white"
+                ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
                 : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >

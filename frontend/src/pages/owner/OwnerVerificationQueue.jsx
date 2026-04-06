@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import {
-  ShieldCheck, Search, CheckCircle, XCircle, Clock, Loader2, FileText, ExternalLink, ChevronLeft,
+  ShieldCheck, CheckCircle, XCircle, Loader2, FileText, ExternalLink, ChevronLeft, Search,
 } from "lucide-react";
 import {
   getVerificationQueue, getVerificationDetail, verificationAction,
@@ -24,6 +24,7 @@ export default function OwnerVerificationQueue() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [statusFilter, setStatusFilter] = useState("pending");
+  const [search, setSearch] = useState("");
   const [detail, setDetail] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback] = useState({ type: "", msg: "" });
@@ -34,6 +35,7 @@ export default function OwnerVerificationQueue() {
     try {
       const params = { page: p };
       if (statusFilter) params.status = statusFilter;
+      if (search.trim()) params.search = search.trim();
       const { data } = await getVerificationQueue(params);
       setItems(data.results || []);
       setTotalPages(data.total_pages || 1);
@@ -41,7 +43,7 @@ export default function OwnerVerificationQueue() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, search]);
 
   useEffect(() => { fetchQueue(1); }, [fetchQueue]);
 
@@ -200,20 +202,31 @@ export default function OwnerVerificationQueue() {
         <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
           <ShieldCheck size={20} /> Verification Queue
         </h1>
-        <div className="flex gap-2">
-          {["pending", "approved", "rejected", ""].map((s) => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                statusFilter === s
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-              }`}
-            >
-              {s ? s.charAt(0).toUpperCase() + s.slice(1) : "All"}
-            </button>
-          ))}
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search organization…"
+              className="rounded-lg border border-slate-200 bg-white py-2 pl-8 pr-3 text-xs text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500 min-w-[180px]"
+            />
+          </div>
+          <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-700/50">
+            {["pending", "approved", "rejected", ""].map((s) => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                className={`rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                  statusFilter === s
+                    ? "bg-white text-slate-800 shadow-sm dark:bg-slate-600 dark:text-white"
+                    : "text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+                }`}
+              >
+                {s ? s.charAt(0).toUpperCase() + s.slice(1) : "All"}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

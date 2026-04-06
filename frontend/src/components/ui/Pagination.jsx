@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { buildPageNumbers } from "../../utils/format";
 
 /**
  * Reusable pagination control.
@@ -64,20 +65,4 @@ export default function Pagination({ page, totalPages, count, onPageChange, clas
       </div>
     </div>
   );
-}
-
-/** Build a compact array of page numbers with ellipsis. */
-function buildPageNumbers(current, total) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-
-  const pages = [1];
-  const left = Math.max(2, current - 1);
-  const right = Math.min(total - 1, current + 1);
-
-  if (left > 2) pages.push("...");
-  for (let i = left; i <= right; i++) pages.push(i);
-  if (right < total - 1) pages.push("...");
-  pages.push(total);
-
-  return pages;
 }

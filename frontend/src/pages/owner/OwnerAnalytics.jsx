@@ -15,10 +15,10 @@ const MATCH_STATUS_COLORS = { uploaded: "#f59e0b", processing: "#3b82f6", comple
 
 function StatCard({ label, value, sub, icon: Icon, color }) {
   const colors = {
-    blue: "bg-blue-100 text-blue-600 dark:bg-blue-900/30",
-    green: "bg-green-100 text-green-600 dark:bg-green-900/30",
-    purple: "bg-purple-100 text-purple-600 dark:bg-purple-900/30",
-    amber: "bg-amber-100 text-amber-600 dark:bg-amber-900/30",
+    blue: "bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-300",
+    green: "bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-300",
+    purple: "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300",
+    amber: "bg-amber-100 text-amber-600 dark:bg-amber-900/30 dark:text-amber-300",
   };
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-800">

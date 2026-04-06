@@ -10,7 +10,7 @@
  *   Preview comes from polling source status.
  */
 import { useState, useRef, useCallback } from "react";
-import { SOURCE_TYPES, isBrowserSource } from "../utils/live/sourceConfig";
+import { SOURCE_TYPES } from "../utils/live/sourceConfig";
 import * as liveApi from "../api/live";
 
 export default function useLiveSource() {

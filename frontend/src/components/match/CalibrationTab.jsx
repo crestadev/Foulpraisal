@@ -3,7 +3,7 @@ import { getCalibration } from "../../api/analysis";
 import { Crosshair, AlertTriangle, CheckCircle, Loader2 } from "lucide-react";
 import { SectionCard } from "../ui";
 
-export default function CalibrationTab({ matchId, onCalibrationSaved }) {
+export default function CalibrationTab({ matchId, onCalibrationSaved, readOnly = false }) {
   const [calData, setCalData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -44,6 +44,7 @@ export default function CalibrationTab({ matchId, onCalibrationSaved }) {
       )}
 
       {/* Link to full calibration page */}
+      {!readOnly && (
       <SectionCard
         title="Pitch Calibration Tool"
         subtitle="Click points on the video frame and match them to pitch landmarks"
@@ -65,6 +66,7 @@ export default function CalibrationTab({ matchId, onCalibrationSaved }) {
           </p>
         </div>
       </SectionCard>
+      )}
     </div>
   );
 }

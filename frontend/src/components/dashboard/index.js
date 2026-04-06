@@ -3,3 +3,7 @@ export { default as MatchCard } from "./MatchCard";
 export { default as StatsOverview } from "./StatsOverview";
 export { default as EmptyState } from "./EmptyState";
 export { default as DeleteConfirmModal } from "./DeleteConfirmModal";
+export { default as RefereeDashboard } from "./RefereeDashboard";
+export { default as CompetitionManagerDashboard } from "./CompetitionManagerDashboard";
+export { default as TeamManagerDashboard } from "./TeamManagerDashboard";
+export { default as AnalystDashboard } from "./AnalystDashboard";
