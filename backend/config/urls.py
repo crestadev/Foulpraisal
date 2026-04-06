@@ -83,10 +83,10 @@ urlpatterns = [
     path("api/public/<slug:org_slug>/teams/<int:pk>/", PublicTeamDetailView.as_view(), name="public-team-detail"),
 ]
 
+# Byte-range streaming for media files (videos, PDFs, etc.)
+urlpatterns += [
+    re_path(r"^media/(?P<filepath>.+)$", stream_media),
+]
+
 if settings.DEBUG:
-    # Byte-range streaming for video files (seeking support)
-    urlpatterns += [
-        re_path(r"^media/(?P<filepath>.+)$", stream_media),
-    ]
-    # Static files (non-media)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
