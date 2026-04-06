@@ -1,13 +1,9 @@
-# ============================================
+# =============================================
 # FYP Project .gitignore
-# Full-stack Football Analytics App
-# ============================================
-# Allow .gitkeep placeholder files everywhere
+# =============================================
 !.gitkeep
 
-# ──────────────────────────────────────────────
-# Python artifacts
-# ──────────────────────────────────────────────
+# ── Python ──
 __pycache__/
 *.py[cod]
 *$py.class
@@ -30,46 +26,20 @@ wheels/
 .installed.cfg
 *.egg
 
-# Virtual environments
+# ── Virtual environments (ALL) ──
 venv/
 .venv/
 env/
-.env.py/
-ai/venv/
-backend/venv/
+**/venv/
+**/.venv/
 
-# Type-checking / linting caches
-.mypy_cache/
-.ruff_cache/
-.pylint.d/
-.pytype/
-
-# Testing / coverage
-.pytest_cache/
-.tox/
-.nox/
-htmlcov/
-.coverage
-.coverage.*
-.cache/
-nosetests.xml
-coverage.xml
-*.cover
-
-# Jupyter
-.ipynb_checkpoints/
-
-# ──────────────────────────────────────────────
-# Node / Frontend artifacts
-# ──────────────────────────────────────────────
+# ── Node ──
 node_modules/
 dist/
 dist-ssr/
 .vite/
 .next/
 *.local
-
-# Package-manager logs / caches
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -79,18 +49,14 @@ pnpm-debug.log*
 .yarn/unplugged/
 .yarn/install-state.gz
 
-# ──────────────────────────────────────────────
-# Secrets / Config (never commit)
-# ──────────────────────────────────────────────
+# ── Secrets / env (NEVER commit) ──
 .env
 .env.*
 !.env.example
 *.secret
 secrets.json
 
-# ──────────────────────────────────────────────
-# AI / ML – Model weights (large binaries)
-# ──────────────────────────────────────────────
+# ── AI / ML model weights ──
 *.pt
 *.pth
 *.ckpt
@@ -103,80 +69,68 @@ secrets.json
 *.tflite
 *.safetensors
 
-# ──────────────────────────────────────────────
-# AI / ML – Datasets (large)
-# ──────────────────────────────────────────────
+# ── AI / ML datasets (large) ──
 ai/datasets/
 datasets/
 
-# ──────────────────────────────────────────────
-# AI / ML – Generated & runtime artifacts
-# ──────────────────────────────────────────────
-# Processed / annotated / output videos
+# ── AI / ML generated & runtime ──
 output_videos/
 ai/YOLO26/output_videos/
 ai/outputs/match_tracking/
-
-# SoccerNet evaluation results (keep summaries)
 ai/outputs/soccernet_results/*/
 !ai/outputs/soccernet_results/*.json
 !ai/outputs/soccernet_results/*.png
-
-# YOLO detection runs
 runs/
-
-# Stubs (pre-generated tracker pickle caches)
 stubs/
 ai/YOLO26/stubs/
-
-# Pickles, numpy caches, feature stores
 *.pkl
 *.pickle
 *.npy
 *.npz
-
-# TensorBoard logs
 events.out.tfevents.*
 ai/models/reid_finetuned/
-
-# Extracted ReID crops / galleries
 ai/datasets/soccernet_reid/
-
-# Calibration frames (extracted from video)
 calibration_frames/
 backend/media/calibration_frames/
 
-# ──────────────────────────────────────────────
-# Media uploads & large generated files
-# ──────────────────────────────────────────────
+# ── Video / media files ──
 *.mp4
 *.avi
 *.mov
 *.mkv
 *.webm
 *.gif
-
-# Uploaded / served media
 media/
 backend/media/
 uploads/
-
-# Common output / artifact directories
 checkpoints/
 artifacts/
 
-# ──────────────────────────────────────────────
-# Database & logs
-# ──────────────────────────────────────────────
+# ── Database & logs ──
 *.sqlite3
 db.sqlite3
 *.log
 logs/
 pip-log.txt
 
-# ──────────────────────────────────────────────
-# OS / Editor junk
-# ──────────────────────────────────────────────
+# ── Linting / type-checking / testing caches ──
+.mypy_cache/
+.ruff_cache/
+.pylint.d/
+.pytype/
+.pytest_cache/
+.tox/
+.nox/
+htmlcov/
+.coverage
+.coverage.*
+.cache/
+nosetests.xml
+coverage.xml
+*.cover
+.ipynb_checkpoints/
+
+# ── OS junk ──
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -185,7 +139,7 @@ ehthumbs.db
 .Spotlight-V100
 .Trashes
 
-# IDE
+# ── IDE / editor ──
 .vscode/
 .idea/
 *.suo
@@ -195,16 +149,12 @@ ehthumbs.db
 *.sw?
 *~
 
-# ──────────────────────────────────────────────
-# Misc temp files
-# ──────────────────────────────────────────────
+# ── Temp files ──
 *.bak
 *.tmp
 *.temp
 *.swp
 
-# ──────────────────────────────────────────────
-# Git submodule / vendored repo artifacts
-# ──────────────────────────────────────────────
+# ── Vendored repo artifacts ──
 ai/ByteTrack/.git/
 ai/TrackEval/.git/
