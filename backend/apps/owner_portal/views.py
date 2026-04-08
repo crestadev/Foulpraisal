@@ -120,9 +120,9 @@ class OwnerDashboardView(APIView):
                 "id": log.id,
                 "actor": log.actor.username if log.actor else "System",
                 "action": log.action,
-                "action_label": OwnerAuditLogView._human_label(log.action),
+                "action_label": log.get_action_display(),
                 "action_category": OwnerAuditLogView._action_category(log.target_type),
-                "summary": OwnerAuditLogView._clean_summary(log.action),
+                "summary": log.target_label or log.get_action_display(),
                 "target_type": log.target_type,
                 "created_at": log.created_at,
             })
