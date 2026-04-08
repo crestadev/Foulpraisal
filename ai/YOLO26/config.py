@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 _BASE_DIR = Path(__file__).resolve().parent
+_MODELS_DIR = _BASE_DIR.parent / "using_models"
 
 
 @dataclass
@@ -18,7 +19,7 @@ class PipelineConfig:
     # ── Paths ──────────────────────────────────────────────────────────
     input_video: Path = _BASE_DIR / "Video_FIle" / "100.mp4"
     output_video: Path = _BASE_DIR / "output_videos" / "output_video.avi"
-    model_path: Path = _BASE_DIR / "model" / "weights" / "best.pt"
+    model_path: Path = _MODELS_DIR / "yolo_detection" / "best.pt"
     cache_dir: Path = _BASE_DIR / "stubs"
 
     # ── Cache / stub control ───────────────────────────────────────────
@@ -43,7 +44,7 @@ def parse_args(argv=None) -> PipelineConfig:
                    help="Path to input football video")
     p.add_argument("--output",  type=str, default=str(_BASE_DIR / "output_videos" / "output_video.avi"),
                    help="Path for annotated output video")
-    p.add_argument("--model",   type=str, default=str(_BASE_DIR / "model" / "weights" / "best.pt"),
+    p.add_argument("--model",   type=str, default=str(_MODELS_DIR / "yolo_detection" / "best.pt"),
                    help="Path to YOLO model weights")
     p.add_argument("--cache-dir", type=str, default=str(_BASE_DIR / "stubs"),
                    help="Directory for tracker / camera stub caches")

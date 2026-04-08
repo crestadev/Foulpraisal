@@ -135,11 +135,13 @@ AI_DIR = PROJECT_ROOT / "ai"
 AI_PYTHON_EXE = AI_DIR / "venv" / "Scripts" / "python.exe"
 AI_BRIDGE_SCRIPT = AI_DIR / "scripts" / "track_video.py"
 AI_YOLO_DIR = AI_DIR / "YOLO26"
-AI_MODEL_WEIGHTS = AI_YOLO_DIR / "model" / "weights" / "best.pt"
+AI_MODELS_DIR = AI_DIR / "using_models"
+AI_MODEL_WEIGHTS = AI_MODELS_DIR / "yolo_detection" / "best.pt"
 
 # Foul review pipeline paths (ai/foul module)
 AI_FOUL_DIR = AI_DIR / "foul"
 AI_FOUL_PIPELINE_MODULE = "scripts.foul_pipeline"
+AI_FOUL_CHECKPOINT = AI_MODELS_DIR / "foul" / "v7c_best.pt"
 
 # Live Mode foul inference entry point
 AI_LIVE_INFERENCE_SCRIPT = AI_DIR / "live_mode" / "run_inference.py"

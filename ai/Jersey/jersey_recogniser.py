@@ -16,7 +16,7 @@ from pathlib import Path
 
 
 # Default model path
-_DEFAULT_MODEL = Path(__file__).resolve().parent / "model" / "jersey_efficientnet_b0.pth"
+_DEFAULT_MODEL = Path(__file__).resolve().parent.parent / "using_models" / "jersey" / "jersey_efficientnet_b0.pth"
 
 # Must match training config
 _INPUT_H, _INPUT_W = 256, 128

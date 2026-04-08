@@ -36,7 +36,7 @@ def main():
         sys.exit(1)
 
     # Resolve defaults
-    checkpoint = args.checkpoint or str(FOUL_DIR / "outputs_v7" / "checkpoints" / "best.pt")
+    checkpoint = args.checkpoint or str(FOUL_DIR.parent / "using_models" / "foul" / "v7c_best.pt")
     config_path = args.config or str(FOUL_DIR / "configs" / "v7b_attn.yaml")
 
     if not Path(checkpoint).is_file():

@@ -275,7 +275,7 @@ def main():
                         help="Skip football scene validation gate (for testing)")
     args = parser.parse_args()
 
-    ckpt = args.checkpoint or str(Path(__file__).resolve().parent.parent / "outputs_v7" / "checkpoints" / "best.pt")
+    ckpt = args.checkpoint or str(Path(__file__).resolve().parent.parent.parent / "using_models" / "foul" / "v7c_best.pt")
     result = predict(args.video, ckpt, args.config, args.threshold,
                      skip_scene_validation=args.skip_scene_validation)
 

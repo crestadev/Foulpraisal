@@ -54,7 +54,7 @@ DEFAULT_WINDOW = 3.0
 DEFAULT_STRIDE = 1.5
 DEFAULT_THRESHOLD = 0.5
 DEFAULT_CONFIG = str(FOUL_ROOT / "configs" / "v7b_attn.yaml")
-DEFAULT_CHECKPOINT = str(FOUL_ROOT / "outputs_v7" / "checkpoints" / "best.pt")
+DEFAULT_CHECKPOINT = str(FOUL_ROOT.parent / "using_models" / "foul" / "v7c_best.pt")
 
 
 # ── merge extraction metadata into score results ──────────────────────

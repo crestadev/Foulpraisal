@@ -2,7 +2,7 @@ from ultralytics import YOLO
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / "model" / "weights" / "best.pt"
+MODEL_PATH = BASE_DIR.parent / "using_models" / "yolo_detection" / "best.pt"
 VIDEO_PATH = BASE_DIR / "Video_FIle" / "100.mp4"
 
 

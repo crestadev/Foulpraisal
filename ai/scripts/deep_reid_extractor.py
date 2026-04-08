@@ -47,7 +47,7 @@ class DeepReIDExtractor:
     
     # Default fine-tuned weights path (set once at class level)
     _DEFAULT_FT_WEIGHTS = str(
-        Path(__file__).resolve().parent.parent / "models" / "reid_finetuned" / "osnet_x0_25_soccernet.pth"
+        Path(__file__).resolve().parent.parent / "using_models" / "reid" / "osnet_x0_25_soccernet.pth"
     )
     
     def __init__(

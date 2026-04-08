@@ -1,0 +1,77 @@
+# ============================================================
+# Foul Detector v7c — Enhanced v7b with moderate regularization
+# ============================================================
+# V7b result: val_bal=0.615, ROC-AUC=0.694 (epoch 20)
+# Issues: overfitting (train 0.79 vs val 0.62), warmup collapse
+#
+# Changes from V7b (conservative):
+#   - Augmentation: noise 0.03→0.05, view_drop 0.15→0.20
+#   - Longer warmup: 5→8 epochs (fixes early instability)
+#   - Slightly higher weight decay: 0.03→0.04
+#   - Patience: 25→20
+
+project:
+  name: "foul_detector_v7c"
+  root_dir: "."
+  dataset_dir: "datasets"
+  output_dir: "outputs_v7"
+  log_dir: "logs_v7"
+  seed: 42
+
+dataset:
+  clip_len: 16
+  image_size: 224
+  num_views: 4
+  label_mode: "binary"
+  normalize: true
+  mean: [0.485, 0.456, 0.406]
+  std:  [0.229, 0.224, 0.225]
+
+loader:
+  batch_size: 64
+  num_workers: 0
+  pin_memory: true
+  shuffle: true
+  drop_last: false
+  balanced_sampling: true
+
+augmentation:
+  enabled: true
+  feature_noise: 0.05
+  view_drop_p: 0.20
+
+model:
+  name: "foul_r2plus1d_attn"
+  backbone: "r2plus1d_18"
+  backbone_feature_dim: 512
+  project_dim: 256
+  use_view_attention: true
+  attn_heads: 4
+  num_classes: 1
+  head_dropout: 0.4
+
+training:
+  epochs: 100
+  head_lr: 0.0003
+  weight_decay: 0.04
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 8
+  min_lr: 0.000001
+  mixed_precision: false
+  gradient_accumulation_steps: 1
+  grad_clip_norm: 1.0
+  log_interval: 10
+  val_interval: 1
+  save_best_only: false
+  early_stopping_patience: 20
+  loss_type: "bce"
+  focal_gamma: 2.0
+  focal_alpha: 0.25
+  checkpoint_metric: "balanced_accuracy"
+  label_smoothing: 0.0
+
+paths:
+  checkpoint_dir: "outputs_v7/checkpoints_v7c"
+  tensorboard_dir: "logs_v7/tensorboard_v7c"
+  features_dir: "outputs_v7/features"

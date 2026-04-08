@@ -411,8 +411,13 @@ def train(cfg: SimpleNamespace) -> None:
     ls = getattr(cfg.training, "label_smoothing", 0.0)
     loss_type = getattr(cfg.training, "loss_type", "focal")
     if loss_type == "bce":
-        criterion = nn.BCEWithLogitsLoss()
-        logger.info("Loss: BCE")
+        pw = getattr(cfg.training, "bce_pos_weight", None)
+        if pw is not None:
+            criterion = nn.BCEWithLogitsLoss(pos_weight=torch.tensor([pw], device=device))
+            logger.info("Loss: BCE  pos_weight=%.2f", pw)
+        else:
+            criterion = nn.BCEWithLogitsLoss()
+            logger.info("Loss: BCE")
     else:
         criterion = SigmoidFocalLoss(cfg.training.focal_alpha, cfg.training.focal_gamma, ls)
         logger.info("Loss: Focal  alpha=%.2f  gamma=%.1f  smoothing=%.2f",

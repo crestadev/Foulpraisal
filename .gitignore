@@ -59,6 +59,7 @@ secrets.json
 # ── AI / ML model weights ──
 *.pt
 *.pth
+*.pth.tar
 *.ckpt
 *.onnx
 *.engine
@@ -68,6 +69,7 @@ secrets.json
 *.pb
 *.tflite
 *.safetensors
+ai/using_models/
 
 # ── AI / ML datasets (large) ──
 ai/datasets/
@@ -80,6 +82,11 @@ ai/outputs/match_tracking/
 ai/outputs/soccernet_results/*/
 !ai/outputs/soccernet_results/*.json
 !ai/outputs/soccernet_results/*.png
+ai/foul/outputs/
+ai/foul/outputs_v6/
+ai/foul/outputs_v6b/
+ai/foul/outputs_v7/
+ai/foul/logs_v7/
 runs/
 stubs/
 ai/YOLO26/stubs/
@@ -88,7 +95,7 @@ ai/YOLO26/stubs/
 *.npy
 *.npz
 events.out.tfevents.*
-ai/models/reid_finetuned/
+ai/models/
 ai/datasets/soccernet_reid/
 calibration_frames/
 backend/media/calibration_frames/

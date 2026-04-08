@@ -24,7 +24,7 @@ AI_ROOT = Path(__file__).resolve().parent.parent
 JERSEY_ROOT = AI_ROOT / "datasets" / "SoccerNet" / "jersey-2023" / "jersey-2023"
 TRAIN_IMAGES = JERSEY_ROOT / "train" / "images"
 TRAIN_GT = JERSEY_ROOT / "train" / "train_gt.json"
-MODEL_PATH = AI_ROOT / "Jersey" / "model" / "jersey_efficientnet_b0.pth"
+MODEL_PATH = AI_ROOT / "using_models" / "jersey" / "jersey_efficientnet_b0.pth"
 RESULTS_DIR = AI_ROOT / "outputs" / "jersey_eval"
 
 # ── config ─────────────────────────────────────────────────────────────

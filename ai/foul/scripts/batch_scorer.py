@@ -70,11 +70,19 @@ logger = get_logger(__name__)
 # ── constants ──────────────────────────────────────────────────────────
 VIDEO_EXTENSIONS = {".mp4", ".avi", ".mkv", ".mov", ".webm"}
 DEFAULT_CONFIG = str(FOUL_ROOT / "configs" / "v7b_attn.yaml")
-DEFAULT_CHECKPOINT = str(FOUL_ROOT / "outputs_v7" / "checkpoints" / "best.pt")
+_MODELS_DIR = FOUL_ROOT.parent / "using_models" / "foul"
+DEFAULT_CHECKPOINT = str(_MODELS_DIR / "v7c_best.pt")
 DEFAULT_THRESHOLD = 0.5
-MODEL_NAME = "v7b"
+MODEL_NAME = "v7c"
 CONFIG_NAME = "v7b_attn.yaml"
-CHECKPOINT_NAME = "best.pt"
+CHECKPOINT_NAME = "v7c_best.pt"
+
+# Ensemble seed checkpoints (averaged at inference for better accuracy)
+ENSEMBLE_CHECKPOINTS = [
+    str(_MODELS_DIR / "ensemble" / "seed_123_best.pt"),
+    str(_MODELS_DIR / "ensemble" / "seed_3407_best.pt"),
+    str(_MODELS_DIR / "ensemble" / "seed_7_best.pt"),
+]
 
 
 # ── discovery ──────────────────────────────────────────────────────────
@@ -118,8 +126,21 @@ def discover_incidents(input_dir: Path) -> List[Dict]:
 
 # ── model loading ──────────────────────────────────────────────────────
 
+def _load_single_head(cfg, checkpoint_path: str, device: torch.device):
+    """Load a single classifier head from a checkpoint."""
+    head = build_model_v7(cfg).to(device)
+    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
+    head.load_state_dict(ckpt["model_state_dict"])
+    head.eval()
+    return head, ckpt
+
+
 def load_models(config_path: str, checkpoint_path: str, device: torch.device):
-    """Load backbone + classifier head once for the whole batch."""
+    """Load backbone + classifier head(s) once for the whole batch.
+
+    Automatically loads ensemble seed checkpoints if they exist on disk,
+    averaging their predictions for better accuracy.
+    """
     from torchvision.models.video import r2plus1d_18, R2Plus1D_18_Weights
 
     cfg = load_config(config_path)
@@ -131,18 +152,29 @@ def load_models(config_path: str, checkpoint_path: str, device: torch.device):
     for p in backbone.parameters():
         p.requires_grad = False
 
-    # Classifier head
-    head = build_model_v7(cfg).to(device)
-    ckpt = torch.load(checkpoint_path, map_location=device, weights_only=False)
-    head.load_state_dict(ckpt["model_state_dict"])
-    head.eval()
+    # Primary classifier head
+    head, ckpt = _load_single_head(cfg, checkpoint_path, device)
+
+    # Try loading ensemble heads (seed variants)
+    ensemble_heads: List[nn.Module] = [head]
+    for ep in ENSEMBLE_CHECKPOINTS:
+        if os.path.isfile(ep):
+            try:
+                eh, _ = _load_single_head(cfg, ep, device)
+                ensemble_heads.append(eh)
+            except Exception as e:
+                logger.warning("Failed to load ensemble checkpoint %s: %s", ep, e)
+
+    if len(ensemble_heads) > 1:
+        logger.info("Ensemble mode: %d models loaded", len(ensemble_heads))
 
     ckpt_meta = {
         "epoch": ckpt.get("epoch"),
         "best_metric": ckpt.get("best_metric"),
+        "ensemble_size": len(ensemble_heads),
     }
 
-    return backbone, head, cfg, ckpt_meta
+    return backbone, ensemble_heads, cfg, ckpt_meta
 
 
 # ── scoring ────────────────────────────────────────────────────────────
@@ -150,13 +182,15 @@ def load_models(config_path: str, checkpoint_path: str, device: torch.device):
 @torch.no_grad()
 def score_incident(
     backbone: nn.Module,
-    head: nn.Module,
+    head,
     cfg,
     clip_paths: List[str],
     device: torch.device,
     threshold: float,
 ) -> Dict:
     """Score a single incident (1–4 view clips).
+
+    ``head`` may be a single nn.Module or a list of nn.Module for ensemble.
 
     Returns a result dict with prediction, probabilities, logit, status.
     """
@@ -197,8 +231,16 @@ def score_incident(
     features = torch.stack(view_features).unsqueeze(0)  # (1, V, D)
     view_mask = torch.tensor([mask_list], dtype=torch.bool, device=device)
 
-    logit = head(features, view_mask=view_mask).squeeze()
-    prob = torch.sigmoid(logit).item()
+    # Ensemble: average sigmoid probabilities across all heads
+    heads = head if isinstance(head, list) else [head]
+    probs = []
+    logits = []
+    for h in heads:
+        logit = h(features, view_mask=view_mask).squeeze()
+        probs.append(torch.sigmoid(logit).item())
+        logits.append(logit.item())
+    prob = sum(probs) / len(probs)
+    avg_logit = sum(logits) / len(logits)
 
     partial_errors = "; ".join(errors) if errors else None
 
@@ -206,7 +248,7 @@ def score_incident(
         "label": "foul" if prob >= threshold else "no_foul",
         "prob_foul": round(prob, 6),
         "prob_no_foul": round(1.0 - prob, 6),
-        "logit": round(logit.item(), 6),
+        "logit": round(avg_logit, 6),
         "num_views_used": n_real,
         "status": "ok" if not errors else "partial",
         "error": partial_errors,
