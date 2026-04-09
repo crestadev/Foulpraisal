@@ -62,8 +62,8 @@ class SubscriptionExpiryTestCase(TestCase):
     """Test that payment verification sets correct expiry dates."""
 
     def setUp(self):
-        self.free_plan = Plan.objects.create(name="free", display_name="Free", price=0, is_active=True)
-        self.premium_plan = Plan.objects.create(name="premium", display_name="Premium", price=999, is_active=True)
+        self.free_plan, _ = Plan.objects.get_or_create(name="free", defaults={"display_name": "Free", "price": 0, "is_active": True})
+        self.premium_plan, _ = Plan.objects.get_or_create(name="premium", defaults={"display_name": "Premium", "price": 999, "is_active": True})
 
         self.org = Organization.objects.create(name="TestOrg", slug="testorg")
         self.user = User.objects.create_user(
@@ -239,8 +239,8 @@ class InvoiceAndEmailTestCase(TestCase):
     """Test invoice generation, email sending, and invoice endpoints."""
 
     def setUp(self):
-        self.free_plan = Plan.objects.create(name="free", display_name="Free", price=0, is_active=True)
-        self.premium_plan = Plan.objects.create(name="premium", display_name="Premium", price=999, is_active=True)
+        self.free_plan, _ = Plan.objects.get_or_create(name="free", defaults={"display_name": "Free", "price": 0, "is_active": True})
+        self.premium_plan, _ = Plan.objects.get_or_create(name="premium", defaults={"display_name": "Premium", "price": 999, "is_active": True})
 
         self.org = Organization.objects.create(
             name="InvoiceTestOrg", slug="invoicetestorg",

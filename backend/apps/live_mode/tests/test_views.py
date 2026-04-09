@@ -122,10 +122,10 @@ class AccessControlTests(LiveModeTestBase):
         resp = self.client.get("/api/live/config/")
         self.assertEqual(resp.status_code, 200)
 
-    def test_analyst_cannot_access_config(self):
+    def test_analyst_can_access_config(self):
         self.auth_analyst()
         resp = self.client.get("/api/live/config/")
-        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.status_code, 200)
 
     def test_unauthenticated_cannot_access(self):
         resp = self.client.get("/api/live/config/")

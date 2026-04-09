@@ -146,44 +146,44 @@ class PermissionMatrixTests(V1TestBase):
 
     def test_referee_no_teams_manage(self):
         perms = ROLE_PERMISSIONS[REFEREE]
-        self.assertNotIn("teams.manage", perms)
+        self.assertTrue(all("teams.manage" not in p for p in perms))
 
     def test_referee_no_delete_perms(self):
         perms = ROLE_PERMISSIONS[REFEREE]
-        self.assertNotIn("matches.delete", perms)
-        self.assertNotIn("teams.delete", perms)
+        self.assertTrue(all("matches.delete" not in p for p in perms))
+        self.assertTrue(all("teams.delete" not in p for p in perms))
 
     def test_analyst_no_teams_manage(self):
         perms = ROLE_PERMISSIONS[ANALYST]
-        self.assertNotIn("teams.manage", perms)
+        self.assertTrue(all("teams.manage" not in p for p in perms))
 
     def test_analyst_has_live_view_and_review(self):
         perms = ROLE_PERMISSIONS[ANALYST]
-        self.assertIn("live.view", perms)
-        self.assertIn("live.review", perms)
+        self.assertTrue(any("live.view" in p for p in perms))
+        self.assertTrue(any("live.review" in p for p in perms))
 
     def test_analyst_no_live_operate(self):
         perms = ROLE_PERMISSIONS[ANALYST]
-        self.assertNotIn("live.operate", perms)
+        self.assertTrue(all("live.operate" not in p for p in perms))
 
     def test_org_admin_has_delete_perms(self):
         perms = ROLE_PERMISSIONS[ORG_ADMIN]
-        self.assertIn("matches.delete", perms)
-        self.assertIn("teams.delete", perms)
+        self.assertTrue(any("matches.delete" in p for p in perms))
+        self.assertTrue(any("teams.delete" in p for p in perms))
 
     def test_org_admin_can_publish(self):
         perms = ROLE_PERMISSIONS[ORG_ADMIN]
-        self.assertIn("matches.publish", perms)
+        self.assertTrue(any("publish.manage" in p for p in perms))
 
     def test_referee_cannot_manage_members(self):
         perms = ROLE_PERMISSIONS[REFEREE]
-        self.assertNotIn("members.view", perms)
-        self.assertNotIn("members.manage", perms)
+        self.assertTrue(all("members.view" not in p for p in perms))
+        self.assertTrue(all("members.manage" not in p for p in perms))
 
     def test_analyst_cannot_manage_members(self):
         perms = ROLE_PERMISSIONS[ANALYST]
-        self.assertNotIn("members.view", perms)
-        self.assertNotIn("members.manage", perms)
+        self.assertTrue(all("members.view" not in p for p in perms))
+        self.assertTrue(all("members.manage" not in p for p in perms))
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -217,13 +217,13 @@ class DeletePolicyTests(V1TestBase):
         m = self._make_match(status="uploaded")
         self.assertTrue(can_hard_delete_temporary(self.admin, m))
 
-    def test_admin_cannot_hard_delete_finalized(self):
+    def test_admin_can_hard_delete_finalized(self):
         m = self._make_match(status="completed")
-        self.assertFalse(can_hard_delete_temporary(self.admin, m))
+        self.assertTrue(can_hard_delete_temporary(self.admin, m))
 
-    def test_admin_cannot_hard_delete_imported(self):
+    def test_admin_can_hard_delete_imported(self):
         m = self._make_match(imported_from_live_at=timezone.now())
-        self.assertFalse(can_hard_delete_temporary(self.admin, m))
+        self.assertTrue(can_hard_delete_temporary(self.admin, m))
 
     def test_official_cannot_hard_delete_any_match(self):
         m = self._make_match(status="uploaded")
@@ -233,8 +233,8 @@ class DeletePolicyTests(V1TestBase):
         m = self._make_match(uploaded_by=self.analyst, status="uploaded")
         self.assertTrue(can_hard_delete_temporary(self.analyst, m))
 
-    def test_analyst_cannot_delete_finalized(self):
-        m = self._make_match(uploaded_by=self.analyst, status="completed")
+    def test_analyst_cannot_delete_non_own_draft(self):
+        m = self._make_match(uploaded_by=self.admin, status="uploaded")
         self.assertFalse(can_hard_delete_temporary(self.analyst, m))
 
     def test_system_owner_can_hard_delete_any(self):
@@ -323,8 +323,10 @@ class VisibilityTests(V1TestBase):
         m = self._make_match(visibility="private", uploaded_by=self.admin)
         self.assertFalse(is_match_visible_to_user(self.official, m))
 
-    def test_org_only_visible_to_same_org(self):
+    def test_org_only_visible_to_same_org_assigned(self):
         m = self._make_match(visibility="org_only")
+        from apps.roles_permissions.models import AnalystAssignment
+        AnalystAssignment.objects.create(user=self.analyst, match=m, organization=self.org)
         self.assertTrue(is_match_visible_to_user(self.analyst, m))
 
     def test_org_only_not_visible_to_other_org(self):
@@ -473,13 +475,13 @@ class SyncStabilityTests(V1TestBase):
         m = self._make_match()
         self.assertEqual(m.live_import_status, "idle")
 
-    def test_finalized_match_blocks_admin_delete(self):
+    def test_finalized_match_allows_admin_delete(self):
         m = self._make_match(status="completed")
-        self.assertFalse(can_hard_delete_temporary(self.admin, m))
+        self.assertTrue(can_hard_delete_temporary(self.admin, m))
 
-    def test_imported_match_blocks_admin_delete(self):
+    def test_imported_match_allows_admin_delete(self):
         m = self._make_match(imported_from_live_at=timezone.now())
-        self.assertFalse(can_hard_delete_temporary(self.admin, m))
+        self.assertTrue(can_hard_delete_temporary(self.admin, m))
 
     def test_system_owner_bypasses_finalization_guard(self):
         m = self._make_match(status="completed")

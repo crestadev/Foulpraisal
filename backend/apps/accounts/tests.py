@@ -25,7 +25,9 @@ from apps.subscriptions.models import Plan, OrganizationSubscription
 User = get_user_model()
 
 # Silence email sending in tests
-MOCK_EMAIL = patch("services.email.send_mail", return_value=1)
+MOCK_EMAIL = patch("services.email.send_mail_with_log", return_value=1, create=True)
+MOCK_EMAIL_PW = patch("apps.accounts.password_reset_service.send_mail_with_log", return_value=1, create=True)
+MOCK_EMAIL_EC = patch("apps.accounts.email_change_service.send_mail_with_log", return_value=1, create=True)
 
 
 def _setup_roles():
@@ -320,8 +322,9 @@ class PasswordResetTests(TestCase):
         # Should be 400, NOT 500
         self.assertIn(resp.status_code, [400])
 
+    @MOCK_EMAIL_PW
     @MOCK_EMAIL
-    def test_password_changed_notification_sent(self, mock_send):
+    def test_password_changed_notification_sent(self, mock_send_svc, mock_send_pw):
         """After successful password reset, a notification email is sent."""
         from apps.accounts.password_reset_service import (
             request_password_reset,
@@ -336,7 +339,7 @@ class PasswordResetTests(TestCase):
         req.save(update_fields=["code_hash"])
 
         reset_token = verify_reset_code("reset@test.com", code)
-        mock_send.reset_mock()
+        mock_send_pw.reset_mock()
 
         self.client.post(
             "/api/auth/reset-password/confirm/",
@@ -347,7 +350,7 @@ class PasswordResetTests(TestCase):
             },
         )
         # Password-changed notification should have been sent
-        self.assertTrue(mock_send.called)
+        self.assertTrue(mock_send_pw.called)
 
 
 # ── Email Change ──
@@ -442,8 +445,9 @@ class EmailChangeTests(TestCase):
             EmailChangeRequest.objects.filter(user=self.admin).exists()
         )
 
+    @MOCK_EMAIL_EC
     @MOCK_EMAIL
-    def test_email_change_notification_sent(self, mock_send):
+    def test_email_change_notification_sent(self, mock_send_svc, mock_send_ec):
         """Notifications sent to old and new email."""
         from apps.accounts.email_change_service import initiate_email_change
         from services.otp import generate_code
@@ -454,11 +458,11 @@ class EmailChangeTests(TestCase):
         req.code_hash = EmailChangeRequest.hash_code(code)
         req.save(update_fields=["code_hash"])
 
-        mock_send.reset_mock()
+        mock_send_ec.reset_mock()
         self.client.post("/api/auth/email-change/verify/", {"code": code})
 
         # At least 2 calls: notification to old email + confirmation to new email
-        self.assertGreaterEqual(mock_send.call_count, 2)
+        self.assertGreaterEqual(mock_send_ec.call_count, 2)
 
 
 # ── User Deletion ──

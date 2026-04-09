@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { UserPlus } from "lucide-react";
 import { register } from "../api/auth";
+import useAuth from "../hooks/useAuth";
 import AuthSplitLayout from "../components/auth/AuthSplitLayout";
 
 export default function Register() {
   const navigate = useNavigate();
+  const { refreshUser } = useAuth();
   const [form, setForm] = useState({
     username: "",
     email: "",
@@ -27,8 +29,11 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await register(form);
-      navigate("/login");
+      const { data } = await register(form);
+      localStorage.setItem("access_token", data.access);
+      localStorage.setItem("refresh_token", data.refresh);
+      await refreshUser();
+      navigate("/app/dashboard");
     } catch (err) {
       const data = err.response?.data;
       const msg = data

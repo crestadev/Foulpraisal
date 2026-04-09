@@ -574,7 +574,7 @@ class IncidentReviewView(APIView):
         ser = IncidentReviewSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
 
-        old_decision = incident.review_decision
+        old_decision = incident.final_decision
 
         incident, err = review_incident(
             incident,
@@ -589,7 +589,7 @@ class IncidentReviewView(APIView):
             actor=request.user,
             target=incident,
             old_state={"decision": old_decision},
-            new_state={"decision": incident.review_decision},
+            new_state={"decision": incident.final_decision},
         )
         return Response(
             LiveIncidentSerializer(incident, context={"request": request}).data

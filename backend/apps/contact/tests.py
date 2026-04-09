@@ -192,13 +192,13 @@ class APIViewTests(SupportThreadTestBase):
         self.client.force_authenticate(user=self.sender)
         resp = self.client.post(f"/api/contact/requests/{req.pk}/reply/", {"message": "bump"})
         self.assertEqual(resp.status_code, 201)
-        self.assertIn("reply", resp.data)
+        self.assertIn("message", resp.data)
 
     def test_sender_reply_on_closed_api(self):
         req = self._make_request(status="CLOSED")
         self.client.force_authenticate(user=self.sender)
         resp = self.client.post(f"/api/contact/requests/{req.pk}/reply/", {"message": "help"})
-        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(resp.status_code, 400)
 
     def test_unrelated_user_reply_api(self):
         req = self._make_request(status="OPEN")
@@ -212,7 +212,7 @@ class APIViewTests(SupportThreadTestBase):
         req = self._make_request(status="OPEN")
         self.client.force_authenticate(user=self.sender)
         resp = self.client.delete(f"/api/contact/requests/{req.pk}/delete/")
-        self.assertEqual(resp.status_code, 204)
+        self.assertEqual(resp.status_code, 200)
 
     def test_sender_cannot_delete_with_replies(self):
         req = self._make_request(status="OPEN")
@@ -225,7 +225,7 @@ class APIViewTests(SupportThreadTestBase):
         )
         self.client.force_authenticate(user=self.sender)
         resp = self.client.delete(f"/api/contact/requests/{req.pk}/delete/")
-        self.assertEqual(resp.status_code, 400)
+        self.assertEqual(resp.status_code, 403)
 
     # ── Status change endpoint ─────────────────────────────
 

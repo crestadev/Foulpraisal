@@ -29,6 +29,18 @@ class RegisterView(generics.CreateAPIView):
     authentication_classes = []
     permission_classes = (permissions.AllowAny,)
 
+    def perform_create(self, serializer):
+        self._user = serializer.save()
+
+    def create(self, request, *args, **kwargs):
+        from rest_framework_simplejwt.tokens import RefreshToken
+
+        response = super().create(request, *args, **kwargs)
+        refresh = RefreshToken.for_user(self._user)
+        response.data["access"] = str(refresh.access_token)
+        response.data["refresh"] = str(refresh)
+        return response
+
 
 class EmailOrUsernameLoginView(APIView):
     """POST /api/auth/login/ — authenticate with email or username."""
