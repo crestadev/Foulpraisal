@@ -113,7 +113,7 @@ class StartAnalysisView(APIView):
 
 class AnalysisStatusView(generics.RetrieveAPIView):
     """GET /api/analysis/<job_id>/status/ — poll job progress."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = AnalysisJobSerializer
 
     def get_queryset(self):
@@ -122,7 +122,7 @@ class AnalysisStatusView(generics.RetrieveAPIView):
 
 class AnalysisResultView(generics.RetrieveAPIView):
     """GET /api/analysis/<job_id>/result/ — get completed result."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = AnalysisJobSerializer
 
     def get_queryset(self):
@@ -134,6 +134,7 @@ class AnalysisResultView(generics.RetrieveAPIView):
 
 class CancelAnalysisView(APIView):
     """POST /api/analysis/<job_id>/cancel/ — cancel a running job."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, job_id):
         if not user_has_permission(request.user, "analysis.run"):
@@ -161,7 +162,7 @@ class CancelAnalysisView(APIView):
 
 class MatchAnalysisListView(generics.ListAPIView):
     """GET /api/analysis/match/<match_id>/ — list all jobs for a match."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = AnalysisJobSerializer
 
     def get_queryset(self):
@@ -176,6 +177,7 @@ class CalibrationView(APIView):
     GET  /api/analysis/calibration/<match_id>/  — fetch calibration
     POST /api/analysis/calibration/<match_id>/  — create or update
     """
+    permission_classes = [OrgAccessActive]
 
     def _check_perm(self, request):
         if not user_has_permission(request.user, "analysis.run"):
@@ -266,6 +268,7 @@ class ExtractFrameView(APIView):
     Extracts a video frame once and caches it on disk so subsequent
     requests are instant.  Pass ``?force=true`` to regenerate.
     """
+    permission_classes = [OrgAccessActive]
 
     def get(self, request, match_id):
         if not user_has_permission(request.user, "analysis.run"):
@@ -438,7 +441,7 @@ class StartFoulReviewView(APIView):
 
 class FoulReviewStatusView(generics.RetrieveAPIView):
     """GET /api/analysis/foul-review/<pk>/status/ — poll foul review progress."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = FoulReviewJobSerializer
 
     def get_queryset(self):
@@ -458,7 +461,7 @@ class FoulReviewStatusView(generics.RetrieveAPIView):
 
 class FoulReviewResultView(generics.RetrieveAPIView):
     """GET /api/analysis/foul-review/<pk>/result/ — get completed foul review."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = FoulReviewJobSerializer
 
     def get_queryset(self):
@@ -478,7 +481,7 @@ class FoulReviewResultView(generics.RetrieveAPIView):
 
 class MatchFoulReviewListView(generics.ListAPIView):
     """GET /api/analysis/foul-review/match/<match_id>/ — list all foul reviews for a match."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = FoulReviewJobSerializer
 
     def get_queryset(self):
@@ -489,6 +492,7 @@ class MatchFoulReviewListView(generics.ListAPIView):
 
 class CancelFoulReviewView(APIView):
     """POST /api/analysis/foul-review/<pk>/cancel/ — cancel a running foul review."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, pk):
         if not user_has_permission(request.user, "analysis.run"):
@@ -525,7 +529,7 @@ class FoulCandidateListView(generics.ListAPIView):
     FoulReviewJob exists but no candidate rows were created yet (e.g.
     jobs completed before the FoulCandidate model was introduced).
     """
-
+    permission_classes = [OrgAccessActive]
     serializer_class = FoulCandidateSerializer
 
     def get_queryset(self):
@@ -558,6 +562,7 @@ class FoulCandidateListView(generics.ListAPIView):
 
 class FoulCandidateReviewView(APIView):
     """PATCH /api/analysis/foul-candidates/<pk>/review/ — update review status/note."""
+    permission_classes = [OrgAccessActive]
 
     def patch(self, request, pk):
         if not user_has_permission(request.user, "analysis.run"):
@@ -607,7 +612,7 @@ class FoulCandidateReviewView(APIView):
 
 class MatchFoulIncidentListView(generics.ListAPIView):
     """GET /api/analysis/match-foul-incidents/<match_id>/ — list imported live foul incidents."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = MatchFoulIncidentSerializer
 
     def get_queryset(self):

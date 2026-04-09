@@ -117,6 +117,7 @@ class TeamManagerAssignmentDeleteView(APIView):
 
 class TeamManagersByTeamView(APIView):
     """GET /api/roles/team-assignments/by-team/<team_pk>/ — list managers for a specific team."""
+    permission_classes = [CanManageAssignments]
 
     def get(self, request, team_pk):
         org = get_user_organization(request.user)
@@ -342,6 +343,7 @@ class RefereeAssignmentDeleteView(APIView):
 
 class MatchWorkflowTransitionView(APIView):
     """POST /api/roles/workflow/<match_pk>/transition/ — change match workflow state."""
+    permission_classes = [CanManageAssignments]
 
     def post(self, request, match_pk):
         from apps.matches.models import Match

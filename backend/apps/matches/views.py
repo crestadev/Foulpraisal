@@ -145,8 +145,11 @@ def _org_team_queryset(user):
 
 class DashboardSummaryView(APIView):
     """Return aggregate counts for the dashboard — scoped by organization."""
+    permission_classes = [OrgAccessActive]
 
     def get(self, request):
+        if not user_has_permission(request.user, "dashboard.view"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         user = request.user
         qs = _org_match_queryset(user)
 
@@ -177,7 +180,7 @@ class MatchListView(generics.ListAPIView):
     Query params:
       scope  — "all" (default), "mine", "org"
     """
-
+    permission_classes = [OrgAccessActive]
     serializer_class = MatchListSerializer
 
     def get_queryset(self):
@@ -327,6 +330,7 @@ class MatchCreateView(generics.CreateAPIView):
 class MatchManualCreateView(APIView):
     """POST /api/matches/manual-create/ — create a match record manually (no video).
     Org Admin, Competition Manager, or Analyst can create matches."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request):
         if not (is_org_admin(request.user) or is_system_owner(request.user) or is_competition_manager(request.user) or is_analyst(request.user)):
@@ -353,6 +357,7 @@ class MatchManualCreateView(APIView):
 class MatchAttachUploadView(APIView):
     """POST /api/matches/<pk>/attach-upload/ — attach a video to an existing draft/scheduled match.
     Converts it to an uploaded match ready for analysis."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, pk):
         has_create = user_has_permission(request.user, "matches.create")
@@ -418,7 +423,7 @@ class MatchAttachUploadView(APIView):
 class MatchListDraftView(generics.ListAPIView):
     """GET /api/matches/available/ — list draft/scheduled matches that can receive
     an upload or live session. Used by the upload and live selectors."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = MatchSerializer
 
     def get_queryset(self):
@@ -429,7 +434,7 @@ class MatchListDraftView(generics.ListAPIView):
 class MatchDetailView(generics.RetrieveAPIView):
     """Retrieve a single match — scoped by organization.
     Returns 403 for officials/analysts who aren't assigned, 404 for truly missing."""
-
+    permission_classes = [OrgAccessActive]
     serializer_class = MatchSerializer
 
     def get_queryset(self):
@@ -481,6 +486,7 @@ class MatchDetailView(generics.RetrieveAPIView):
 
 class MatchUpdateView(APIView):
     """PATCH /api/matches/<pk>/update/ — role-based update (no creator authority)."""
+    permission_classes = [OrgAccessActive]
 
     def patch(self, request, pk):
         if not user_has_permission(request.user, "matches.update"):
@@ -512,6 +518,7 @@ class MatchUpdateView(APIView):
 
 class MatchDeleteView(APIView):
     """DELETE /api/matches/<pk>/delete/ — role-based delete. No creator authority."""
+    permission_classes = [OrgAccessActive]
 
     def delete(self, request, pk):
         if not user_has_permission(request.user, "matches.delete"):
@@ -615,6 +622,7 @@ class MatchDeleteView(APIView):
 
 class MatchImportLiveView(APIView):
     """POST /api/matches/<pk>/import-live/ — import or re-sync live data."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, pk):
         if not user_has_permission(request.user, "matches.update"):
@@ -649,6 +657,7 @@ class MatchImportLiveView(APIView):
 
 class MatchPublishView(APIView):
     """PATCH /api/matches/<pk>/publish/ — change match visibility and publication settings."""
+    permission_classes = [OrgAccessActive]
 
     def patch(self, request, pk):
         from .services.publication_service import user_can_publish, update_publication
@@ -699,6 +708,7 @@ class MatchPublishView(APIView):
 
 class MatchArchiveView(APIView):
     """POST /api/matches/<pk>/archive/ — soft-archive a match."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, pk):
         try:
@@ -723,6 +733,7 @@ class MatchArchiveView(APIView):
 
 class MatchRestoreView(APIView):
     """POST /api/matches/<pk>/restore/ — restore an archived match."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, pk):
         org = get_user_organization(request.user)
@@ -751,6 +762,7 @@ class MatchRestoreView(APIView):
 
 class MatchEventListCreateView(APIView):
     """GET/POST /api/matches/<pk>/events/ — unified match event system."""
+    permission_classes = [OrgAccessActive]
 
     def get(self, request, pk):
         try:
@@ -783,6 +795,7 @@ class PlayerLabelListCreateView(APIView):
     GET  /api/matches/<pk>/labels/ — list labels for a match
     POST /api/matches/<pk>/labels/ — bulk create/update labels
     """
+    permission_classes = [OrgAccessActive]
 
     def _get_match(self, request, pk):
         try:
@@ -845,6 +858,7 @@ class TeamListCreateView(APIView):
     Query params:
       ids  — comma-separated team IDs to filter (e.g. ?ids=1,2,3)
     """
+    permission_classes = [OrgAccessActive]
 
     def get(self, request):
         teams = (
@@ -904,6 +918,7 @@ class TeamDetailView(APIView):
     PATCH  /api/teams/<pk>/  — update team metadata
     DELETE /api/teams/<pk>/  — delete team (+ logo cleanup)
     """
+    permission_classes = [OrgAccessActive]
 
     def _get_team(self, request, pk):
         try:
@@ -1003,6 +1018,7 @@ class TeamAnalyticsView(APIView):
     GET /api/teams/<pk>/analytics/
     Compute team stats from all matches linked to this team (upload + live).
     """
+    permission_classes = [OrgAccessActive]
 
     def get(self, request, pk):
         try:
@@ -1018,6 +1034,7 @@ class TeamBulkAnalyticsView(APIView):
     GET /api/teams/analytics/bulk/?ids=1,2,3
     Compute analytics for multiple teams in a single request.
     """
+    permission_classes = [OrgAccessActive]
 
     def get(self, request):
         ids_param = request.query_params.get("ids", "")
@@ -1043,6 +1060,7 @@ class TeamLogoView(APIView):
     POST   /api/teams/<pk>/logo/  — upload or replace team logo
     DELETE /api/teams/<pk>/logo/  — remove team logo
     """
+    permission_classes = [OrgAccessActive]
 
     ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
     MAX_SIZE = 2 * 1024 * 1024  # 2 MB
@@ -1106,6 +1124,7 @@ class RosterPlayerListCreateView(APIView):
     GET  /api/teams/<team_pk>/players/  — list roster
     POST /api/teams/<team_pk>/players/  — add player to roster
     """
+    permission_classes = [OrgAccessActive]
 
     def _get_team(self, request, pk):
         try:
@@ -1141,6 +1160,7 @@ class RosterPlayerDetailView(APIView):
     PATCH  /api/teams/<team_pk>/players/<pk>/  — update roster player
     DELETE /api/teams/<team_pk>/players/<pk>/  — remove from roster
     """
+    permission_classes = [OrgAccessActive]
 
     def _get_player(self, request, team_pk, pk):
         org = get_user_organization(request.user)
@@ -1199,6 +1219,7 @@ class MatchAssignmentView(APIView):
       ]
     }
     """
+    permission_classes = [OrgAccessActive]
 
     def _get_match(self, request, pk):
         try:
@@ -1219,6 +1240,8 @@ class MatchAssignmentView(APIView):
         })
 
     def post(self, request, pk):
+        if not user_has_permission(request.user, "matches.update"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
         match = self._get_match(request, pk)
         if not match:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
@@ -1287,6 +1310,7 @@ class PublicationRequestListCreateView(APIView):
     GET  /api/matches/publication-requests/  — list requests (analyst: own, admin: all org)
     POST /api/matches/publication-requests/  — analyst creates request
     """
+    permission_classes = [OrgAccessActive]
 
     def get(self, request):
         from .models import PublicationRequest
@@ -1355,6 +1379,7 @@ class PublicationRequestListCreateView(APIView):
 
 class PublicationRequestReviewView(APIView):
     """POST /api/matches/publication-requests/<pk>/review/ — admin approves/rejects."""
+    permission_classes = [OrgAccessActive]
 
     def post(self, request, pk):
         from .models import PublicationRequest as PubReq
@@ -1383,6 +1408,7 @@ class PublicationRequestReviewView(APIView):
 
 class PublicationRequestCountView(APIView):
     """GET /api/matches/publication-requests/count/ — pending count for admin badge."""
+    permission_classes = [OrgAccessActive]
 
     def get(self, request):
         from .models import PublicationRequest

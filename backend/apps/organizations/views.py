@@ -6,6 +6,7 @@ from rest_framework.views import APIView
 
 from services.audit import log_action
 from apps.roles_permissions.models import AuditLog
+from apps.roles_permissions.permissions import IsOrgMember, OrgAccessActive
 from apps.roles_permissions.decorators import permission_required
 from apps.roles_permissions.utils import user_has_permission
 from .models import Organization, OrganizationVerificationRequest
@@ -18,6 +19,7 @@ from .serializers import (
 
 class MyOrganizationView(APIView):
     """GET /api/organizations/me/ — current user's organization details."""
+    permission_classes = [IsOrgMember]
 
     def get(self, request):
         org = request.user.organization
@@ -31,7 +33,7 @@ class MyOrganizationView(APIView):
 
 class OrganizationUpdateView(APIView):
     """PATCH /api/organizations/me/ — org admin updates org details."""
-
+    permission_classes = [OrgAccessActive]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     @permission_required("settings.manage")
@@ -52,6 +54,7 @@ class OrganizationUpdateView(APIView):
 
 class OrganizationContactView(APIView):
     """GET /api/organizations/contact/ — org contact info for authenticated members."""
+    permission_classes = [IsOrgMember]
 
     def get(self, request):
         org = request.user.organization
@@ -73,6 +76,7 @@ class OrganizationContactView(APIView):
 
 class VerificationStatusView(APIView):
     """GET /api/organizations/verification/status/ — current verification state."""
+    permission_classes = [IsOrgMember]
 
     def get(self, request):
         org = request.user.organization
@@ -99,7 +103,7 @@ class VerificationStatusView(APIView):
 
 class VerificationSubmitView(APIView):
     """POST /api/organizations/verification/submit/ — org admin submits verification."""
-
+    permission_classes = [IsOrgMember]
     parser_classes = [MultiPartParser, FormParser]
 
     def post(self, request):
