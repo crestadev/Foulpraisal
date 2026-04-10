@@ -298,6 +298,17 @@ export default function MatchDetail() {
   const t1Color = t1Assign?.team_color || "#3b82f6";
   const t2Color = t2Assign?.team_color || "#ef4444";
 
+  // Build playerLabels map from player_assignments so charts can show names
+  const playerLabels = {};
+  (match.player_assignments || []).forEach((pa) => {
+    if (pa.player_name) {
+      playerLabels[String(pa.track_id)] = {
+        name: pa.player_name,
+        jersey_number: pa.jersey_number || "",
+      };
+    }
+  });
+
   return (
     <div className="flex h-full flex-col">
       {/* Sticky top bar */}
@@ -643,7 +654,7 @@ export default function MatchDetail() {
             <CalibrationTab matchId={id} onCalibrationSaved={loadData} readOnly={readOnly} />
           )}
           {activeTab === "quality" && (
-            <QualityTab analytics={analytics} job={job} />
+            <QualityTab analytics={analytics} job={job} playerLabels={playerLabels} teamNames={teamNames} />
           )}
           {activeTab === "fouls" && (
             <FoulReviewTab matchId={id} match={match} analytics={analytics} readOnly={readOnly} onOpenInMatchVideo={(candidate) => {

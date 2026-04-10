@@ -391,6 +391,12 @@ class MatchAttachUploadView(APIView):
         if not video:
             return Response({"detail": "No video file provided."}, status=status.HTTP_400_BAD_REQUEST)
 
+        from apps.matches.validators import validate_video_file
+        try:
+            validate_video_file(video)
+        except Exception as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
         from apps.subscriptions.services.subscription_service import can_upload, increment_usage
         from apps.matches.services.match_lifecycle_service import attach_upload as do_attach
         org = getattr(request.user, "organization", None)
@@ -513,7 +519,7 @@ class MatchUpdateView(APIView):
         serializer = MatchUpdateSerializer(match, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
-        return Response(MatchSerializer(match).data)
+        return Response(MatchSerializer(match, context={"request": request}).data)
 
 
 class MatchDeleteView(APIView):

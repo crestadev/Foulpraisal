@@ -571,6 +571,11 @@ class MatchCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "title", "description", "video")
         read_only_fields = ("id",)
 
+    def validate_video(self, value):
+        from apps.matches.validators import validate_video_file
+        validate_video_file(value)
+        return value
+
     def create(self, validated_data):
         from apps.matches.services.match_lifecycle_service import (
             set_match_owner, determine_initial_status,
