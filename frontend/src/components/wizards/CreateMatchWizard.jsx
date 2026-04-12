@@ -15,6 +15,7 @@ import { listMembers } from "../../api/organization";
 import useAccess from "../../hooks/useAccess";
 import useSubscriptionGate from "../../hooks/useSubscriptionGate";
 import { SubscriptionGateModal } from "../../components/ui";
+import { fromDateTimeLocalValue } from "../../utils/format";
 
 const STEPS = [
   { id: 1, label: "Match Details" },
@@ -81,7 +82,7 @@ export default function CreateMatchWizard({ onClose }) {
       };
       if (homeTeam) payload.home_team = Number(homeTeam);
       if (awayTeam) payload.away_team = Number(awayTeam);
-      if (scheduledKickoff) payload.scheduled_kickoff = scheduledKickoff;
+      if (scheduledKickoff) payload.scheduled_kickoff = fromDateTimeLocalValue(scheduledKickoff);
       if (competition.trim()) payload.competition = competition.trim();
       if (stage.trim()) payload.stage = stage.trim();
       if (venue.trim()) payload.venue = venue.trim();

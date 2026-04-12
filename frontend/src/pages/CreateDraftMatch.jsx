@@ -11,6 +11,7 @@ import {
 import { manualCreateMatch, attachUpload } from "../api/matches";
 import { listTeams } from "../api/teams";
 import { PageContainer } from "../components/ui";
+import { fromDateTimeLocalValue } from "../utils/format";
 
 export default function CreateDraftMatch() {
   const navigate = useNavigate();
@@ -54,7 +55,7 @@ export default function CreateDraftMatch() {
       };
       if (homeTeam) payload.home_team = Number(homeTeam);
       if (awayTeam) payload.away_team = Number(awayTeam);
-      if (scheduledKickoff) payload.scheduled_kickoff = scheduledKickoff;
+      if (scheduledKickoff) payload.scheduled_kickoff = fromDateTimeLocalValue(scheduledKickoff);
       if (competition.trim()) payload.competition = competition.trim();
       if (stage.trim()) payload.stage = stage.trim();
       if (venue.trim()) payload.venue = venue.trim();

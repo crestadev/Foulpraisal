@@ -123,6 +123,9 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
           </div>
         ) : (
           <div className="flex flex-col items-center rounded-lg bg-blue-50/80 px-3 py-1 dark:bg-blue-950/30">
+              <span className="text-[9px] font-bold uppercase tracking-wide text-blue-500/80 dark:text-blue-400/80">
+                Kickoff
+              </span>
             <span className="text-[11px] font-bold tabular-nums text-blue-600 dark:text-blue-400">
               {match.scheduled_kickoff
                 ? new Date(match.scheduled_kickoff).toLocaleTimeString(undefined, {

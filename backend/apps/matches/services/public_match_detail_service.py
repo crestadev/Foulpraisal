@@ -341,10 +341,12 @@ def assemble_public_match_detail(match, request=None):
 
     # Is live?
     is_live = False
+    live_started_at = None
     if match.status == Match.Status.LIVE:
         session = getattr(match, "live_session", None)
         if session and session.status in ("running", "stream_ready"):
             is_live = True
+            live_started_at = session.started_at
 
     # ── Live timing: derive current period + kickoff timestamps ──
     live_period = None
@@ -413,6 +415,7 @@ def assemble_public_match_detail(match, request=None):
         # Live
         "is_live": is_live,
         "live_period": live_period,
+        "live_started_at": live_started_at.isoformat() if live_started_at else None,
         "kickoff_1h_at": kickoff_1h_at.isoformat() if kickoff_1h_at else None,
         "kickoff_2h_at": kickoff_2h_at.isoformat() if kickoff_2h_at else None,
         "half_time_at": half_time_at.isoformat() if half_time_at else None,

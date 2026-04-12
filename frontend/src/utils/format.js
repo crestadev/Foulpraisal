@@ -13,6 +13,21 @@ export function formatDateTime(iso) {
   });
 }
 
+export function toDateTimeLocalValue(iso) {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
+}
+
+export function fromDateTimeLocalValue(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toISOString();
+}
+
 export function formatTime(seconds, fallback = "--:--") {
   if (seconds == null) return fallback;
   const m = Math.floor(seconds / 60);

@@ -30,18 +30,24 @@ export default function PublicFixtures() {
 
   useEffect(() => {
     if (!orgSlug) return;
-    setLoading(true);
-    const q = { page };
-    if (teamFilter) q.team = teamFilter;
-    listPublicFixtures(orgSlug, q)
-      .then((r) => {
-        const data = r.data;
-        if (Array.isArray(data)) { setMatches(data); setCount(data.length); }
-        else { setMatches(data.results || []); setCount(data.count || 0); }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [page, teamFilter]);
+    const load = () => {
+      setLoading(true);
+      const q = { page };
+      if (teamFilter) q.team = teamFilter;
+      listPublicFixtures(orgSlug, q)
+        .then((r) => {
+          const data = r.data;
+          if (Array.isArray(data)) { setMatches(data); setCount(data.length); }
+          else { setMatches(data.results || []); setCount(data.count || 0); }
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    };
+
+    load();
+    const iv = setInterval(load, 15000);
+    return () => clearInterval(iv);
+  }, [orgSlug, page, teamFilter]);
 
   const totalPages = Math.max(1, Math.ceil(count / 20));
 

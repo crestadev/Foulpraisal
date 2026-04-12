@@ -388,9 +388,8 @@ export default function LiveCaptureView({
     if (session?.visibility) setVisibility(session.visibility);
   }, [session?.visibility]);
 
-  const NEXT_VIS_FULL = { private: "org_only", org_only: "public", public: "private" };
-  const NEXT_VIS_CM = { private: "org_only", org_only: "private", public: "org_only" };
-  const NEXT_VIS = userRole === "competition_manager" ? NEXT_VIS_CM : NEXT_VIS_FULL;
+  const NEXT_VIS = { private: "org_only", org_only: "public", public: "private" };
+  const canChangeVis = userRole === "org_admin";
   const handleCycleVisibility = useCallback(async () => {
     const next = NEXT_VIS[visibility] || "private";
     setTogglingVis(true);
@@ -541,10 +540,10 @@ export default function LiveCaptureView({
           )}
         </div>
 
-        {/* Right — action buttons (operator only) */}
-        {!isViewer && (
-          <div className="flex items-center gap-2">
-            {/* Visibility toggle */}
+        {/* Right — action buttons */}
+        <div className="flex items-center gap-2">
+          {/* Visibility toggle — org_admin only (shown even when viewing) */}
+          {canChangeVis && (
             <button
               onClick={handleCycleVisibility}
               disabled={togglingVis}
@@ -564,6 +563,9 @@ export default function LiveCaptureView({
               {visibility === "public" ? <Globe size={13} /> : visibility === "org_only" ? <Users size={13} /> : <Lock size={13} />}
               {visibility === "public" ? "Public" : visibility === "org_only" ? "Org" : "Private"}
             </button>
+          )}
+          {/* Operator-only controls */}
+          {!isViewer && (<>
             {triggerError && (
               <span className="text-[11px] text-red-500 max-w-[200px] truncate">{triggerError}</span>
             )}
@@ -591,8 +593,8 @@ export default function LiveCaptureView({
               <Square size={14} />
               End Session
             </button>
-          </div>
-        )}
+          </>)}
+        </div>
       </div>
 
       {/* ── 4. Content Area — Video + Sidebar ─────────────────── */}

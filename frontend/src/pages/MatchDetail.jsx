@@ -37,6 +37,7 @@ import useAuth from "../hooks/useAuth";
 import useAccess from "../hooks/useAccess";
 import useSubscriptionGate from "../hooks/useSubscriptionGate";
 import { SubscriptionGateModal } from "../components/ui";
+import { fromDateTimeLocalValue, toDateTimeLocalValue } from "../utils/format";
 
 const ALL_TABS = [
   { key: "overview", label: "Overview" },
@@ -504,8 +505,8 @@ export default function MatchDetail() {
                     <div className="flex items-center gap-2">
                       <input
                         type="datetime-local"
-                        value={match.scheduled_kickoff ? match.scheduled_kickoff.slice(0, 16) : ""}
-                        onChange={(e) => handlePublish({ scheduled_kickoff: e.target.value || null })}
+                        value={toDateTimeLocalValue(match.scheduled_kickoff)}
+                        onChange={(e) => handlePublish({ scheduled_kickoff: fromDateTimeLocalValue(e.target.value) })}
                         disabled={publishing}
                         className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 disabled:opacity-50"
                       />

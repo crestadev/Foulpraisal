@@ -1260,11 +1260,17 @@ class SessionTogglePublicView(APIView):
     POST /api/live/sessions/<id>/toggle-public/ — set session visibility.
     Accepts { "visibility": "private"|"org_only"|"public" }.
     Falls back to toggling org_only/private for backward compat if no body.
-    Only the session creator or admin can change.
+    Only org admins (and system owners) can change visibility.
     """
     permission_classes = [IsAuthenticated, CanOperateLiveSession]
 
     def post(self, request, session_id):
+        # Only org admins (and system owners) may change session visibility
+        if not is_org_admin(request.user) and not is_system_owner(request.user):
+            return Response(
+                {"detail": "Only organisation admins can change session visibility."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         session = _get_session_for_user(request.user, session_id)
         if not session:
             return Response({"detail": "Session not found."}, status=status.HTTP_404_NOT_FOUND)

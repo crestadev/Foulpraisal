@@ -24,9 +24,11 @@ function LiveClock({ match }) {
   }, []);
 
   const period = match.live_period;
-  if (!period) return null;
+  const liveStartedAt = match.live_started_at;
+  if (!period && !liveStartedAt) return null;
 
   let displayMin = null;
+  let label = PERIOD_LABEL[period] || null;
 
   if (period === "first_half" && match.kickoff_1h_at) {
     const elapsed = Math.floor((now - new Date(match.kickoff_1h_at).getTime()) / 1000);
@@ -38,6 +40,10 @@ function LiveClock({ match }) {
     displayMin = 45 + Math.min(Math.floor(elapsed / 60), 45);
   } else if (period === "full_time") {
     displayMin = 90;
+  } else if (liveStartedAt) {
+    const elapsed = Math.max(0, Math.floor((now - new Date(liveStartedAt).getTime()) / 1000));
+    displayMin = Math.floor(elapsed / 60);
+    label = "LIVE SESSION";
   }
 
   return (
@@ -45,9 +51,11 @@ function LiveClock({ match }) {
       {displayMin != null && (
         <span className="text-lg font-bold tabular-nums text-red-600 dark:text-red-400">{displayMin}&apos;</span>
       )}
-      <span className="text-[10px] font-bold uppercase tracking-wider text-red-500/80 dark:text-red-400/80">
-        {PERIOD_LABEL[period] || period.replace(/_/g, " ")}
-      </span>
+      {label && (
+        <span className="text-[10px] font-bold uppercase tracking-wider text-red-500/80 dark:text-red-400/80">
+          {label}
+        </span>
+      )}
     </div>
   );
 }
@@ -170,25 +178,57 @@ export default function PublicMatchDetail() {
   const [match, setMatch] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [transitionNotice, setTransitionNotice] = useState(null);
   const prefix = orgSlug ? `/${orgSlug}` : "";
 
-  const load = useCallback(() => {
+  const load = useCallback((showSpinner = true) => {
     if (!orgSlug) return;
+    if (showSpinner) setLoading(true);
     getPublicMatch(orgSlug, id)
-      .then((r) => setMatch(r.data))
+      .then((r) => {
+        setMatch((prev) => {
+          const next = r.data;
+          if (prev) {
+            if (prev.status !== "live" && (next.status === "live" || next.is_live)) {
+              setTransitionNotice({
+                tone: "red",
+                text: "This fixture is now live.",
+              });
+            } else if (prev.status !== "processing" && next.status === "processing") {
+              setTransitionNotice({
+                tone: "amber",
+                text: "Live coverage has ended. Results are being prepared.",
+              });
+            } else if (prev.status !== "completed" && next.status === "completed") {
+              setTransitionNotice({
+                tone: "emerald",
+                text: "This match has finished. Final results are now available.",
+              });
+            }
+          }
+          return next;
+        });
+        setError(null);
+      })
       .catch(() => setError("Match not found or not public."))
       .finally(() => setLoading(false));
   }, [orgSlug, id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(true); }, [load]);
 
-  /* Auto-refresh every 10s while the match is live */
-  const isLiveForPolling = match && !match.workflow_state?.includes("cancelled") && (match.status === "live" || match.is_live);
   useEffect(() => {
-    if (!isLiveForPolling) return;
-    const iv = setInterval(load, 10000);
+    if (!transitionNotice) return;
+    const timeout = setTimeout(() => setTransitionNotice(null), 5000);
+    return () => clearTimeout(timeout);
+  }, [transitionNotice]);
+
+  /* Auto-refresh while the match may still move between fixture/live/result states */
+  const shouldPoll = match && !match.workflow_state?.includes("cancelled") && ["draft", "scheduled", "uploaded", "live", "processing"].includes(match.status);
+  useEffect(() => {
+    if (!shouldPoll) return;
+    const iv = setInterval(() => load(false), 10000);
     return () => clearInterval(iv);
-  }, [isLiveForPolling, load]);
+  }, [shouldPoll, load]);
 
   if (loading) return <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>;
   if (error) return <div className="py-20 text-center"><p className="text-slate-400">{error}</p><Link to={prefix || "/"} className="mt-4 inline-block text-blue-600 hover:underline dark:text-blue-400">← Home</Link></div>;
@@ -199,6 +239,7 @@ export default function PublicMatchDetail() {
   const stats = match.stats || {};
   const isCancelled = match.workflow_state === "cancelled";
   const isLive = !isCancelled && (match.status === "live" || match.is_live);
+  const hasLiveClock = isLive && Boolean(match.live_period || match.live_started_at);
   const isOverdue = !isCancelled && !isLive &&
     match.scheduled_kickoff &&
     new Date(match.scheduled_kickoff) < new Date() &&
@@ -210,6 +251,26 @@ export default function PublicMatchDetail() {
 
       {/* ── Scoreboard ── */}
       <div className={`overflow-hidden ${GLASS}`}>
+        {transitionNotice && (
+          <div className={`flex items-center justify-center gap-2 border-b px-5 py-2.5 ${
+            transitionNotice.tone === "red"
+              ? "border-red-200/30 bg-red-500/5 dark:border-red-900/20 dark:bg-red-500/10"
+              : transitionNotice.tone === "amber"
+              ? "border-amber-200/30 bg-amber-500/5 dark:border-amber-900/20 dark:bg-amber-500/10"
+              : "border-emerald-200/30 bg-emerald-500/5 dark:border-emerald-900/20 dark:bg-emerald-500/10"
+          }`}>
+            <span className={`text-xs font-bold uppercase tracking-wider ${
+              transitionNotice.tone === "red"
+                ? "text-red-600 dark:text-red-400"
+                : transitionNotice.tone === "amber"
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-emerald-600 dark:text-emerald-400"
+            }`}>
+              {transitionNotice.text}
+            </span>
+          </div>
+        )}
+
         {/* Status bar */}
         <div className="flex items-center justify-between border-b border-slate-200/30 px-5 py-2.5 dark:border-slate-700/30">
           <div className="flex items-center gap-2.5">
@@ -256,11 +317,22 @@ export default function PublicMatchDetail() {
               <span className="text-slate-300 dark:text-slate-600">:</span>
               <span className="text-slate-900 dark:text-white">{match.goals_away ?? "-"}</span>
             </div>
-            {isLive && <LiveClock match={match} />}
+            {hasLiveClock && <LiveClock match={match} />}
+            {isLive && !hasLiveClock && (
+              <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-red-600 dark:text-red-400">
+                Waiting for kick-off
+              </p>
+            )}
             {!isLive && match.scheduled_kickoff && ["scheduled", "draft", "uploaded"].includes(match.status) && (
               <p className={`mt-1 flex items-center gap-1 text-xs ${isOverdue ? "text-orange-600 dark:text-orange-400" : "text-blue-600 dark:text-blue-400"}`}>
                 <Clock size={12} />
-                {new Date(match.scheduled_kickoff).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                Scheduled {new Date(match.scheduled_kickoff).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+              </p>
+            )}
+            {!isLive && match.kickoff_1h_at && ["completed", "archived"].includes(match.status) && (
+              <p className="mt-1 flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400">
+                <Flag size={12} />
+                Kicked off {new Date(match.kickoff_1h_at).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
               </p>
             )}
           </div>

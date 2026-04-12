@@ -14,7 +14,7 @@ import Header from "../components/layout/Header";
 import { PageContainer, SubscriptionGateModal } from "../components/ui";
 import useSubscriptionGate from "../hooks/useSubscriptionGate";
 import { VisBadge, WorkflowStatusBadge as StatusBadge } from "../components/shared/WorkflowBadges";
-import { formatDateTime } from "../utils/format";
+import { formatDateTime, fromDateTimeLocalValue, toDateTimeLocalValue } from "../utils/format";
 
 /* ── constants ── */
 const PAGE_SIZE = 20;
@@ -382,8 +382,8 @@ function MatchCard({ m, expanded, setExpanded, publishing, onPublish }) {
             <div className="flex items-center gap-2">
               <input
                 type="datetime-local"
-                value={m.scheduled_kickoff ? m.scheduled_kickoff.slice(0, 16) : ""}
-                onChange={(e) => onPublish(m.id, { scheduled_kickoff: e.target.value || null })}
+                value={toDateTimeLocalValue(m.scheduled_kickoff)}
+                onChange={(e) => onPublish(m.id, { scheduled_kickoff: fromDateTimeLocalValue(e.target.value) })}
                 disabled={isUpdating}
                 className="flex-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 disabled:opacity-50"
               />
