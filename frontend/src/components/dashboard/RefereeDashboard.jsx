@@ -315,6 +315,7 @@ function FixtureCard({ fixture: f, navigate }) {
   const kickoff = f.scheduled_kickoff
     ? new Date(f.scheduled_kickoff).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })
     : null;
+  const isOverdue = ["scheduled", "draft"].includes(f.status) && f.scheduled_kickoff && new Date(f.scheduled_kickoff) < new Date();
 
   return (
     <div
@@ -353,8 +354,9 @@ function FixtureCard({ fixture: f, navigate }) {
           <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">{f.competition}{f.stage ? ` — ${f.stage}` : ""}</p>
         )}
         {kickoff && (
-          <div className="flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+          <div className={`flex items-center gap-1 text-[11px] ${isOverdue ? "text-orange-500 dark:text-orange-400" : "text-slate-400 dark:text-slate-500"}`}>
             <Clock size={10} /> {kickoff}
+            {isOverdue && <span className="ml-1 font-semibold">· Overdue</span>}
           </div>
         )}
       </div>

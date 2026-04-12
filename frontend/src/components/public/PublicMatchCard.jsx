@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Circle, Trophy, Sparkles } from "lucide-react";
+import { Circle, Trophy, Sparkles, Clock } from "lucide-react";
 import PublicTeamLogo from "./PublicTeamLogo";
 
 const PUBLIC_LABEL = {
@@ -21,6 +21,10 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
   const away = match.away_team;
   const isCancelled = match.workflow_state === "cancelled";
   const isLive = !isCancelled && (showLive || match.status === "live");
+  const isOverdue = !isCancelled && !isLive &&
+    match.scheduled_kickoff &&
+    new Date(match.scheduled_kickoff) < new Date() &&
+    ["scheduled", "draft"].includes(match.status);
   const hasScore = !isCancelled && (match.goals_home != null || match.goals_away != null);
   const meta = [match.competition, match.stage].filter(Boolean).join(" · ");
   const hasTopBar = match.title || meta || showDate || isLive || isCancelled || showStatus || match.has_ai_analysis;
@@ -43,6 +47,11 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
           {isCancelled && (
             <span className="rounded bg-red-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-600 dark:bg-red-500/15 dark:text-red-400">
               Cancelled
+            </span>
+          )}
+          {isOverdue && (
+            <span className="flex items-center gap-1 rounded bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-orange-600 dark:bg-orange-500/15 dark:text-orange-400">
+              <Clock size={9} /> Overdue
             </span>
           )}
           {isLive && (

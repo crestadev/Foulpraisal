@@ -12,6 +12,7 @@ import {
   Building2,
   Lock,
   User,
+  Clock,
 } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import MatchSourceBadge from "../shared/MatchSourceBadge";
@@ -38,6 +39,7 @@ export default function MatchCard({
   const isCompleted = match.status === "completed";
   const isLive = match.status === "live";
   const isLiveSource = match.source_type === "live";
+  const isOverdue = ["scheduled", "draft"].includes(match.status) && match.scheduled_kickoff && new Date(match.scheduled_kickoff) < new Date();
   // Delete rules: admin can delete any, CM own drafts only, analyst own drafts only
   const isProtectedState = ["finalized", "published", "processing"].includes(match.status);
   const isDraft = match.status === "draft";
@@ -127,6 +129,11 @@ export default function MatchCard({
             )}
             {!compact && <MatchSourceBadge sourceType={match.source_type} size="xs" />}
             <StatusBadge status={match.status} />
+            {isOverdue && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-50 dark:bg-orange-900/30 px-1.5 py-0.5 text-[10px] font-semibold text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60">
+                <Clock size={10} /> Overdue
+              </span>
+            )}
           </div>
         </div>
 

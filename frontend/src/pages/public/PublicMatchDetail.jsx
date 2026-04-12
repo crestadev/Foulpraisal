@@ -6,7 +6,7 @@ import { useParams, Link } from "react-router-dom";
 import {
   ArrowLeft, Film, Clock, MapPin, Trophy,
   Target, Flag, Pause, ArrowLeftRight, CircleAlert, FileText, ShieldAlert,
-  Sparkles,
+  Sparkles, AlertTriangle,
 } from "lucide-react";
 import { getPublicMatch } from "../../api/publicApi";
 import { PublicTeamLogo, PublicStatusBadge } from "../../components/public";
@@ -199,6 +199,10 @@ export default function PublicMatchDetail() {
   const stats = match.stats || {};
   const isCancelled = match.workflow_state === "cancelled";
   const isLive = !isCancelled && (match.status === "live" || match.is_live);
+  const isOverdue = !isCancelled && !isLive &&
+    match.scheduled_kickoff &&
+    new Date(match.scheduled_kickoff) < new Date() &&
+    ["scheduled", "draft"].includes(match.status);
 
   return (
     <div className="space-y-6">
@@ -224,6 +228,14 @@ export default function PublicMatchDetail() {
           </div>
         )}
 
+        {/* Overdue banner */}
+        {isOverdue && (
+          <div className="flex items-center justify-center gap-2 border-b border-orange-200/30 bg-orange-500/5 py-2.5 dark:border-orange-900/20 dark:bg-orange-500/10">
+            <AlertTriangle size={14} className="text-orange-500 dark:text-orange-400" />
+            <span className="text-xs font-bold uppercase tracking-wider text-orange-600 dark:text-orange-400">Kick-off time has passed — awaiting update</span>
+          </div>
+        )}
+
         {/* Live indicator */}
         {isLive && (
           <div className="flex items-center justify-center gap-2 border-b border-red-200/30 bg-red-500/5 py-1.5 dark:border-red-900/20 dark:bg-red-500/10">
@@ -245,8 +257,8 @@ export default function PublicMatchDetail() {
               <span className="text-slate-900 dark:text-white">{match.goals_away ?? "-"}</span>
             </div>
             {isLive && <LiveClock match={match} />}
-            {!isLive && match.scheduled_kickoff && match.status === "uploaded" && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400">
+            {!isLive && match.scheduled_kickoff && ["scheduled", "draft", "uploaded"].includes(match.status) && (
+              <p className={`mt-1 flex items-center gap-1 text-xs ${isOverdue ? "text-orange-600 dark:text-orange-400" : "text-blue-600 dark:text-blue-400"}`}>
                 <Clock size={12} />
                 {new Date(match.scheduled_kickoff).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
               </p>

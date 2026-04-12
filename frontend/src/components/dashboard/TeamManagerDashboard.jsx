@@ -290,13 +290,20 @@ export default function TeamManagerDashboard() {
                     {m.competition && ` · ${m.competition}`}
                   </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                  m.status === "live"
-                    ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
-                    : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
-                }`}>
-                  {m.status === "live" ? "LIVE" : "Scheduled"}
-                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    m.status === "live"
+                      ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                      : "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300"
+                  }`}>
+                    {m.status === "live" ? "LIVE" : "Scheduled"}
+                  </span>
+                  {m.status !== "live" && m.scheduled_kickoff && new Date(m.scheduled_kickoff) < new Date() && (
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-orange-50 dark:bg-orange-900/30 px-1.5 py-0.5 text-[10px] font-semibold text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60">
+                      <Clock size={9} /> Overdue
+                    </span>
+                  )}
+                </div>
               </Link>
             ))}
           </div>

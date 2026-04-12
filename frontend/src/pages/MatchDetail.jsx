@@ -16,6 +16,7 @@ import {
   Globe,
   Eye,
   Calendar,
+  Clock,
   Video,
   ChevronDown,
   ExternalLink,
@@ -327,6 +328,11 @@ export default function MatchDetail() {
             </div>
             <div className="flex items-center gap-2">
               <StatusChip status={match.status} />
+              {["scheduled", "draft"].includes(match.status) && match.scheduled_kickoff && new Date(match.scheduled_kickoff) < new Date() && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 dark:bg-orange-900/30 px-2.5 py-0.5 text-xs font-semibold text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60">
+                  <Clock size={12} /> Overdue
+                </span>
+              )}
               <MatchSourceBadge sourceType={match.source_type || "upload"} size="xs" />
               <CalibrationChip analytics={analytics} match={match} />
               {match.workflow_state === "cancelled" && (
