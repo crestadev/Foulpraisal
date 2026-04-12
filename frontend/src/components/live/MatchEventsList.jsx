@@ -118,7 +118,7 @@ export default function MatchEventsList({ events = [], incidents = [], homeTeam,
                 return (
                   <div key={item.id} className="flex items-center gap-3 px-5 py-2.5 bg-amber-50/50 dark:bg-amber-900/10">
                     <TimeBadge event={item} />
-                    <span className="text-sm">🚩</span>
+                    <ShieldAlert size={14} className="text-amber-500 shrink-0" />
                     <div className="flex-1 min-w-0 flex items-center gap-2 flex-wrap">
                       <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                         Foul Review

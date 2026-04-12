@@ -395,12 +395,13 @@ class EventImportTests(V1TestBase):
         _import_events(m, session)
         self.assertEqual(m.events.count(), 1)
 
-    def test_match_event_types_are_nine(self):
-        """MatchEvent should have exactly 9 valid types."""
+    def test_match_event_types_are_eleven(self):
+        """MatchEvent should have exactly 11 valid types."""
         choices = [c[0] for c in MatchEvent.EventType.choices]
         expected = {
             "foul_review", "goal", "yellow_card", "red_card",
             "substitution", "kick_off", "half_time", "full_time", "note",
+            "kickoff_first_half", "kickoff_second_half",
         }
         self.assertEqual(set(choices), expected)
 

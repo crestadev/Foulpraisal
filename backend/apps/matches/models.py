@@ -208,6 +208,14 @@ class Match(models.Model):
         default=False,
         help_text="If True, the match video is shown on the public match detail page.",
     )
+    ai_annotated_video_is_public = models.BooleanField(
+        default=True,
+        help_text="If True, the AI-annotated video is shown on the public match detail page.",
+    )
+    ai_stats_is_public = models.BooleanField(
+        default=True,
+        help_text="If True, AI stats (player tracking, ball control, foul review) are shown on the public page.",
+    )
 
     # Post-live publication tracking
     was_live_public = models.BooleanField(
@@ -324,20 +332,38 @@ class MatchEvent(models.Model):
     """
 
     class EventType(models.TextChoices):
-        FOUL_REVIEW = "foul_review", "Foul Review"
+        KICKOFF_FIRST_HALF = "kickoff_first_half", "Kick Off (1st Half)"
         GOAL = "goal", "Goal"
         YELLOW_CARD = "yellow_card", "Yellow Card"
         RED_CARD = "red_card", "Red Card"
         SUBSTITUTION = "substitution", "Substitution"
-        KICK_OFF = "kick_off", "Kick Off"
         HALF_TIME = "half_time", "Half Time"
+        KICKOFF_SECOND_HALF = "kickoff_second_half", "Kick Off (2nd Half)"
         FULL_TIME = "full_time", "Full Time"
+        FOUL_REVIEW = "foul_review", "Foul Review"
         NOTE = "note", "Note"
+        # Legacy alias — kept so old data / live imports still work
+        KICK_OFF = "kick_off", "Kick Off"
+
+    # Event types that are system markers (at most one per match)
+    SINGLETON_EVENT_TYPES = {
+        "kickoff_first_half", "half_time", "kickoff_second_half", "full_time",
+        "kick_off",  # legacy
+    }
 
     class Source(models.TextChoices):
         LIVE = "live", "Live Session"
+        LIVE_MANUAL = "live_manual", "Live Manual"
+        UPLOAD_MANUAL = "upload_manual", "Upload Manual"
         MANUAL = "manual", "Manual Entry"
+        AI_GENERATED = "ai_generated", "AI Generated"
+        IMPORTED = "imported", "Imported"
         SYSTEM = "system", "System Generated"
+
+    class EventStatus(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        CONFIRMED = "confirmed", "Confirmed"
+        HIDDEN = "hidden", "Hidden"
 
     match = models.ForeignKey(
         Match,
@@ -358,7 +384,11 @@ class MatchEvent(models.Model):
     )
     offset_seconds = models.FloatField(
         null=True, blank=True,
-        help_text="Seconds from match start.",
+        help_text="Seconds from match start (or video timestamp for uploads).",
+    )
+    match_minute = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        help_text="Display minute for timeline (e.g. 45 for half-time).",
     )
     team = models.ForeignKey(
         Team,
@@ -370,6 +400,12 @@ class MatchEvent(models.Model):
     secondary_player_name = models.CharField(max_length=120, blank=True)
     note = models.TextField(blank=True)
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.MANUAL)
+    status = models.CharField(
+        max_length=20,
+        choices=EventStatus.choices,
+        default=EventStatus.CONFIRMED,
+        help_text="draft = not yet visible; confirmed = public-ready; hidden = soft-deleted.",
+    )
     is_public = models.BooleanField(
         default=True,
         help_text="If False, this event is hidden from public match timelines.",

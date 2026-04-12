@@ -1,16 +1,143 @@
 /**
  * PublicMatchDetail — Single published match view with scoreboard, timeline, stats, optional video.
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Film, Clock, MapPin, Trophy } from "lucide-react";
+import {
+  ArrowLeft, Film, Clock, MapPin, Trophy,
+  Target, Flag, Pause, ArrowLeftRight, CircleAlert, FileText, ShieldAlert,
+  Sparkles,
+} from "lucide-react";
 import { getPublicMatch } from "../../api/publicApi";
 import { PublicTeamLogo, PublicStatusBadge } from "../../components/public";
 import usePublicOrg from "../../contexts/PublicOrgContext";
 
+/* ── Live Match Clock ─────────────────────────────────────────── */
+const PERIOD_LABEL = { first_half: "1ST HALF", half_time: "HALF TIME", second_half: "2ND HALF", full_time: "FULL TIME" };
+
+function LiveClock({ match }) {
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    const iv = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, []);
+
+  const period = match.live_period;
+  if (!period) return null;
+
+  let displayMin = null;
+
+  if (period === "first_half" && match.kickoff_1h_at) {
+    const elapsed = Math.floor((now - new Date(match.kickoff_1h_at).getTime()) / 1000);
+    displayMin = Math.min(Math.floor(elapsed / 60), 45);
+  } else if (period === "half_time") {
+    displayMin = 45;
+  } else if (period === "second_half" && match.kickoff_2h_at) {
+    const elapsed = Math.floor((now - new Date(match.kickoff_2h_at).getTime()) / 1000);
+    displayMin = 45 + Math.min(Math.floor(elapsed / 60), 45);
+  } else if (period === "full_time") {
+    displayMin = 90;
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-0.5">
+      {displayMin != null && (
+        <span className="text-lg font-bold tabular-nums text-red-600 dark:text-red-400">{displayMin}&apos;</span>
+      )}
+      <span className="text-[10px] font-bold uppercase tracking-wider text-red-500/80 dark:text-red-400/80">
+        {PERIOD_LABEL[period] || period.replace(/_/g, " ")}
+      </span>
+    </div>
+  );
+}
+
+/* ── AI Analysis Summary Banner ─────────────────────────────── */
+function AIAnalysisBanner({ analysis, matchId, glass }) {
+  const { orgSlug } = usePublicOrg();
+  const modules = analysis.modules || [];
+  const playersMod = modules.find((m) => m.key === "players");
+  const ballMod = modules.find((m) => m.key === "ball_control");
+  const foulMod = modules.find((m) => m.key === "foul_review");
+  const summaryMod = modules.find((m) => m.key === "team_summary");
+
+  const stats = [];
+  if (playersMod) stats.push({ label: "Players Tracked", value: playersMod.players?.length || 0 });
+  if (ballMod) stats.push({ label: "Possession", value: `${ballMod.team_1}% – ${ballMod.team_2}%` });
+  if (summaryMod?.top_speed_player) {
+    const tsp = summaryMod.top_speed_player;
+    const tspLabel = tsp.name || (tsp.jersey_number ? `#${tsp.jersey_number}` : `#${tsp.id}`);
+    stats.push({ label: "Top Speed", value: `${tsp.max_speed} km/h · ${tspLabel}` });
+  }
+  if (foulMod) stats.push({ label: "Fouls Detected", value: `${foulMod.confirmed_fouls}/${foulMod.total_candidates}` });
+
+  return (
+    <div className={`overflow-hidden ${glass}`}>
+      <div className="px-5 py-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          {/* Left: Title + badge */}
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 dark:bg-violet-500/15">
+              <Sparkles size={18} className="text-violet-500 dark:text-violet-400" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-white">AI Analysis</h3>
+                <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+                  Analyzed
+                </span>
+              </div>
+              {analysis.completed_at && (
+                <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                  {new Date(analysis.completed_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Right: CTA */}
+          <Link
+            to={`/${orgSlug}/matches/${matchId}/analysis`}
+            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-violet-500 hover:shadow-lg active:bg-violet-700"
+          >
+            View Full Analysis
+            <ArrowLeft size={13} className="rotate-180" />
+          </Link>
+        </div>
+
+        {/* Headline stats row */}
+        {stats.length > 0 && (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="rounded-lg bg-slate-50/80 px-3 py-2 dark:bg-slate-800/50">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{s.label}</p>
+                <p className="text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">{s.value}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Lucide-based event icons ─────────────────────────────────── */
+const I = (Icon, cls) => <Icon size={14} className={cls} />;
+const YELLOW_RECT = <span className="inline-block h-3.5 w-2.5 rounded-[2px] bg-yellow-400" />;
+const RED_RECT    = <span className="inline-block h-3.5 w-2.5 rounded-[2px] bg-red-500" />;
+
 const EVENT_ICON = {
-  goal: "⚽", yellow_card: "🟨", red_card: "🟥", substitution: "🔄",
-  kick_off: "🏁", half_time: "⏸️", full_time: "🏆", foul_review: "⚠️", note: "📝",
+  goal:                I(Target, "text-emerald-500"),
+  yellow_card:         YELLOW_RECT,
+  red_card:            RED_RECT,
+  substitution:        I(ArrowLeftRight, "text-blue-500"),
+  kick_off:            I(Flag, "text-sky-500"),
+  kickoff_first_half:  I(Flag, "text-sky-500"),
+  kickoff_second_half: I(Flag, "text-sky-500"),
+  half_time:           I(Pause, "text-slate-400"),
+  full_time:           I(Trophy, "text-amber-500"),
+  foul_review:         I(ShieldAlert, "text-red-400"),
+  note:                I(FileText, "text-slate-400"),
 };
 
 function formatOffset(sec) {
@@ -45,7 +172,7 @@ export default function PublicMatchDetail() {
   const [error, setError] = useState(null);
   const prefix = orgSlug ? `/${orgSlug}` : "";
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!orgSlug) return;
     getPublicMatch(orgSlug, id)
       .then((r) => setMatch(r.data))
@@ -53,12 +180,23 @@ export default function PublicMatchDetail() {
       .finally(() => setLoading(false));
   }, [orgSlug, id]);
 
+  useEffect(() => { load(); }, [load]);
+
+  /* Auto-refresh every 10s while the match is live */
+  const isLiveForPolling = match && !match.workflow_state?.includes("cancelled") && (match.status === "live" || match.is_live);
+  useEffect(() => {
+    if (!isLiveForPolling) return;
+    const iv = setInterval(load, 10000);
+    return () => clearInterval(iv);
+  }, [isLiveForPolling, load]);
+
   if (loading) return <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent" /></div>;
   if (error) return <div className="py-20 text-center"><p className="text-slate-400">{error}</p><Link to={prefix || "/"} className="mt-4 inline-block text-blue-600 hover:underline dark:text-blue-400">← Home</Link></div>;
 
   const home = match.home_team || {};
   const away = match.away_team || {};
-  const events = match.events || [];
+  const timeline = match.timeline || match.events || [];
+  const stats = match.stats || {};
   const isCancelled = match.workflow_state === "cancelled";
   const isLive = !isCancelled && (match.status === "live" || match.is_live);
 
@@ -106,7 +244,8 @@ export default function PublicMatchDetail() {
               <span className="text-slate-300 dark:text-slate-600">:</span>
               <span className="text-slate-900 dark:text-white">{match.goals_away ?? "-"}</span>
             </div>
-            {match.scheduled_kickoff && match.status === "uploaded" && (
+            {isLive && <LiveClock match={match} />}
+            {!isLive && match.scheduled_kickoff && match.status === "uploaded" && (
               <p className="mt-1 flex items-center gap-1 text-xs text-blue-600 dark:text-blue-400">
                 <Clock size={12} />
                 {new Date(match.scheduled_kickoff).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
@@ -120,13 +259,13 @@ export default function PublicMatchDetail() {
       {/* ── Summary Cards ── */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Goals", home: match.goals_home, away: match.goals_away, emoji: "⚽" },
-          { label: "Yellow Cards", home: match.yellow_cards_home, away: match.yellow_cards_away, emoji: "🟨" },
-          { label: "Red Cards", home: match.red_cards_home, away: match.red_cards_away, emoji: "🟥" },
-          { label: "Substitutions", home: match.substitutions_home, away: match.substitutions_away, emoji: "🔄" },
+          { label: "Goals", home: stats.goals?.home ?? match.goals_home, away: stats.goals?.away ?? match.goals_away, icon: <Target size={18} className="text-emerald-500" /> },
+          { label: "Yellow Cards", home: stats.yellow_cards?.home ?? match.yellow_cards_home, away: stats.yellow_cards?.away ?? match.yellow_cards_away, icon: <span className="inline-block h-5 w-3.5 rounded-[2px] bg-yellow-400 shadow-sm" /> },
+          { label: "Red Cards", home: stats.red_cards?.home ?? match.red_cards_home, away: stats.red_cards?.away ?? match.red_cards_away, icon: <span className="inline-block h-5 w-3.5 rounded-[2px] bg-red-500 shadow-sm" /> },
+          { label: "Substitutions", home: stats.substitutions?.home ?? match.substitutions_home, away: stats.substitutions?.away ?? match.substitutions_away, icon: <ArrowLeftRight size={18} className="text-blue-500" /> },
         ].map((s) => (
           <div key={s.label} className="group rounded-xl border border-slate-200/30 bg-white/60 p-4 text-center shadow-sm backdrop-blur-lg transition-all duration-200 hover:-translate-y-[1px] hover:shadow-lg dark:border-slate-600/30 dark:bg-slate-800/60">
-            <p className="text-lg transition-transform duration-200 group-hover:scale-110">{s.emoji}</p>
+            <div className="flex justify-center transition-transform duration-200 group-hover:scale-110">{s.icon}</div>
             <p className="mt-1 text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">{s.label}</p>
             <p className="mt-1 text-sm font-bold tabular-nums text-slate-800 dark:text-white">{s.home ?? 0} - {s.away ?? 0}</p>
           </div>
@@ -145,23 +284,22 @@ export default function PublicMatchDetail() {
       )}
 
       {/* ── Event Timeline ── */}
-      {events.length > 0 && (
+      {timeline.length > 0 && (
         <div className={GLASS}>
           <div className="border-b border-slate-200/30 px-4 py-3 dark:border-slate-700/30">
             <h3 className="text-sm font-semibold tracking-tight text-slate-800 dark:text-white">Match Timeline</h3>
           </div>
           <div className="divide-y divide-slate-100/50 dark:divide-slate-800/30">
-            {events.map((ev) => (
+            {timeline.map((ev) => (
               <div key={ev.id} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="w-10 shrink-0 text-right text-xs font-medium text-slate-400 dark:text-slate-500">{formatOffset(ev.offset_seconds)}</span>
-                <span className="text-base">{EVENT_ICON[ev.event_type] || "📋"}</span>
+                <span className="w-10 shrink-0 text-right text-xs font-medium text-slate-400 dark:text-slate-500">{ev.minute || formatOffset(ev.offset_seconds)}</span>
+                <span className="text-base">{EVENT_ICON[ev.event_type] || <FileText size={16} className="text-slate-400" />}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm text-slate-700 dark:text-white">
-                    {ev.primary_player_name || ev.event_type.replace(/_/g, " ")}
-                    {ev.secondary_player_name && <span className="text-slate-400"> → {ev.secondary_player_name}</span>}
+                    {ev.label || ev.primary_player_name || ev.event_type.replace(/_/g, " ")}
+                    {!ev.label && ev.secondary_player_name && <span className="text-slate-400"> → {ev.secondary_player_name}</span>}
                   </p>
                   {ev.team_name && <p className="text-xs text-slate-400 dark:text-slate-500">{ev.team_name}</p>}
-                  {ev.note && ev.event_type !== "foul_review" && <p className="text-xs italic text-slate-400 dark:text-slate-500">{ev.note}</p>}
                 </div>
               </div>
             ))}
@@ -220,6 +358,11 @@ export default function PublicMatchDetail() {
             )}
           </div>
         </div>
+      )}
+
+      {/* ── AI Analysis Section ── */}
+      {match.ai_analysis && match.ai_analysis.modules?.length > 0 && (
+        <AIAnalysisBanner analysis={match.ai_analysis} matchId={id} glass={GLASS} />
       )}
 
       {/* ── Match info footer ── */}

@@ -296,6 +296,7 @@ class LiveMatchEventSerializer(serializers.ModelSerializer):
             "primary_player_name",
             "secondary_player_name",
             "note",
+            "incident",
             "source",
             "created_by",
             "created_at",
@@ -303,7 +304,7 @@ class LiveMatchEventSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id", "live_session", "event_type_display",
-            "team_detail", "created_by", "created_at", "updated_at",
+            "team_detail", "incident", "created_by", "created_at", "updated_at",
         ]
 
 

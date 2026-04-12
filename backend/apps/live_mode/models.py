@@ -251,6 +251,7 @@ class LiveMatchEvent(models.Model):
         INJURY = "injury", "Injury / Stoppage"
         VAR_CHECK = "var_check", "VAR Check"
         RESUME_PLAY = "resume_play", "Resume Play"
+        FOUL_REVIEW = "foul_review", "Foul Review"
 
     class Source(models.TextChoices):
         MANUAL = "manual", "Manual"
@@ -283,6 +284,13 @@ class LiveMatchEvent(models.Model):
         help_text="e.g. substitute coming on, assist provider.",
     )
     note = models.TextField(blank=True)
+    incident = models.ForeignKey(
+        "LiveIncident",
+        on_delete=models.SET_NULL,
+        null=True, blank=True,
+        related_name="match_events",
+        help_text="Linked incident (auto-created when reviewer marks foul).",
+    )
     source = models.CharField(
         max_length=20, choices=Source.choices, default=Source.MANUAL,
     )

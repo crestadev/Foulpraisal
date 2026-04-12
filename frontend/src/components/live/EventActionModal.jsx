@@ -8,11 +8,56 @@
  *
  * The MINUTE field auto-ticks with live elapsed time (passed via `elapsedSeconds`).
  */
-import { useState, useEffect } from "react";
-import { X } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { X, ArrowLeftRight } from "lucide-react";
 import { EVENT_TYPE_CHOICES, getEventConfig } from "../../utils/live/eventConfig";
 
 const TEAM_EVENTS = ["goal", "yellow_card", "red_card", "substitution", "penalty", "corner", "free_kick", "offside", "injury"];
+const IN_PLAY_LIVE = new Set(["goal", "yellow_card", "red_card", "substitution", "penalty", "corner", "free_kick", "offside", "injury"]);
+const LIVE_SINGLETONS = new Set(["half_time", "full_time"]);
+const MAX_SUBS = 5;
+
+/**
+ * Derive live match phase from existing events.
+ */
+function deriveLiveState(events) {
+  const types = new Set((events || []).map((e) => e.event_type));
+  if (types.has("full_time"))
+    return { state: "full_time", label: "Full Time" };
+  if (types.has("half_time") && (events || []).filter(e => e.event_type === "kick_off").length >= 2)
+    return { state: "second_half", label: "2nd Half" };
+  if (types.has("half_time"))
+    return { state: "half_time", label: "Half Time" };
+  if (types.has("kick_off"))
+    return { state: "first_half", label: "1st Half" };
+  return { state: "pre_match", label: "Pre-match" };
+}
+
+/**
+ * Check if a live event type is allowed given the current state.
+ */
+function checkLiveTypeAllowed(type, state, events) {
+  const types = new Set((events || []).map((e) => e.event_type));
+  // Singletons already used
+  if (LIVE_SINGLETONS.has(type) && types.has(type))
+    return { allowed: false, reason: "Already added" };
+  // half_time only after kick_off
+  if (type === "half_time" && !types.has("kick_off"))
+    return { allowed: false, reason: "Kick off first" };
+  // full_time only after half_time
+  if (type === "full_time" && !types.has("half_time"))
+    return { allowed: false, reason: "Add half time first" };
+  // In-play events: need kick_off, not after full_time
+  if (IN_PLAY_LIVE.has(type)) {
+    if (!types.has("kick_off"))
+      return { allowed: false, reason: "Kick off first" };
+    if (state.state === "full_time")
+      return { allowed: false, reason: "Match ended" };
+    if (state.state === "half_time")
+      return { allowed: false, reason: "Half time break" };
+  }
+  return { allowed: true };
+}
 
 export default function EventActionModal({
   open,
@@ -24,6 +69,7 @@ export default function EventActionModal({
   defaultTeamId = null,
   elapsedSeconds = 0,
   loading = false,
+  existingEvents = [],
 }) {
   const [eventType, setEventType] = useState(defaultType);
   const [teamId, setTeamId] = useState(defaultTeamId);
@@ -31,6 +77,17 @@ export default function EventActionModal({
   const [primary, setPrimary] = useState("");
   const [secondary, setSecondary] = useState("");
   const [note, setNote] = useState("");
+
+  // Football-aware state
+  const liveState = useMemo(() => deriveLiveState(existingEvents), [existingEvents]);
+  const subCounts = useMemo(() => {
+    const counts = {};
+    (existingEvents || []).forEach((e) => {
+      if (e.event_type === "substitution" && e.team)
+        counts[e.team] = (counts[e.team] || 0) + 1;
+    });
+    return counts;
+  }, [existingEvents]);
 
   // Reset form when modal opens
   useEffect(() => {
@@ -50,6 +107,11 @@ export default function EventActionModal({
   const cfg = isSpecific ? getEventConfig(eventType) : null;
   const showTeam = TEAM_EVENTS.includes(eventType);
   const showSecondary = eventType === "substitution" || eventType === "goal";
+
+  // Check if current type is blocked by football rules
+  const typeCheck = eventType ? checkLiveTypeAllowed(eventType, liveState, existingEvents) : { allowed: true };
+  // Also check sub limit for the selected team
+  const subBlocked = eventType === "substitution" && teamId && (subCounts[teamId] || 0) >= MAX_SUBS;
 
   // Live minute display — use override if user edited, else live elapsed
   const displaySeconds = minuteOverride != null ? minuteOverride : elapsedSeconds;
@@ -119,24 +181,48 @@ export default function EventActionModal({
           {/* ── Event type grid (only when no specific type) ── */}
           {!isSpecific && (
             <div>
-              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">
-                Event Type <span className="text-red-400">*</span>
-              </label>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Event Type <span className="text-red-400">*</span>
+                </label>
+                {/* Match state pill */}
+                <span className="flex items-center gap-1 text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+                  <span className={`h-1.5 w-1.5 rounded-full ${
+                    liveState.state === "first_half" || liveState.state === "second_half" ? "bg-emerald-500 animate-pulse"
+                    : liveState.state === "full_time" ? "bg-slate-400"
+                    : "bg-amber-400"
+                  }`} />
+                  {liveState.label}
+                </span>
+              </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {EVENT_TYPE_CHOICES.map(({ value, label }) => {
                   const c = getEventConfig(value);
+                  const check = checkLiveTypeAllowed(value, liveState, existingEvents);
+                  const disabled = !check.allowed;
+                  // Sub count indicator
+                  let subLabel = "";
+                  if (value === "substitution") {
+                    const maxCount = Math.max(0, ...Object.values(subCounts));
+                    if (maxCount > 0) subLabel = ` ${maxCount}/${MAX_SUBS}`;
+                  }
                   return (
                     <button
                       key={value}
-                      onClick={() => setEventType(value)}
+                      onClick={() => !disabled && setEventType(value)}
+                      disabled={disabled}
+                      title={check.reason || ""}
                       className={`flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-medium border transition ${
-                        eventType === value
-                          ? `${c.bg} ${c.color} ${c.border}`
-                          : "border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-500"
+                        disabled
+                          ? "border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 text-slate-300 dark:text-slate-600 cursor-not-allowed"
+                          : eventType === value
+                            ? `${c.bg} ${c.color} ${c.border}`
+                            : "border-slate-200 dark:border-slate-600 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-500"
                       }`}
                     >
                       <span>{c.icon}</span>
-                      <span className="truncate">{label}</span>
+                      <span className="truncate">{label}{subLabel}</span>
+                      {disabled && check.reason && <span className="text-[8px] opacity-50 truncate">{check.reason}</span>}
                     </button>
                   );
                 })}
@@ -236,10 +322,21 @@ export default function EventActionModal({
         </div>
 
         {/* ── Confirm button ─────────────────────────────── */}
-        <div className="px-5 pb-5">
+        <div className="px-5 pb-5 space-y-2">
+          {/* Football rule warning */}
+          {eventType && !typeCheck.allowed && (
+            <p className="text-center text-xs font-medium text-amber-600 dark:text-amber-400">
+              {typeCheck.reason}
+            </p>
+          )}
+          {subBlocked && (
+            <p className="text-center text-xs font-medium text-red-500">
+              This team already has {MAX_SUBS} substitutions (maximum allowed).
+            </p>
+          )}
           <button
             onClick={handleSubmit}
-            disabled={!eventType || loading}
+            disabled={!eventType || loading || !typeCheck.allowed || subBlocked}
             className="w-full rounded-xl bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-500 py-3 text-sm font-bold text-white transition disabled:opacity-40 shadow-sm"
           >
             {loading ? "Adding…" : "Confirm"}

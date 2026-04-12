@@ -402,6 +402,7 @@ export default function PostLiveReviewView({
         homeTeam={homeTeam}
         awayTeam={awayTeam}
         loading={eventLoading}
+        existingEvents={events}
       />
       <IncidentReviewModal
         open={!!reviewIncident}

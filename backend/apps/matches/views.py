@@ -16,6 +16,7 @@ from services.audit import log_action
 from services.storage import delete_file_field
 from .models import (
     Match,
+    MatchEvent,
     PlayerLabel,
     Team,
     RosterPlayer,
@@ -689,6 +690,10 @@ class MatchPublishView(APIView):
             kwargs["visibility"] = request.data["visibility"]
         if "video_is_public" in request.data:
             kwargs["video_is_public"] = request.data["video_is_public"]
+        if "ai_annotated_video_is_public" in request.data:
+            kwargs["ai_annotated_video_is_public"] = request.data["ai_annotated_video_is_public"]
+        if "ai_stats_is_public" in request.data:
+            kwargs["ai_stats_is_public"] = request.data["ai_stats_is_public"]
         if "scheduled_kickoff" in request.data:
             kwargs["scheduled_kickoff"] = request.data["scheduled_kickoff"]
 
@@ -776,7 +781,8 @@ class MatchEventListCreateView(APIView):
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        events = match.events.select_related("team").order_by("offset_seconds", "created_at")
+        from apps.matches.services.match_event_service import list_match_events
+        events = list_match_events(match)
         return Response(MatchEventSerializer(events, many=True).data)
 
     def post(self, request, pk):
@@ -787,10 +793,92 @@ class MatchEventListCreateView(APIView):
         except Match.DoesNotExist:
             return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        serializer = MatchEventSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        serializer.save(match=match, created_by=request.user, source="manual")
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        from apps.matches.services.match_event_service import create_event, EventValidationError
+        from apps.matches.serializers import MatchEventWriteSerializer
+
+        write_ser = MatchEventWriteSerializer(data=request.data)
+        write_ser.is_valid(raise_exception=True)
+        d = write_ser.validated_data
+
+        # Determine source based on match type
+        if match.source_type == "upload":
+            source = "upload_manual"
+        elif match.source_type == "live":
+            source = "live_manual"
+        else:
+            source = "manual"
+
+        try:
+            event = create_event(
+                match=match,
+                event_type=d["event_type"],
+                offset_seconds=d.get("offset_seconds"),
+                match_minute=d.get("match_minute"),
+                team=d.get("team"),
+                primary_player_name=d.get("primary_player_name", ""),
+                secondary_player_name=d.get("secondary_player_name", ""),
+                note=d.get("note", ""),
+                source=source,
+                status=d.get("status", "confirmed"),
+                created_by=request.user,
+            )
+        except EventValidationError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(MatchEventSerializer(event).data, status=status.HTTP_201_CREATED)
+
+
+class MatchEventDetailView(APIView):
+    """PATCH/DELETE /api/matches/<match_pk>/events/<pk>/ — update/delete a single event."""
+    permission_classes = [OrgAccessActive]
+
+    def _get_event(self, request, match_pk, pk):
+        try:
+            match = _org_match_queryset(request.user).get(pk=match_pk)
+        except Match.DoesNotExist:
+            return None, None
+        try:
+            event = match.events.get(pk=pk)
+        except MatchEvent.DoesNotExist:
+            return match, None
+        return match, event
+
+    def patch(self, request, match_pk, pk):
+        if not user_has_permission(request.user, "live.events") and not user_has_permission(request.user, "matches.update"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+
+        match, event = self._get_event(request, match_pk, pk)
+        if match is None:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+        if event is None:
+            return Response({"detail": "Event not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.matches.services.match_event_service import update_event, EventValidationError
+        from apps.matches.serializers import MatchEventWriteSerializer
+
+        write_ser = MatchEventWriteSerializer(data=request.data, partial=True)
+        write_ser.is_valid(raise_exception=True)
+
+        try:
+            event = update_event(event, **write_ser.validated_data)
+        except EventValidationError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(MatchEventSerializer(event).data)
+
+    def delete(self, request, match_pk, pk):
+        if not user_has_permission(request.user, "live.events") and not user_has_permission(request.user, "matches.update"):
+            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
+
+        match, event = self._get_event(request, match_pk, pk)
+        if match is None:
+            return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+        if event is None:
+            return Response({"detail": "Event not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        from apps.matches.services.match_event_service import hide_event
+        hide_event(event)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 # ─── Player Labels ──────────────────────────────────────────────────

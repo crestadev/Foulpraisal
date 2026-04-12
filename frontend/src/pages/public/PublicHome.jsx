@@ -18,7 +18,10 @@ export default function PublicHome() {
 
   useEffect(() => {
     if (!orgSlug) return;
-    getPublicHome(orgSlug).then((r) => setData(r.data)).catch(() => {}).finally(() => setLoading(false));
+    const load = () => getPublicHome(orgSlug).then((r) => setData(r.data)).catch(() => {}).finally(() => setLoading(false));
+    load();
+    const iv = setInterval(load, 30000);
+    return () => clearInterval(iv);
   }, [orgSlug]);
 
   const handleSearch = (e) => {

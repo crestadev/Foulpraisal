@@ -263,13 +263,23 @@ class PublicMatchListView(OrgScopedMixin, generics.ListAPIView):
         )
 
 
-class PublicMatchDetailView(OrgScopedMixin, generics.RetrieveAPIView):
-    """GET /api/public/<org_slug>/matches/<pk>/ — single published match detail."""
-    permission_classes = [AllowAny]
-    serializer_class = PublicMatchSerializer
+class PublicMatchDetailView(OrgScopedMixin, APIView):
+    """GET /api/public/<org_slug>/matches/<pk>/ — single published match detail.
 
-    def get_queryset(self):
-        return public_match_qs(self.org_slug)
+    Uses the public_match_detail_service to assemble event-derived data.
+    Both live and upload matches use the same pipeline: confirmed events
+    are the source of truth for stats and timeline.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request, org_slug, pk):
+        from .services.public_match_detail_service import assemble_public_match_detail
+
+        try:
+            match = public_match_qs(org_slug).get(pk=pk)
+        except Exception:
+            return Response({"detail": "Not found."}, status=404)
+        return Response(assemble_public_match_detail(match, request=request))
 
 
 # ── Aggregated Home ──────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Circle, Trophy } from "lucide-react";
+import { Circle, Trophy, Sparkles } from "lucide-react";
 import PublicTeamLogo from "./PublicTeamLogo";
 
 const PUBLIC_LABEL = {
@@ -23,6 +23,7 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
   const isLive = !isCancelled && (showLive || match.status === "live");
   const hasScore = !isCancelled && (match.goals_home != null || match.goals_away != null);
   const meta = [match.competition, match.stage].filter(Boolean).join(" · ");
+  const hasTopBar = match.title || meta || showDate || isLive || isCancelled || showStatus || match.has_ai_analysis;
   const prefix = orgSlug ? `/${orgSlug}` : "";
 
   return (
@@ -36,8 +37,8 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
           : "border-slate-200/40 bg-white/50 backdrop-blur-md hover:bg-white/60 dark:border-slate-700/40 dark:bg-slate-900/50 dark:hover:bg-slate-900/60"
       }`}
     >
-      {/* Top meta bar — competition, date, status */}
-      {(meta || showDate || isLive || isCancelled || showStatus) && (
+      {/* Top bar — title, competition, date, status */}
+      {hasTopBar && (
         <div className="flex items-center gap-2 border-b border-slate-100/80 px-3.5 py-1.5 dark:border-slate-800/50">
           {isCancelled && (
             <span className="rounded bg-red-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-600 dark:bg-red-500/15 dark:text-red-400">
@@ -49,6 +50,10 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
               <Circle size={5} className="fill-red-500 text-red-500 animate-pulse" /> Live
             </span>
           )}
+          {match.title && (
+            <span className="truncate text-[11px] font-semibold text-slate-700 dark:text-slate-200">{match.title}</span>
+          )}
+          {match.title && meta && <span className="text-[10px] text-slate-300 dark:text-slate-600">|</span>}
           {meta && (
             <span className="flex items-center gap-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
               <Trophy size={10} className="text-amber-500" />
@@ -56,6 +61,11 @@ export default function PublicMatchCard({ match, showLive, showDate, showStatus,
             </span>
           )}
           <span className="flex-1" />
+          {match.has_ai_analysis && (
+            <span className="flex items-center gap-1 rounded bg-violet-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-600 dark:bg-violet-500/15 dark:text-violet-400">
+              <Sparkles size={10} /> AI Analyzed
+            </span>
+          )}
           {showDate && (
             <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
               {new Date(match.scheduled_kickoff || match.updated_at || match.created_at).toLocaleDateString(undefined, {

@@ -49,6 +49,13 @@ export default function PublicResults() {
 
   useEffect(() => { load(); }, [load]);
 
+  /* Auto-refresh every 30s so newly completed matches appear */
+  useEffect(() => {
+    if (!orgSlug) return;
+    const iv = setInterval(load, 30000);
+    return () => clearInterval(iv);
+  }, [orgSlug, load]);
+
   const totalPages = Math.max(1, Math.ceil(count / 20));
   const hasFilters = teamFilter || dateFrom || dateTo;
 

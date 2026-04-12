@@ -297,6 +297,8 @@ class MatchSerializer(serializers.ModelSerializer):
             # Publication fields
             "scheduled_kickoff",
             "video_is_public",
+            "ai_annotated_video_is_public",
+            "ai_stats_is_public",
             "was_live_public",
             "public_publish_confirmed_at",
             "publish_after_live_prompt_shown",
@@ -479,6 +481,8 @@ class MatchListSerializer(serializers.ModelSerializer):
             # Publication
             "scheduled_kickoff",
             "video_is_public",
+            "ai_annotated_video_is_public",
+            "ai_stats_is_public",
             "was_live_public",
             # Live import sync state
             "live_import_status",
@@ -737,20 +741,45 @@ class MatchEventSerializer(serializers.ModelSerializer):
     """Serializer for the unified MatchEvent model."""
     event_type_display = serializers.CharField(source="get_event_type_display", read_only=True)
     team_name = serializers.CharField(source="team.name", read_only=True, default="")
+    created_by_name = serializers.SerializerMethodField()
 
     class Meta:
         model = MatchEvent
         fields = (
             "id", "match", "live_event", "event_type", "event_type_display",
-            "event_timestamp", "offset_seconds",
+            "event_timestamp", "offset_seconds", "match_minute",
             "team", "team_name",
             "primary_player_name", "secondary_player_name",
-            "note", "source", "is_public",
-            "created_by", "created_at", "updated_at",
+            "note", "source", "status", "is_public",
+            "created_by", "created_by_name", "created_at", "updated_at",
         )
         read_only_fields = (
-            "id", "live_event", "source", "created_by", "created_at", "updated_at",
+            "id", "match", "live_event", "source", "is_public",
+            "created_by", "created_at", "updated_at",
         )
+
+    def get_created_by_name(self, obj):
+        if obj.created_by:
+            return obj.created_by.get_full_name() or obj.created_by.username
+        return ""
+
+
+class MatchEventWriteSerializer(serializers.Serializer):
+    """Write serializer for creating/updating match events via the service layer."""
+    event_type = serializers.ChoiceField(choices=MatchEvent.EventType.choices)
+    offset_seconds = serializers.FloatField(required=False, allow_null=True)
+    match_minute = serializers.IntegerField(required=False, allow_null=True)
+    team = serializers.PrimaryKeyRelatedField(
+        queryset=Team.objects.all(), required=False, allow_null=True,
+    )
+    primary_player_name = serializers.CharField(required=False, allow_blank=True, default="")
+    secondary_player_name = serializers.CharField(required=False, allow_blank=True, default="")
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+    status = serializers.ChoiceField(
+        choices=MatchEvent.EventStatus.choices,
+        required=False,
+        default="confirmed",
+    )
 
 
 class PublicEventSerializer(serializers.ModelSerializer):
@@ -770,6 +799,10 @@ class PublicMatchSerializer(serializers.ModelSerializer):
     """
     Public-safe match serializer — no internal links, no admin data.
     For unauthenticated public web pages.
+
+    During live matches the static model fields (goals_home etc.) are 0
+    because they are only populated at session stop.  We override them
+    with event-derived counts so list views show real-time scores.
     """
     home_team = serializers.SerializerMethodField()
     away_team = serializers.SerializerMethodField()
@@ -778,6 +811,15 @@ class PublicMatchSerializer(serializers.ModelSerializer):
     video_url = serializers.SerializerMethodField()
     is_live = serializers.SerializerMethodField()
     public_label = serializers.SerializerMethodField()
+    goals_home = serializers.SerializerMethodField()
+    goals_away = serializers.SerializerMethodField()
+    yellow_cards_home = serializers.SerializerMethodField()
+    yellow_cards_away = serializers.SerializerMethodField()
+    red_cards_home = serializers.SerializerMethodField()
+    red_cards_away = serializers.SerializerMethodField()
+    substitutions_home = serializers.SerializerMethodField()
+    substitutions_away = serializers.SerializerMethodField()
+    has_ai_analysis = serializers.SerializerMethodField()
 
     class Meta:
         model = Match
@@ -791,6 +833,7 @@ class PublicMatchSerializer(serializers.ModelSerializer):
             "red_cards_home", "red_cards_away",
             "substitutions_home", "substitutions_away",
             "scheduled_kickoff", "cancelled_at", "video_url", "is_live",
+            "has_ai_analysis",
             "events",
             "created_at", "updated_at",
         )
@@ -831,6 +874,51 @@ class PublicMatchSerializer(serializers.ModelSerializer):
             if session and session.status in ("running", "stream_ready"):
                 return True
         return False
+
+    # ── Live-aware stat fields ────────────────────────────────────
+    def _get_live_stats(self, obj):
+        """Cache event-derived stats per match within the serializer context."""
+        cache = self.context.setdefault("_live_stats_cache", {})
+        if obj.pk not in cache:
+            if obj.status == Match.Status.LIVE:
+                from apps.matches.services.match_event_service import compute_public_stats
+                cache[obj.pk] = compute_public_stats(obj)
+            else:
+                cache[obj.pk] = None
+        return cache[obj.pk]
+
+    def _stat(self, obj, model_field, stat_key, side):
+        stats = self._get_live_stats(obj)
+        if stats is not None:
+            return stats.get(stat_key, {}).get(side, 0)
+        return getattr(obj, model_field)
+
+    def get_goals_home(self, obj):
+        return self._stat(obj, "goals_home", "goals", "home")
+
+    def get_goals_away(self, obj):
+        return self._stat(obj, "goals_away", "goals", "away")
+
+    def get_yellow_cards_home(self, obj):
+        return self._stat(obj, "yellow_cards_home", "yellow_cards", "home")
+
+    def get_yellow_cards_away(self, obj):
+        return self._stat(obj, "yellow_cards_away", "yellow_cards", "away")
+
+    def get_red_cards_home(self, obj):
+        return self._stat(obj, "red_cards_home", "red_cards", "home")
+
+    def get_red_cards_away(self, obj):
+        return self._stat(obj, "red_cards_away", "red_cards", "away")
+
+    def get_substitutions_home(self, obj):
+        return self._stat(obj, "substitutions_home", "substitutions", "home")
+
+    def get_substitutions_away(self, obj):
+        return self._stat(obj, "substitutions_away", "substitutions", "away")
+
+    def get_has_ai_analysis(self, obj):
+        return obj.analysis_jobs.filter(status="completed").exists()
 
     def get_public_label(self, obj):
         from apps.matches.services.match_lifecycle_service import public_label

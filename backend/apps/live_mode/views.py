@@ -992,6 +992,57 @@ class SessionEventsView(APIView):
             except Team.DoesNotExist:
                 return Response({"detail": "Team not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        evt_type = d["event_type"]
+
+        # ── Football rule validation ──────────────────────
+        existing_events = session.match_events.all()
+
+        # Singleton check for half_time and full_time
+        LIVE_SINGLETONS = {"half_time", "full_time"}
+        if evt_type in LIVE_SINGLETONS:
+            if existing_events.filter(event_type=evt_type).exists():
+                label = evt_type.replace("_", " ").title()
+                return Response(
+                    {"detail": f"A '{label}' event already exists for this session."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # Sub limit — max 5 per team (IFAB Law 3)
+        if evt_type == "substitution" and team is not None:
+            sub_count = existing_events.filter(
+                event_type="substitution", team=team,
+            ).count()
+            if sub_count >= 5:
+                return Response(
+                    {"detail": f"{team.name} already has 5 substitutions (maximum allowed per match)."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # In-play check — goals/cards/subs/fouls need a kick_off first
+        IN_PLAY = {"goal", "yellow_card", "red_card", "substitution",
+                   "penalty", "corner", "free_kick", "offside", "injury"}
+        if evt_type in IN_PLAY:
+            has_kickoff = existing_events.filter(event_type="kick_off").exists()
+            is_after_ft = existing_events.filter(event_type="full_time").exists()
+            if not has_kickoff:
+                return Response(
+                    {"detail": "Add a Kick Off event first before recording in-play events."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if is_after_ft:
+                return Response(
+                    {"detail": "The match has ended (Full Time). No more in-play events allowed."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        # Team required for player events
+        TEAM_REQUIRED = {"goal", "yellow_card", "red_card", "substitution"}
+        if evt_type in TEAM_REQUIRED and team is None:
+            return Response(
+                {"detail": f"Team is required for '{evt_type}' events."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         event = LiveMatchEvent.objects.create(
             live_session=session,
             event_type=d["event_type"],
@@ -1004,6 +1055,11 @@ class SessionEventsView(APIView):
             source=LiveMatchEvent.Source.MANUAL,
             created_by=request.user,
         )
+
+        # Real-time sync to MatchEvent (public timeline + scores)
+        from .services.event_sync_service import sync_live_event_to_match
+        sync_live_event_to_match(event)
+
         logger.info("Event %s created for session %s: %s", event.pk, session.pk, event.event_type)
         return Response(
             LiveMatchEventSerializer(event, context={"request": request}).data,
@@ -1060,12 +1116,22 @@ class EventDetailView(APIView):
                 event.team = None
 
         event.save()
+
+        # Real-time sync to MatchEvent
+        from .services.event_sync_service import sync_live_event_to_match
+        sync_live_event_to_match(event)
+
         return Response(LiveMatchEventSerializer(event, context={"request": request}).data)
 
     def delete(self, request, event_id):
         event = self._get_event(request.user, event_id)
         if not event:
             return Response({"detail": "Event not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        # Remove mirrored MatchEvent before deleting live event
+        from .services.event_sync_service import delete_match_event_for
+        delete_match_event_for(event)
+
         event.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

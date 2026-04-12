@@ -701,6 +701,7 @@ export default function LiveCaptureView({
         defaultType={quickEventType}
         elapsedSeconds={elapsed}
         loading={eventLoading}
+        existingEvents={events}
       />
       <IncidentReviewModal
         open={!!reviewIncident}

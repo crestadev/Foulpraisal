@@ -49,3 +49,9 @@ export const createPublicationRequest = (matchId, reason, requestedVisibility = 
 export const getPublicationRequestCount = () => http.get("/matches/publication-requests/count/");
 export const reviewPublicationRequest = (id, action) =>
   http.post(`/matches/publication-requests/${id}/review/`, { action });
+
+// Match Events (unified event system)
+export const listMatchEvents = (matchId) => http.get(`/matches/${matchId}/events/`);
+export const createMatchEvent = (matchId, data) => http.post(`/matches/${matchId}/events/`, data);
+export const updateMatchEvent = (matchId, eventId, data) => http.patch(`/matches/${matchId}/events/${eventId}/`, data);
+export const deleteMatchEvent = (matchId, eventId) => http.delete(`/matches/${matchId}/events/${eventId}/`);

@@ -32,6 +32,8 @@ _SENTINEL = object()
 
 
 def update_publication(match, *, visibility=None, video_is_public=None,
+                       ai_annotated_video_is_public=None,
+                       ai_stats_is_public=None,
                        scheduled_kickoff=_SENTINEL):
     """
     Apply publication changes to *match* and save.
@@ -50,6 +52,14 @@ def update_publication(match, *, visibility=None, video_is_public=None,
     if video_is_public is not None:
         match.video_is_public = bool(video_is_public)
         update_fields.append("video_is_public")
+
+    if ai_annotated_video_is_public is not None:
+        match.ai_annotated_video_is_public = bool(ai_annotated_video_is_public)
+        update_fields.append("ai_annotated_video_is_public")
+
+    if ai_stats_is_public is not None:
+        match.ai_stats_is_public = bool(ai_stats_is_public)
+        update_fields.append("ai_stats_is_public")
 
     if scheduled_kickoff is not _SENTINEL:
         match.scheduled_kickoff = scheduled_kickoff

@@ -21,6 +21,7 @@ urlpatterns = [
     path("<int:pk>/archive/", views.MatchArchiveView.as_view(), name="archive"),
     path("<int:pk>/restore/", views.MatchRestoreView.as_view(), name="restore"),
     path("<int:pk>/events/", views.MatchEventListCreateView.as_view(), name="events"),
+    path("<int:match_pk>/events/<int:pk>/", views.MatchEventDetailView.as_view(), name="event-detail"),
     path("<int:pk>/labels/", views.PlayerLabelListCreateView.as_view(), name="labels"),
     path("<int:pk>/assignments/", views.MatchAssignmentView.as_view(), name="assignments"),
 

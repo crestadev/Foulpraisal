@@ -29,6 +29,7 @@ import TacticalTab from "../components/match/TacticalTab";
 import CalibrationTab from "../components/match/CalibrationTab";
 import QualityTab from "../components/match/QualityTab";
 import FoulReviewTab from "../components/match/FoulReviewTab";
+import MatchEventsTab from "../components/match/MatchEventsTab";
 
 import MatchSourceBadge from "../components/shared/MatchSourceBadge";
 import useAuth from "../hooks/useAuth";
@@ -44,6 +45,7 @@ const ALL_TABS = [
   { key: "calibration", label: "Calibration" },
   { key: "quality", label: "Quality" },
   { key: "fouls", label: "Foul Review" },
+  { key: "events", label: "Match Events" },
 ];
 
 // Role → allowed tab keys
@@ -532,6 +534,44 @@ export default function MatchDetail() {
                       <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition ${match.video_is_public ? "translate-x-4" : "translate-x-0.5"}`} />
                     </button>
                   </div>
+
+                  {/* AI Annotated Video Public Toggle */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <Video size={11} className="inline mr-1" />Public AI Video
+                      </label>
+                      <p className="text-[10px] text-slate-400">Show AI-annotated video on the public page</p>
+                    </div>
+                    <button
+                      onClick={() => handlePublish({ ai_annotated_video_is_public: !match.ai_annotated_video_is_public })}
+                      disabled={publishing}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
+                        match.ai_annotated_video_is_public !== false ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
+                      } disabled:opacity-50`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition ${match.ai_annotated_video_is_public !== false ? "translate-x-4" : "translate-x-0.5"}`} />
+                    </button>
+                  </div>
+
+                  {/* AI Stats Public Toggle */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        <Eye size={11} className="inline mr-1" />Public AI Stats
+                      </label>
+                      <p className="text-[10px] text-slate-400">Show player stats, ball control &amp; foul review on the public page</p>
+                    </div>
+                    <button
+                      onClick={() => handlePublish({ ai_stats_is_public: !match.ai_stats_is_public })}
+                      disabled={publishing}
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition ${
+                        match.ai_stats_is_public !== false ? "bg-blue-600" : "bg-slate-300 dark:bg-slate-600"
+                      } disabled:opacity-50`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition ${match.ai_stats_is_public !== false ? "translate-x-4" : "translate-x-0.5"}`} />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -549,9 +589,9 @@ export default function MatchDetail() {
           )}
 
           {/* Public page link */}
-          {match.visibility === "public" && (
+          {match.visibility === "public" && user?.organization_slug && (
             <a
-              href={`/matches/${match.id}`}
+              href={`/${user.organization_slug}/matches/${match.id}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 py-1 text-xs text-blue-500 hover:text-blue-400 transition"
@@ -566,10 +606,11 @@ export default function MatchDetail() {
             {getTabsForRole(user?.role_name).map(({ key, label }) => {
               const alwaysEnabled = ["overview"].includes(key);
               const foulsEnabled = key === "fouls";
+              const eventsEnabled = key === "events";
               const calibrationEnabled = key === "calibration";
               const videoEnabled = key === "video" && match?.video;
               const analysisEnabled = !["overview", "video", "calibration", "fouls"].includes(key) && isCompleted;
-              const disabled = !alwaysEnabled && !foulsEnabled && !calibrationEnabled && !videoEnabled && !analysisEnabled;
+              const disabled = !alwaysEnabled && !foulsEnabled && !eventsEnabled && !calibrationEnabled && !videoEnabled && !analysisEnabled;
               const tooltip = disabled ? "Run analysis first to unlock this section" : undefined;
               return (
                 <button
@@ -663,6 +704,9 @@ export default function MatchDetail() {
               setVideoSeekTo({ time: candidate.start_time_s, nonce: seekNonceRef.current });
               setActiveTab("video");
             }} />
+          )}
+          {activeTab === "events" && (
+            <MatchEventsTab match={match} />
           )}
         </PageContainer>
       </div>

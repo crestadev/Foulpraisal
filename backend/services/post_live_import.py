@@ -192,6 +192,7 @@ _LIVE_TO_MATCH_EVENT_TYPE = {
     "injury": "note",
     "var_check": "note",
     "resume_play": "note",
+    "foul_review": "foul_review",
 }
 
 

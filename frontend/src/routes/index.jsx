@@ -57,6 +57,7 @@ const PublicLive = lazy(() => import("../pages/public/PublicLive"));
 const PublicResults = lazy(() => import("../pages/public/PublicResults"));
 const PublicFixtures = lazy(() => import("../pages/public/PublicFixtures"));
 const PublicMatchDetail = lazy(() => import("../pages/public/PublicMatchDetail"));
+const PublicAIAnalysis = lazy(() => import("../pages/public/PublicAIAnalysis"));
 const PublicTeams = lazy(() => import("../pages/public/PublicTeams"));
 const PublicTeamDetail = lazy(() => import("../pages/public/PublicTeamDetail"));
 const PublicSearch = lazy(() => import("../pages/public/PublicSearch"));
@@ -121,6 +122,7 @@ export default function AppRoutes() {
         <Route path="results" element={<PublicResults />} />
         <Route path="fixtures" element={<PublicFixtures />} />
         <Route path="matches/:id" element={<PublicMatchDetail />} />
+        <Route path="matches/:id/analysis" element={<PublicAIAnalysis />} />
         <Route path="teams" element={<PublicTeams />} />
         <Route path="teams/:id" element={<PublicTeamDetail />} />
         <Route path="search" element={<PublicSearch />} />
