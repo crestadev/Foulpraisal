@@ -15,6 +15,7 @@ import {
   Lock,
   Globe,
   Eye,
+  Radio,
   Calendar,
   Clock,
   Video,
@@ -285,6 +286,7 @@ export default function MatchDetail() {
 
   const isRunning = job && ["pending", "running"].includes(job.status);
   const isCompleted = job?.status === "completed";
+  const canStartLive = user?.role_name === "org_admin" && ["draft", "scheduled", "uploaded"].includes(match?.status) && (match?.source_type === "live" || match?.planned_source === "live");
 
   // Read-only mode: analyst/referee viewing an org match they're not assigned to,
   // or roles that should not access analysis features (CM, TM, referee)
@@ -356,6 +358,16 @@ export default function MatchDetail() {
                   <Eye size={12} className="mr-1 inline" />
                   Read Only
                 </span>
+              )}
+              {canStartLive && (
+                <button
+                  onClick={() => navigate(`/app/live-control/${match.id}`)}
+                  className="rounded-lg border border-blue-200 px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:border-blue-700 dark:text-blue-300 dark:hover:bg-blue-900/30 flex items-center gap-1"
+                  title="Start live session"
+                >
+                  <Radio size={13} />
+                  Start Live
+                </button>
               )}
               {/* Request Publication — analyst own drafts */}
               {!readOnly && isAnalystOwnDraft && !pubRequested && (

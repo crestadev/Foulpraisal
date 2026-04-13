@@ -278,7 +278,7 @@ export default function AppRoutes() {
           path="live-control/:matchId"
           element={
             <Suspense fallback={ChartLoader}>
-              <ProtectedRoute roles={[ROLES.REFEREE]}>
+              <ProtectedRoute roles={[ROLES.REFEREE, ROLES.ORG_ADMIN]}>
                 <LiveControlPage />
               </ProtectedRoute>
             </Suspense>

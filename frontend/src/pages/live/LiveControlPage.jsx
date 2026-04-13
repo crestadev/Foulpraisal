@@ -19,10 +19,12 @@ import {
 import { getMatch } from "../../api/matches";
 import * as liveApi from "../../api/live";
 import { PageContainer } from "../../components/ui";
+import useAccess from "../../hooks/useAccess";
 
 export default function LiveControlPage() {
   const { matchId } = useParams();
   const navigate = useNavigate();
+  const { roleName } = useAccess();
 
   const [match, setMatch] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -136,16 +138,17 @@ export default function LiveControlPage() {
   const isActiveSession = existingSession && ["running", "stream_ready"].includes(existingSession.status);
   const isCreatedSession = existingSession && existingSession.status === "created";
   const isStoppedSession = existingSession && existingSession.status === "stopped";
+  const backPath = roleName === "referee" ? "/app/my-matches" : "/app/matches";
 
   return (
     <PageContainer>
       <div className="mx-auto max-w-2xl py-6">
         {/* Back */}
         <button
-          onClick={() => navigate("/app/my-matches")}
+          onClick={() => navigate(backPath)}
           className="mb-5 inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition"
         >
-          <ArrowLeft size={15} /> Back to Assigned Fixtures
+          <ArrowLeft size={15} /> {roleName === "referee" ? "Back to Assigned Fixtures" : "Back to Matches"}
         </button>
 
         {/* ── Header ── */}

@@ -38,7 +38,8 @@ export default function MatchCard({
   const isFailed = match.status === "failed";
   const isCompleted = match.status === "completed";
   const isLive = match.status === "live";
-  const isLiveSource = match.source_type === "live";
+  const isLiveSource = match.source_type === "live" || match.planned_source === "live";
+  const canStartLive = roleName === "org_admin" && isLiveSource && ["draft", "scheduled", "uploaded"].includes(match.status);
   const isOverdue = ["scheduled", "draft"].includes(match.status) && match.scheduled_kickoff && new Date(match.scheduled_kickoff) < new Date();
   // Delete rules: admin can delete any, CM own drafts only, analyst own drafts only
   const isProtectedState = ["finalized", "published", "processing"].includes(match.status);
@@ -74,7 +75,7 @@ export default function MatchCard({
     }
   };
 
-  const hasActions = canDelete || (isLive && lc?.session_id) || (isCompleted && isLiveSource && lc?.session_id) || (isFailed && canWrite);
+  const hasActions = canDelete || canStartLive || (isLive && lc?.session_id) || (isCompleted && isLiveSource && lc?.session_id) || (isFailed && canWrite);
 
   return (
     <div
@@ -230,6 +231,14 @@ export default function MatchCard({
       {hasActions && (
         <div className="flex items-center gap-1.5 border-t border-slate-100 dark:border-slate-700 px-4 py-2">
         {/* Live-specific actions */}
+        {canStartLive && (
+          <button
+            onClick={(e) => { e.stopPropagation(); navigate(`/app/live-control/${match.id}`); }}
+            className="btn-secondary border-blue-200 dark:border-blue-800/60 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 text-[11px] text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+          >
+            <Radio size={12} /> Start Live
+          </button>
+        )}
         {isLive && lc?.session_id && (
           <button
             onClick={(e) => { e.stopPropagation(); navigate(`/app/live-mode/session/${lc.session_id}`); }}
