@@ -261,6 +261,9 @@ class MemberUpdateRoleView(APIView):
             user_role.role = role
             user_role.save(update_fields=["role"])
 
+        member.role = role.name
+        member.save(update_fields=["role"])
+
         return Response({"detail": f"Role updated to {role.display_name}."})
 
 

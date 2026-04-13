@@ -129,7 +129,7 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = (
-            "id", "username", "email", "first_name", "last_name", "phone", "role",
+            "id", "username", "email", "first_name", "last_name", "phone",
             "is_system_owner", "is_active_member",
             "organization_id", "organization_name", "organization_slug", "organization_logo",
             "organization_is_active",

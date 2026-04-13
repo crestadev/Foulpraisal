@@ -399,6 +399,7 @@ class VerifyOTPView(APIView):
                 email=normalized_email,
                 password=otp_record.pending_password_hash,
                 organization=invitation.organization,
+                role=invitation.role.name,
             )
             user.save()
             UserRole.objects.create(user=user, role=invitation.role)
