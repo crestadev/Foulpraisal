@@ -20,8 +20,13 @@ export default function Login() {
       const userData = await login(identifier, password);
       navigate(userData?.is_system_owner ? "/owner" : "/app/dashboard");
     } catch (err) {
-      const detail = err.response?.data?.detail;
-      if (typeof detail === "string" && detail.toLowerCase().includes("deactivated")) {
+      const data = err.response?.data;
+      const detail = data?.detail;
+      if (data?.email_unverified) {
+        // Redirect to email verification page
+        navigate("/verify-email", { state: { email: data.email } });
+        return;
+      } else if (typeof detail === "string" && detail.toLowerCase().includes("deactivated")) {
         setError("This account has been deactivated by an administrator. Contact your organization administrator for assistance.");
       } else {
         setError("Invalid email/username or password.");

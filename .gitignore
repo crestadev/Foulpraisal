@@ -120,6 +120,10 @@ db.sqlite3
 logs/
 pip-log.txt
 
+# ── Django migrations ──
+**/migrations/0*.py
+**/migrations/__pycache__/
+
 # ── Linting / type-checking / testing caches ──
 .mypy_cache/
 .ruff_cache/

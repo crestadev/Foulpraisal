@@ -23,6 +23,11 @@ class EmailOrUsernameTokenSerializer(serializers.Serializer):
         try:
             from django.db.models import Q
             user_check = User.objects.get(Q(username=identifier) | Q(email=identifier))
+            if not user_check.email_verified:
+                raise serializers.ValidationError(
+                    {"detail": "Please verify your email address before logging in.", "email_unverified": True, "email": user_check.email},
+                    code="email_unverified",
+                )
             if not user_check.is_active_member:
                 raise serializers.ValidationError(
                     {"detail": "This account has been deactivated by an administrator. Contact your organization administrator for assistance."},

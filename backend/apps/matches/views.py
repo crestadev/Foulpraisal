@@ -624,7 +624,10 @@ class MatchDeleteView(APIView):
             target_label=match_info["title"],
             old_state=match_info,
         )
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(
+            {"detail": f"Match '{match_info['title']}' (ID {match_info['id']}) has been permanently deleted."},
+            status=status.HTTP_200_OK,
+        )
 
 
 class MatchImportLiveView(APIView):

@@ -18,6 +18,7 @@ import OrganizationSuspended from "../pages/OrganizationSuspended";
 import ForgotPassword from "../pages/ForgotPassword";
 import VerifyResetCode from "../pages/VerifyResetCode";
 import ResetPassword from "../pages/ResetPassword";
+import VerifyEmail from "../pages/VerifyEmail";
 import AdminSupportInbox from "../pages/AdminSupportInbox";
 import RequestHistory from "../pages/RequestHistory";
 import Verification from "../pages/Verification";
@@ -134,6 +135,7 @@ export default function AppRoutes() {
       <Route path="/register" element={<Register />} />
       <Route path="/invite/accept/:token" element={<AcceptInvitation />} />
       <Route path="/organization-suspended" element={<OrganizationSuspended />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/verify-reset-code" element={<VerifyResetCode />} />
       <Route path="/reset-password" element={<ResetPassword />} />

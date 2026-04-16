@@ -33,13 +33,92 @@ class RegisterView(generics.CreateAPIView):
         self._user = serializer.save()
 
     def create(self, request, *args, **kwargs):
-        from rest_framework_simplejwt.tokens import RefreshToken
+        from .email_verification_service import create_verification
 
         response = super().create(request, *args, **kwargs)
-        refresh = RefreshToken.for_user(self._user)
-        response.data["access"] = str(refresh.access_token)
-        response.data["refresh"] = str(refresh)
+        create_verification(self._user)
+        response.data = {
+            "detail": "Account created. A verification code has been sent to your email.",
+            "email": self._user.email,
+        }
+        response.status_code = status.HTTP_201_CREATED
         return response
+
+
+class VerifyEmailView(APIView):
+    """POST /api/auth/verify-email/ — verify registration email with OTP code."""
+
+    authentication_classes = []
+    permission_classes = (permissions.AllowAny,)
+
+    def post(self, request):
+        email = request.data.get("email", "").strip().lower()
+        code = request.data.get("code", "").strip()
+        if not email or not code:
+            return Response(
+                {"detail": "Email and code are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            return Response(
+                {"detail": "No account found with this email."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if user.email_verified:
+            return Response({"detail": "Email is already verified."})
+
+        from .email_verification_service import verify_email
+        try:
+            verify_email(user, code)
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Issue JWT tokens now that email is verified
+        from rest_framework_simplejwt.tokens import RefreshToken
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            "detail": "Email verified successfully.",
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+        })
+
+
+class ResendVerificationView(APIView):
+    """POST /api/auth/verify-email/resend/ — resend the verification code."""
+
+    authentication_classes = []
+    permission_classes = (permissions.AllowAny,)
+
+    def post(self, request):
+        email = request.data.get("email", "").strip().lower()
+        if not email:
+            return Response(
+                {"detail": "Email is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            # Don't reveal whether email exists
+            return Response({"detail": "If the email is registered, a new code has been sent."})
+
+        if user.email_verified:
+            return Response({"detail": "Email is already verified."})
+
+        from .email_verification_service import resend_verification
+        try:
+            resend_verification(user)
+        except Exception:
+            return Response(
+                {"detail": "Failed to send verification email. Please try again later."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        return Response({"detail": "If the email is registered, a new code has been sent."})
 
 
 class EmailOrUsernameLoginView(APIView):

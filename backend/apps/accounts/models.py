@@ -58,6 +58,10 @@ class User(AbstractUser):
         default=True,
         help_text="Can be deactivated by org admin without deleting the account.",
     )
+    email_verified = models.BooleanField(
+        default=False,
+        help_text="Set to True after the user verifies their email via OTP.",
+    )
     phone = models.CharField(
         max_length=30,
         blank=True,
@@ -108,6 +112,36 @@ class EmailChangeRequest(models.Model):
 
     def __str__(self):
         return f"EmailChange: {self.user.username} → {self.pending_email}"
+
+    @staticmethod
+    def hash_code(code: str) -> str:
+        return hashlib.sha256(code.encode()).hexdigest()
+
+    def is_expired(self) -> bool:
+        return timezone.now() > self.expires_at
+
+    def check_code(self, code: str) -> bool:
+        return self.code_hash == self.hash_code(code)
+
+
+class EmailVerificationRequest(models.Model):
+    """Pending registration email verification (OTP sent on signup)."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_verification_request",
+    )
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"EmailVerification: {self.user.username} ({self.user.email})"
 
     @staticmethod
     def hash_code(code: str) -> str:

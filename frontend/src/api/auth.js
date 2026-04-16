@@ -46,3 +46,10 @@ export const resendResetCode = (email) =>
 
 export const resetPassword = (reset_token, new_password, new_password_confirm) =>
   http.post("/auth/reset-password/confirm/", { reset_token, new_password, new_password_confirm });
+
+// Email verification flow (registration)
+export const verifyEmail = (email, code) =>
+  http.post("/auth/verify-email/", { email, code });
+
+export const resendVerificationCode = (email) =>
+  http.post("/auth/verify-email/resend/", { email });

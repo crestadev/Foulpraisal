@@ -565,7 +565,7 @@ class MatchUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Match
         fields = ("title", "description", "team_1_name", "team_2_name",
-                  "competition", "stage", "notes", "scheduled_kickoff")
+                  "competition", "stage", "notes", "scheduled_kickoff", "visibility")
 
 
 class MatchCreateSerializer(serializers.ModelSerializer):
