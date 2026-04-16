@@ -8,9 +8,15 @@ export default function VideoTab({ job, match, seekTo, analytics, foulReviewCont
   const posterUrl = job?.result_video_poster_url;
   const matchVideoUrl = match?.video;
 
-  // Prefer annotated video, fall back to raw match video
-  const activeUrl = videoUrl || matchVideoUrl || null;
-  const isAnnotated = !!videoUrl;
+  // Both videos available → show toggle tabs
+  const hasBoth = !!videoUrl && !!matchVideoUrl;
+  const [activeTab, setActiveTab] = useState("annotated");
+
+  // Determine which URL to play based on tab selection
+  const activeUrl = hasBoth
+    ? (activeTab === "annotated" ? videoUrl : matchVideoUrl)
+    : (videoUrl || matchVideoUrl || null);
+  const isAnnotated = hasBoth ? activeTab === "annotated" : !!videoUrl;
 
   if (!activeUrl) {
     const canUpload = !match?.video && ["draft", "scheduled"].includes(match?.status) && match?.source_type !== "live";
@@ -31,6 +37,32 @@ export default function VideoTab({ job, match, seekTo, analytics, foulReviewCont
 
   return (
     <div className="space-y-3">
+      {/* Video source tabs — only show when both annotated and original are available */}
+      {hasBoth && !foulReviewContext && (
+        <div className="flex gap-1 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+          <button
+            onClick={() => setActiveTab("annotated")}
+            className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "annotated"
+                ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+            }`}
+          >
+            Annotated Video
+          </button>
+          <button
+            onClick={() => setActiveTab("match")}
+            className={`flex-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${
+              activeTab === "match"
+                ? "bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-sm"
+                : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+            }`}
+          >
+            Match Video
+          </button>
+        </div>
+      )}
+
       {/* Foul review context banner */}
       {foulReviewContext && (
         <FoulReviewBanner
