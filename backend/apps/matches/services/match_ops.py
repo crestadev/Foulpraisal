@@ -133,6 +133,7 @@ def delete_match(match):
     removed_files, removed_dirs = _delete_files_from_disk(files, dirs)
     logger.info(
         "Match #%d media cleanup: removed %d files, %d directories.",
+        
         match_id, removed_files, removed_dirs,
     )
 

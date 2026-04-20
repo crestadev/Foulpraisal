@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import {
   Loader2, ArrowLeft, ExternalLink,
   Calendar, Bell, Check, X, ArrowRight, User, MapPin, Trophy,
-  Shield,
+  Shield, Globe, Eye,
 } from "lucide-react";
 import { listPublicationRequests, reviewPublicationRequest } from "../api/matches";
 import Header from "../components/layout/Header";
@@ -17,6 +17,12 @@ import { formatDate, formatDateTime } from "../utils/format";
 
 const fmtDate = formatDate;
 const fmtDateTime = formatDateTime;
+
+const VIS = {
+  public: { label: "Public" },
+  unlisted: { label: "Unlisted" },
+  private: { label: "Private" },
+};
 
 /* ================================================================== */
 export default function PublicationRequests() {
