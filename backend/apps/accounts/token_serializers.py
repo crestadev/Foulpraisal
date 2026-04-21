@@ -30,13 +30,19 @@ class EmailOrUsernameTokenSerializer(serializers.Serializer):
                 )
             if not user_check.is_active_member:
                 raise serializers.ValidationError(
-                    {"detail": "This account has been deactivated by an administrator. Contact your organization administrator for assistance."},
-                    code="deactivated",
+                    {"detail": "Your account has been suspended by an administrator. Contact your organization administrator for assistance.", "member_suspended": True},
+                    code="member_suspended",
                 )
             if not user_check.is_active:
                 raise serializers.ValidationError(
-                    {"detail": "This account has been deactivated by an administrator. Contact your organization administrator for assistance."},
-                    code="deactivated",
+                    {"detail": "Your account has been suspended by an administrator. Contact your organization administrator for assistance.", "member_suspended": True},
+                    code="member_suspended",
+                )
+            org = getattr(user_check, "organization", None)
+            if org and not org.is_active:
+                raise serializers.ValidationError(
+                    {"detail": "Your organization has been suspended. Please contact support for assistance.", "org_suspended": True},
+                    code="org_suspended",
                 )
         except User.DoesNotExist:
             pass  # Will fail at authenticate below

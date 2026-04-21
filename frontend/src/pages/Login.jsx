@@ -26,8 +26,10 @@ export default function Login() {
         // Redirect to email verification page
         navigate("/verify-email", { state: { email: data.email } });
         return;
-      } else if (typeof detail === "string" && detail.toLowerCase().includes("deactivated")) {
-        setError("This account has been deactivated by an administrator. Contact your organization administrator for assistance.");
+      } else if (data?.member_suspended) {
+        setError("Your account has been suspended by an administrator. Contact your organization administrator for assistance.");
+      } else if (data?.org_suspended) {
+        setError("Your organization has been suspended. Please contact support for assistance.");
       } else {
         setError("Invalid email/username or password.");
       }
