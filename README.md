@@ -2,7 +2,7 @@
 
 **Computer vision · Video action recognition · Multi-object tracking · Human-centred decision support**
 
-Foulpraisal is an undergraduate research and software engineering project developed by Dev Shrestha as part of a BSc (Hons) Computing final-year project. It investigates the integration of computer vision and deep learning into football match analysis, with particular emphasis on foul recognition, player tracking and practical incident review.
+Foulpraisal is a computer vision research and software engineering project developed by Dev Shrestha. It investigates the integration of computer vision and deep learning into football match analysis, with particular emphasis on foul recognition, player tracking and practical incident review.
 
 The system combines an AI pipeline with a working web platform for uploaded and live match footage. It is designed to support human reviewers, not to replace referees or make autonomous officiating decisions.
 
@@ -20,9 +20,9 @@ Football foul recognition is challenging because of ambiguous player interaction
 - Evaluated pretrained and fine-tuned DeepReID configurations for player tracking, including identity consistency and identity switches.
 - Integrated AI-generated incident candidates and confidence scores into a human review interface for recorded and live footage.
 
-### Reported experimental results
+### Experimental results
 
-The following results are reported in the undergraduate project report, Section 6.4.2, pp. 198–201 (Figures 235–239).
+The V7c ensemble was evaluated against the SoccerNet VARS baseline for binary foul/no-foul classification.
 
 | Metric | SoccerNet VARS baseline | Proposed V7c ensemble |
 |---|---:|---:|
@@ -36,7 +36,7 @@ The reported improvement in balanced accuracy is 15.2 percentage points. The no-
 
 These are project-reported experimental findings, not independently reproduced benchmark results. The exact evaluation split, ensemble configuration, seeds and evaluation commands must be documented and verified before treating the comparison as a reproducible benchmark.
 
-The report also describes an efficiency comparison. Numerical speedup and parameter-reduction claims are intentionally not highlighted here until hardware, preprocessing, inference scope and trainable-versus-total parameter counts have been reconciled.
+Computational efficiency remains an evaluation priority, including controlled latency measurements and comparisons of trainable and total parameter counts.
 
 ### System architecture
 
@@ -56,7 +56,7 @@ This diagram represents the conceptual workflow rather than the exact execution 
 
 ### Dataset and evaluation
 
-The foul classification component uses SoccerNet data. The project report compares the proposed ensemble against a SoccerNet VARS baseline using balanced accuracy, ROC-AUC and per-class metrics. The dataset is imbalanced toward foul examples, which motivates evaluation beyond overall accuracy.
+The foul classification component uses SoccerNet data. The proposed ensemble was compared against a SoccerNet VARS baseline using balanced accuracy, ROC-AUC and per-class metrics. The dataset is imbalanced toward foul examples, which motivates evaluation beyond overall accuracy.
 
 Dataset version, exact train/validation/test partitions, incident-level overlap checks and complete experiment configurations are reproducibility priorities. Dataset and footage use remain subject to the original licensing and access terms.
 
@@ -69,7 +69,7 @@ Dataset version, exact train/validation/test partitions, incident-level overlap 
 - Fair accuracy–efficiency comparisons under consistent hardware and evaluation settings.
 - Human-centred confidence estimation and incident prioritisation.
 
-These are proposed extensions of the undergraduate work, not claims of completed experiments.
+These are planned research directions, not completed experiments.
 
 ---
 
@@ -88,7 +88,7 @@ These are proposed extensions of the undergraduate work, not claims of completed
 ## Project Structure
 
 ```
-FYP/
+Foulpraisal/
 ├── backend/        Django REST API
 ├── frontend/       React + Vite SPA
 ├── ai/             AI models and pipelines
@@ -231,7 +231,7 @@ A user is assigned one role per organisation. The system owner is a separate fla
 - Reported validation balanced accuracy: 65.2%; validation ROC-AUC: 70.5%
 - Inference: clips scored with a sliding window (3s window, 1.5s stride, threshold 0.5)
 
-The single-checkpoint validation metrics above come from the existing repository documentation. They are distinct from the V7c ensemble comparison reported in the final-year project. The exact relationship between these configurations and their evaluation splits requires verification.
+The single-checkpoint validation metrics above are distinct from the V7c ensemble results. The exact relationship between these configurations and their evaluation splits requires verification.
 
 ---
 
@@ -285,12 +285,11 @@ The single-checkpoint validation metrics above come from the existing repository
 
 ---
 
-## Research provenance and references
+## References
 
-- Dev Shrestha, *Foulpraisal*, undergraduate final-year project report, module CS6P05NI, Sections 6.4.1–6.4.3. Results above are drawn from the report's printed pages 198–201.
 - [SoccerNet](https://www.soccer-net.org/) — football video understanding datasets and research tasks.
 - [PyTorch video models](https://docs.pytorch.org/vision/stable/models.html) — video classification model documentation.
 - [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) — object detection framework.
 - [ByteTrack](https://github.com/ifzhang/ByteTrack) — multi-object tracking method.
 
-**Project status:** undergraduate research prototype; further reproducibility work and experimental validation are planned. This repository does not claim peer-reviewed publication or production-ready autonomous officiating.
+**Project status:** research prototype; further reproducibility work and experimental validation are planned. This repository does not claim peer-reviewed publication or production-ready autonomous officiating.
