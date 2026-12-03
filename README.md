@@ -1,4 +1,4 @@
-# Foulpraisal — AI-Assisted Football Video Analysis
+# Foulpraisal - AI-Assisted Football Video Analysis
 
 **Computer vision · Video action recognition · Multi-object tracking · Human-centred decision support**
 
